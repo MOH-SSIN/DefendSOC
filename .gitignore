@@ -1,0 +1,68 @@
+# =========================
+# Dependencies
+# =========================
+node_modules/
+/.pnpm-store/
+
+# =========================
+# Build Outputs & Logs
+# =========================
+dist/
+out/
+build/
+*.tgz
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+yarn-debug.log*
+
+# =========================
+# Environment & Security
+# =========================
+# Keep environment variables out of version control
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.cert
+
+# =========================
+# Monorepo Specifics (DefendSOC)
+# =========================
+# Ignore the generated Prisma client to prevent massive Git diffs
+packages/database/generated/client/
+packages/database/node_modules/
+packages/database/.env
+
+# Ignore compiled NestJS and React outputs
+apps/backend/dist/
+apps/frontend/dist/
+apps/frontend/dist-ssr/
+
+# =========================
+# Testing & Coverage
+# =========================
+coverage/
+.nyc_output/
+
+# =========================
+# OS & IDE Files
+# =========================
+# Finder (MacOS) folder config
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+
+# IDEs
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

@@ -1,0 +1,49 @@
+networks:
+  default:
+    name: defendsoc-network
+    driver: bridge
+
+volumes:
+  defendsoc_pg_data:
+    name: defendsoc_pg_data
+    driver: local
+    driver_opts:
+      device: ${HOME}/Desktop/Data/
+      o: bind
+      type: none
+
+services:
+  database:
+    image: postgres:16-alpine
+    container_name: defendsoc-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - defendsoc_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      disable: false
+  
+  backend:
+    build:
+      context: . # The build context must be the root to access the whole monorepo
+      dockerfile: apps/backend/Dockerfile
+    container_name: defendsoc-backend
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy # Forces the backend to wait until Postgres is fully ready
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+    environment:
+      # Connects to the database using Docker's internal network alias (@database:5432)
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}?schema=public
+      JWT_SECRET: ${JWT_SECRET}

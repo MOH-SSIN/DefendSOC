@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ENUMS
+
+enum WorkspaceRole {
+  ADMIN
+  ANALYST
+  VIEWER
+}
+
+enum WorkspaceMemberStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum InvitationRole {
+  ANALYST
+  VIEWER
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum ChannelType {
+  PUBLIC
+  DIRECT
+}
+
+enum NotificationType {
+  WORKSPACE_INVITE
+  FRIEND_REQUEST
+  SOC_ALERT
+  CHAT_MENTION
+}
+
+// MODELS
+
+model User {
+  id                 String    @id @default(uuid())
+  email              String    @unique
+  username           String    @unique
+  passwordHash       String?   @map("password_hash")
+  avatarUrl          String?   @map("avatar_url")
+
+  isTwoFactorEnabled Boolean   @default(false) @map("is_two_factor_enabled")
+  factorCode         String?   @map("factor_code")
+  
+  otpCode            String?   @map("otp_code")
+  forgetPassToken    String?   @map("forget_pass_token")
+
+  jwtToken           String?   @map("jwt_token")
+  jwtExpiresAt       DateTime? @map("jwt_expires_at")
+  lastPasswordUpdate DateTime? @map("last_password_update")
+
+  lastLoginAt        DateTime? @map("last_login_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  //relations
+  backupCodes      TwoFactorBackupCode[]
+  ownedWorkspaces  Workspace[]
+  workspaceMembers WorkspaceMember[]
+  invitations      Invitation[]
+  notifications    Notification[]
+
+  @@map("users")
+}
+
+model TwoFactorBackupCode {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  codeHash  String    @map("code_hash")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("two_factor_backup_codes")
+}
+
+model Workspace {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  ownerId     String   @map("owner_id")
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  owner         User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members       WorkspaceMember[]
+  invitations   Invitation[]
+  notifications Notification[]
+
+  @@map("workspaces")
+}
+
+model hero {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+}
+model WorkspaceMember {
+  id          String                @id @default(uuid())
+  userId      String                @map("user_id")
+  workspaceId String                @map("workspace_id")
+  role        WorkspaceRole
+  status      WorkspaceMemberStatus @default(ACTIVE)
+  joinedAt    DateTime              @default(now()) @map("joined_at")
+  createdAt   DateTime              @default(now()) @map("created_at")
+  updatedAt   DateTime              @updatedAt @map("updated_at")
+
+  // Relations
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+  @@map("workspace_members")
+}
+
+model Invitation {
+  id            String           @id @default(uuid())
+  workspaceId   String           @map("workspace_id")
+  invitedUserId String           @map("invited_user_id")
+  role          InvitationRole
+  status        InvitationStatus @default(PENDING)
+  message       String?          @db.Text
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedUser User      @relation(fields: [invitedUserId], references: [id], onDelete: Cascade)
+
+  @@map("invitations")
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  workspaceId String?  @map("workspace_id")
+  type        NotificationType
+  title       String
+  message     String   @db.Text
+  isRead      Boolean  @default(false) @map("is_read")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}

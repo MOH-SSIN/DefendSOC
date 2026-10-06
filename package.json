@@ -1,0 +1,26 @@
+{
+  "name": "defendsoc",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev:backend": "pnpm --filter backend run start:dev",
+    "db:generate": "pnpm --filter database run generate",
+    "db:push": "pnpm --filter database run push",
+    "db:seed": "pnpm --filter database run seed",
+    "db:migrate": "pnpm --filter database run migrate",
+    "db:studio": "pnpm --filter database run studio",
+    "clean:modules": "make clean-repo"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "typescript": "^6.0.0",
+    "@nestjs/common": "^10.0.0",
+    "@nestjs/core": "^10.0.0",
+    "@prisma/client": "^6.0.0",
+    "prisma": "^6.0.0"
+  }
+}
