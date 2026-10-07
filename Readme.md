@@ -96,7 +96,7 @@ The V8 engine is a core component of Node.js that executes JavaScript code. It c
 - Used in both Google Chrome and Node.js, enabling JavaScript to run in browsers and on the server side.
 - Compiles JavaScript directly into machine code, which improves execution speed compared to traditional interpretation.
 
-![alt text](Readme_img/image.png)
+![alt text](Readme_img/V8_work.png)
 
 The V8 engine enables fast and efficient execution of JavaScript in Node.js by compiling code directly into machine code.
 
