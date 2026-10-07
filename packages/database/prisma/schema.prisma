@@ -8,7 +8,9 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ==============================
 // ENUMS
+// ==============================
 
 enum WorkspaceRole {
   ADMIN
@@ -50,7 +52,9 @@ enum NotificationType {
   CHAT_MENTION
 }
 
-// MODELS
+// ==============================
+// MODELS: IDENTITY & AUTH
+// ==============================
 
 model User {
   id                 String    @id @default(uuid())
@@ -73,12 +77,18 @@ model User {
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")
 
-  //relations
-  backupCodes      TwoFactorBackupCode[]
-  ownedWorkspaces  Workspace[]
-  workspaceMembers WorkspaceMember[]
-  invitations      Invitation[]
-  notifications    Notification[]
+  // Relations - Auth & Workspaces
+  backupCodes         TwoFactorBackupCode[]
+  ownedWorkspaces     Workspace[]
+  workspaceMembers    WorkspaceMember[]
+  invitations         Invitation[]
+  notifications       Notification[]
+
+  // Relations - Chat & Social
+  sentFriendships     Friendship[]    @relation("SentFriendships")
+  receivedFriendships Friendship[]    @relation("ReceivedFriendships")
+  channelMembers      ChannelMember[]
+  messages            Message[]
 
   @@map("users")
 }
@@ -88,11 +98,14 @@ model TwoFactorBackupCode {
   userId    String    @map("user_id")
   codeHash  String    @map("code_hash")
 
-  // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("two_factor_backup_codes")
 }
+
+// ==============================
+// MODELS: WORKSPACES & RBAC
+// ==============================
 
 model Workspace {
   id          String   @id @default(uuid())
@@ -103,20 +116,15 @@ model Workspace {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  // Relations
   owner         User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   members       WorkspaceMember[]
   invitations   Invitation[]
   notifications Notification[]
+  channels      Channel[]         // Links chat channels to this workspace
 
   @@map("workspaces")
 }
 
-model hero {
-  id          String   @id @default(uuid())
-  name        String
-  slug        String   @unique
-}
 model WorkspaceMember {
   id          String                @id @default(uuid())
   userId      String                @map("user_id")
@@ -127,7 +135,6 @@ model WorkspaceMember {
   createdAt   DateTime              @default(now()) @map("created_at")
   updatedAt   DateTime              @updatedAt @map("updated_at")
 
-  // Relations
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -145,25 +152,86 @@ model Invitation {
   createdAt     DateTime         @default(now()) @map("created_at")
   updatedAt     DateTime         @updatedAt @map("updated_at")
 
-  // Relations
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   invitedUser User      @relation(fields: [invitedUserId], references: [id], onDelete: Cascade)
 
   @@map("invitations")
 }
 
+// ==============================
+// MODELS: SOCIAL & REALTIME
+// ==============================
+
+model Friendship {
+  id         String           @id @default(uuid())
+  senderId   String           @map("sender_id")
+  receiverId String           @map("receiver_id")
+  status     FriendshipStatus @default(PENDING)
+  createdAt  DateTime         @default(now()) @map("created_at")
+  updatedAt  DateTime         @updatedAt @map("updated_at")
+
+  sender     User @relation("SentFriendships", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User @relation("ReceivedFriendships", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  // Prevent sending multiple friend requests to the same person
+  @@unique([senderId, receiverId])
+  @@map("friendships")
+}
+
+model Channel {
+  id          String      @id @default(uuid())
+  workspaceId String?     @map("workspace_id") // Nullable: DMs don't belong to a workspace
+  name        String?     // Nullable: DMs don't have titles, only Workspace channels do
+  type        ChannelType
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  workspace   Workspace?      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members     ChannelMember[]
+  messages    Message[]
+
+  @@map("channels")
+}
+
+model ChannelMember {
+  id        String   @id @default(uuid())
+  channelId String   @map("channel_id")
+  userId    String   @map("user_id")
+  joinedAt  DateTime @default(now()) @map("joined_at")
+
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // A user can only join a specific channel once
+  @@unique([channelId, userId])
+  @@map("channel_members")
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  content   String   @db.Text
+  channelId String   @map("channel_id")
+  senderId  String   @map("sender_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
+
 model Notification {
-  id          String   @id @default(uuid())
-  userId      String   @map("user_id")
-  workspaceId String?  @map("workspace_id")
+  id          String           @id @default(uuid())
+  userId      String           @map("user_id")
+  workspaceId String?          @map("workspace_id")
   type        NotificationType
   title       String
-  message     String   @db.Text
-  isRead      Boolean  @default(false) @map("is_read")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  message     String           @db.Text
+  isRead      Boolean          @default(false) @map("is_read")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
 
-  // Relations
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
