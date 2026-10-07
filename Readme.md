@@ -88,6 +88,9 @@ Frontend developers had to bundle up their data:
 In short: Before Node.js, working on a web project was slow and fragmented because the browser and the server lived in entirely separate universes. Node.js united them under one single language: JavaScript.
 
 
+---
+
+
 # V8 Engine in Node.js
 
 The V8 engine is a core component of Node.js that executes JavaScript code. It compiles JavaScript directly into machine code to improve performance and execution speed. While Node.js provides the runtime environment and APIs, the actual execution of JavaScript is handled by the V8 engine.
@@ -124,6 +127,9 @@ A Version Control System (VCS) is a tool used in software development and collab
 - Developers access and update a central repository, where project files are stored.
 - Enables teams to share updates and revert to earlier versions of the project when needed.
 
+---
+
+
 # PostgreSQL
 
 often called Postgres is a free, open-source relational database management system used to store, manage, and query data.
@@ -131,6 +137,9 @@ often called Postgres is a free, open-source relational database management syst
 - **Object-Relational**: It combines traditional relational tables (rows and columns) with object-oriented features like custom data types and inheritance.
 - **SQL Compliant**: It uses and extends the standard Structured Query Language (SQL).
 - **ACID Compliant**: It ensures reliable transactions with Atomicity, Consistency, Isolation, and Durability.
+
+---
+
 
 # Scaffold the NestJS Backend:
 
@@ -268,7 +277,10 @@ apps/backend/src/
 └── main.ts                             # Global pipes, CORS, shutdown hooks, port setup
 ```
 
-## command to start you own Version of DefendSOC
+---
+
+
+## Command to start New DefendSoc:
 
 1. Ensure you have Docker and Docker Compose installed.
 2. Clone the DefendSOC repository to your local machine.
@@ -288,12 +300,18 @@ pnpm run db:studio   # Open Prisma Studio to view and manage your database.
 pnpm run backend:dev # Start the backend service in development mode.
 ```
 
+---
+
+
 ## Json Web Token;
 
 ```bash
 # generate generate a cryptographically strong JWT secret key directly from your terminal
 python3 -c "import secrets; print(secrets.token_hex(64))"
 ```
+
+---
+
 
 ## Create the Backend Dockerfile
 
@@ -328,38 +346,7 @@ This is the only container that actually gets saved as an image and started by D
 - **Security:** If an attacker breaches the running backend container, they find only compiled JavaScript files. They do not find compilers, development tools, or raw source code.
 - **Fast Startup:** Lightweight images start faster and consume less RAM on the host machine.
 
-# Create the Backend Dockerfile
-
-To containerize your NestJS API within your pnpm monorepo, you must create a multi-stage Dockerfile. This builds the TypeScript code and Prisma client in a temporary environment, then copies only the necessary execution files to a lightweight production image.
-
-## Stage 1: The Builder Stage (The "Factory")
-
-This stage exists only during docker compose build and is thrown away when done.
-
-**Loads all heavy tools**: Compilers, pnpm, TypeScript, Prisma CLI, and full development packages (devDependencies).
-
-**Does the heavy compilation:**
-
-- Installs all packages across your monorepo workspace.
-- Generates the Prisma Client (pnpm --filter database run generate).
-- Compiles raw NestJS TypeScript into pure JavaScript (dist/).
-
-**The result:** a working dist/ folder & compiled Prisma modules, & hundreds of megabytes of caches, source files, and tools you will never need at runtime.
-
-## Stage 2: The Runner Stage (The Production Container)
-
-This is the only container that actually gets saved as an image and started by Docker Compose.
-
-- **Starts fresh:** Takes a clean, minimal Linux image (node:22-alpine).
-- **Grabs only finished artifacts:** Using COPY --from=builder /app ./, it takes the compiled code and runtime dependencies from Stage 1.
-- **Runs the server:** It executes node dist/main.js (or pnpm run start:prod).
-- **Discards the rest:** The compiler, raw TypeScript files, and builder environment disappear completely.
-
-### **_Why Teams Do This_**
-
-- **Dramatically Smaller Image Size:** A single-stage container with all dev tools, source code, and caches can easily weigh 1.2 GB to 2 GB. A multi-stage container is typically around 150 MB to 250 MB.
-- **Security:** If an attacker breaches the running backend container, they find only compiled JavaScript files. They do not find compilers, development tools, or raw source code.
-- **Fast Startup:** Lightweight images start faster and consume less RAM on the host machine.
+---
 
 # Conventional Commits:
 
@@ -367,6 +354,8 @@ It is a strict rulebook for writing commit messages that makes your Git history 
 
 - often popularized by the Angular framework team.
 - When look at your _git log_, seeing this format signals like a real engineering team, not just a group of students pushing chaotic code.
+
+---
 
 ## the anatomy of that commit message:
 
@@ -393,6 +382,20 @@ what kind of work was done at a :
   - Rule: Always write it as a command. Use "add route".
   - Rule: Keep it lowercase and do not put a period at the end.
 
+---
+
+# follows this exact daily cycle:
+- git **clone** the repository.
+- **Update Local:** git checkout main -> git pull origin main.
+- **Branch Out:** Create a specific branch for the task (e.g., git checkout -b feat/jwt-auth).
+- **Code & Commit:** Write code and commit using *Conventional Commits*.
+- **Push Branch:** git push origin feat/jwt-auth.
+- **Open PR:** Go to GitHub and open a Pull Request against main.
+- **Review:** Bader & (...) review the PR. If it looks good, we merge it.
+- **Sync:** Everyone pulls the updated main to get the new code.
+
+---
+
 # .gitignore :
 
 a .gitignore is a preventative blacklist, not an inventory of files that currently exist on your computer.
@@ -408,3 +411,4 @@ protects your repository from three critical failures:
   It will automatically ignore apps/backend/dist, apps/frontend/dist, packages/database/dist, and any other nested folder with that exact name.
 - **/dist/ (With a slash at the start):** If you added a slash at the beginning, it would mean "strictly ignore the dist folder at the very root of the project, but allow apps/backend/dist to be committed."
   > _Note: writing just dist/ is the perfect way to blanket-ban all compiled outputs across the entire workspace with a single line._
+
