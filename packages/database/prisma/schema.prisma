@@ -52,8 +52,22 @@ enum NotificationType {
   CHAT_MENTION
 }
 
+enum IncidentSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum IncidentStatus {
+  OPEN
+  INVESTIGATING // Locked by an Analyst ("Claim & Investigate")
+  RESOLVED
+  FALSE_POSITIVE
+}
+
 // ==============================
-// MODELS: IDENTITY & AUTH
+// MODELS: IDENTITY & AUTH (Dev 1)
 // ==============================
 
 model User {
@@ -62,11 +76,22 @@ model User {
   username           String    @unique
   passwordHash       String?   @map("password_hash")
   avatarUrl          String?   @map("avatar_url")
+  bio                String?   @db.Text // Added: User bio in Profile Settings
 
+  // Email OTP Verification (6 digits on Register)
+  isEmailVerified    Boolean   @default(false) @map("is_email_verified")
+  otpCode            String?   @map("otp_code")
+  otpExpiresAt       DateTime? @map("otp_expires_at")
+
+  // OAuth Providers (42 Intra & Google)
+  oauthProvider      String?   @map("oauth_provider") // e.g., "42", "google"
+  oauthId            String?   @map("oauth_id")
+
+  // 2FA (8 digits + 3 burnable 8-digit backup codes)
   isTwoFactorEnabled Boolean   @default(false) @map("is_two_factor_enabled")
   factorCode         String?   @map("factor_code")
   
-  otpCode            String?   @map("otp_code")
+  // Forgot Password (6 digits to email)
   forgetPassToken    String?   @map("forget_pass_token")
 
   jwtToken           String?   @map("jwt_token")
@@ -83,10 +108,11 @@ model User {
   workspaceMembers    WorkspaceMember[]
   invitations         Invitation[]
   notifications       Notification[]
+  // claimedIncidents    SocIncident[]         @relation("ClaimedIncidents")
 
   // Relations - Chat & Social
-  sentFriendships     Friendship[]    @relation("SentFriendships")
-  receivedFriendships Friendship[]    @relation("ReceivedFriendships")
+  sentFriendships     Friendship[]          @relation("SentFriendships")
+  receivedFriendships Friendship[]          @relation("ReceivedFriendships")
   channelMembers      ChannelMember[]
   messages            Message[]
 
@@ -94,9 +120,10 @@ model User {
 }
 
 model TwoFactorBackupCode {
-  id        String    @id @default(uuid())
-  userId    String    @map("user_id")
-  codeHash  String    @map("code_hash")
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  codeHash  String   @map("code_hash") // Hashed 8-digit backup code (deleted immediately when used)
+  createdAt DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -104,7 +131,7 @@ model TwoFactorBackupCode {
 }
 
 // ==============================
-// MODELS: WORKSPACES & RBAC
+// MODELS: WORKSPACES & RBAC (Dev 2)
 // ==============================
 
 model Workspace {
@@ -121,6 +148,8 @@ model Workspace {
   invitations   Invitation[]
   notifications Notification[]
   channels      Channel[]         // Links chat channels to this workspace
+  apiKeys       WorkspaceApiKey[] // SOC Admin API keys for Viewer device log shipping
+  // incidents     SocIncident[]     // Live SIEM alerts & incidents in this workspace
 
   @@map("workspaces")
 }
@@ -158,8 +187,24 @@ model Invitation {
   @@map("invitations")
 }
 
+// Added: Allows SOC Admin to generate API Linker keys for Viewer servers/firewalls
+model WorkspaceApiKey {
+  id          String    @id @default(uuid())
+  workspaceId String    @map("workspace_id")
+  name        String    // e.g., "Production Firewall Node 01"
+  keyPrefix   String    @map("key_prefix") // First 8 chars for UI display (e.g., "dsoc_live_...")
+  keyHash     String    @unique @map("key_hash") // SHA-256 hash verified by Ingestion Microservice
+  isActive    Boolean   @default(true) @map("is_active")
+  lastUsedAt  DateTime? @map("last_used_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("workspace_api_keys")
+}
+
 // ==============================
-// MODELS: SOCIAL & REALTIME
+// MODELS: SOCIAL, CHAT & REALTIME (Dev 3 - Bader)
 // ==============================
 
 model Friendship {

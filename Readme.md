@@ -412,3 +412,5 @@ protects your repository from three critical failures:
 - **/dist/ (With a slash at the start):** If you added a slash at the beginning, it would mean "strictly ignore the dist folder at the very root of the project, but allow apps/backend/dist to be committed."
   > _Note: writing just dist/ is the perfect way to blanket-ban all compiled outputs across the entire workspace with a single line._
 
+
+---
