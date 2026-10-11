@@ -65,7 +65,8 @@ fclean:
 	@echo "🧹 Pruning unused Docker resources..."
 	docker system prune -f --volumes
 	@echo "🧹 Remove Data forlder persistent data..."
-	sudo rm -rf ${HOME}/Desktop/Data
+	sudo rm -rf ${HOME}/Desktop/Data 
+	# docker 
 
 clean-repo:
 	@echo "🧹 Cleaning up pnpm cache and nested node_modules..."

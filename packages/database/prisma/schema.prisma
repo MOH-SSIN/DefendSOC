@@ -8,7 +8,9 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ==============================
 // ENUMS
+// ==============================
 
 enum WorkspaceRole {
   ADMIN
@@ -50,7 +52,23 @@ enum NotificationType {
   CHAT_MENTION
 }
 
-// MODELS
+enum IncidentSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum IncidentStatus {
+  OPEN
+  INVESTIGATING // Locked by an Analyst ("Claim & Investigate")
+  RESOLVED
+  FALSE_POSITIVE
+}
+
+// ==============================
+// MODELS: IDENTITY & AUTH (Dev 1)
+// ==============================
 
 model User {
   id                 String    @id @default(uuid())
@@ -58,11 +76,22 @@ model User {
   username           String    @unique
   passwordHash       String?   @map("password_hash")
   avatarUrl          String?   @map("avatar_url")
+  bio                String?   @db.Text // Added: User bio in Profile Settings
 
+  // Email OTP Verification (6 digits on Register)
+  isEmailVerified    Boolean   @default(false) @map("is_email_verified")
+  otpCode            String?   @map("otp_code")
+  otpExpiresAt       DateTime? @map("otp_expires_at")
+
+  // OAuth Providers (42 Intra & Google)
+  oauthProvider      String?   @map("oauth_provider") // e.g., "42", "google"
+  oauthId            String?   @map("oauth_id")
+
+  // 2FA (8 digits + 3 burnable 8-digit backup codes)
   isTwoFactorEnabled Boolean   @default(false) @map("is_two_factor_enabled")
   factorCode         String?   @map("factor_code")
   
-  otpCode            String?   @map("otp_code")
+  // Forgot Password (6 digits to email)
   forgetPassToken    String?   @map("forget_pass_token")
 
   jwtToken           String?   @map("jwt_token")
@@ -73,26 +102,37 @@ model User {
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")
 
-  //relations
-  backupCodes      TwoFactorBackupCode[]
-  ownedWorkspaces  Workspace[]
-  workspaceMembers WorkspaceMember[]
-  invitations      Invitation[]
-  notifications    Notification[]
+  // Relations - Auth & Workspaces
+  backupCodes         TwoFactorBackupCode[]
+  ownedWorkspaces     Workspace[]
+  workspaceMembers    WorkspaceMember[]
+  invitations         Invitation[]
+  notifications       Notification[]
+  // claimedIncidents    SocIncident[]         @relation("ClaimedIncidents")
+
+  // Relations - Chat & Social
+  sentFriendships     Friendship[]          @relation("SentFriendships")
+  receivedFriendships Friendship[]          @relation("ReceivedFriendships")
+  channelMembers      ChannelMember[]
+  messages            Message[]
 
   @@map("users")
 }
 
 model TwoFactorBackupCode {
-  id        String    @id @default(uuid())
-  userId    String    @map("user_id")
-  codeHash  String    @map("code_hash")
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  codeHash  String   @map("code_hash") // Hashed 8-digit backup code (deleted immediately when used)
+  createdAt DateTime @default(now()) @map("created_at")
 
-  // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("two_factor_backup_codes")
 }
+
+// ==============================
+// MODELS: WORKSPACES & RBAC (Dev 2)
+// ==============================
 
 model Workspace {
   id          String   @id @default(uuid())
@@ -103,20 +143,17 @@ model Workspace {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  // Relations
   owner         User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   members       WorkspaceMember[]
   invitations   Invitation[]
   notifications Notification[]
+  channels      Channel[]         // Links chat channels to this workspace
+  apiKeys       WorkspaceApiKey[] // SOC Admin API keys for Viewer device log shipping
+  // incidents     SocIncident[]     // Live SIEM alerts & incidents in this workspace
 
   @@map("workspaces")
 }
 
-model hero {
-  id          String   @id @default(uuid())
-  name        String
-  slug        String   @unique
-}
 model WorkspaceMember {
   id          String                @id @default(uuid())
   userId      String                @map("user_id")
@@ -127,7 +164,6 @@ model WorkspaceMember {
   createdAt   DateTime              @default(now()) @map("created_at")
   updatedAt   DateTime              @updatedAt @map("updated_at")
 
-  // Relations
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -145,25 +181,102 @@ model Invitation {
   createdAt     DateTime         @default(now()) @map("created_at")
   updatedAt     DateTime         @updatedAt @map("updated_at")
 
-  // Relations
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   invitedUser User      @relation(fields: [invitedUserId], references: [id], onDelete: Cascade)
 
   @@map("invitations")
 }
 
+// Added: Allows SOC Admin to generate API Linker keys for Viewer servers/firewalls
+model WorkspaceApiKey {
+  id          String    @id @default(uuid())
+  workspaceId String    @map("workspace_id")
+  name        String    // e.g., "Production Firewall Node 01"
+  keyPrefix   String    @map("key_prefix") // First 8 chars for UI display (e.g., "dsoc_live_...")
+  keyHash     String    @unique @map("key_hash") // SHA-256 hash verified by Ingestion Microservice
+  isActive    Boolean   @default(true) @map("is_active")
+  lastUsedAt  DateTime? @map("last_used_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("workspace_api_keys")
+}
+
+// ==============================
+// MODELS: SOCIAL, CHAT & REALTIME (Dev 3 - Bader)
+// ==============================
+
+model Friendship {
+  id         String           @id @default(uuid())
+  senderId   String           @map("sender_id")
+  receiverId String           @map("receiver_id")
+  status     FriendshipStatus @default(PENDING)
+  createdAt  DateTime         @default(now()) @map("created_at")
+  updatedAt  DateTime         @updatedAt @map("updated_at")
+
+  sender     User @relation("SentFriendships", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User @relation("ReceivedFriendships", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  // Prevent sending multiple friend requests to the same person
+  @@unique([senderId, receiverId])
+  @@map("friendships")
+}
+
+model Channel {
+  id          String      @id @default(uuid())
+  workspaceId String?     @map("workspace_id") // Nullable: DMs don't belong to a workspace
+  name        String?     // Nullable: DMs don't have titles, only Workspace channels do
+  type        ChannelType
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  workspace   Workspace?      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members     ChannelMember[]
+  messages    Message[]
+
+  @@map("channels")
+}
+
+model ChannelMember {
+  id        String   @id @default(uuid())
+  channelId String   @map("channel_id")
+  userId    String   @map("user_id")
+  joinedAt  DateTime @default(now()) @map("joined_at")
+
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // A user can only join a specific channel once
+  @@unique([channelId, userId])
+  @@map("channel_members")
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  content   String   @db.Text
+  channelId String   @map("channel_id")
+  senderId  String   @map("sender_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
+
 model Notification {
-  id          String   @id @default(uuid())
-  userId      String   @map("user_id")
-  workspaceId String?  @map("workspace_id")
+  id          String           @id @default(uuid())
+  userId      String           @map("user_id")
+  workspaceId String?          @map("workspace_id")
   type        NotificationType
   title       String
-  message     String   @db.Text
-  isRead      Boolean  @default(false) @map("is_read")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  message     String           @db.Text
+  isRead      Boolean          @default(false) @map("is_read")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
 
-  // Relations
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
