@@ -22,7 +22,7 @@ show-Database-logs:
 
 exec-Database:
 	@echo "💻 Executing commands inside the PostgreSQL container..."
-	docker exec -it defendsoc-db psql -U bader -d bader_db
+	docker exec -it defendsoc-db psql -U defendsoc -d defendsoc_db
 # 3. Backend Management Commands
 up-Backend:
 	@echo "🚀 Booting up the backend service..."
@@ -64,9 +64,8 @@ fclean:
 	docker compose down -v --rmi all --remove-orphans
 	@echo "🧹 Pruning unused Docker resources..."
 	docker system prune -f --volumes
-	@echo "🧹 Remove Data forlder persistent data..."
-	sudo rm -rf ${HOME}/Desktop/Data 
-	# docker 
+	@echo "🧹 Removing persistent Data folder (without sudo)..."
+	docker run --rm -v $(HOME)/Desktop:/desktop alpine sh -c "rm -rf /desktop/Data"
 
 clean-repo:
 	@echo "🧹 Cleaning up pnpm cache and nested node_modules..."

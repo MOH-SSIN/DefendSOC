@@ -6,7 +6,7 @@ export default defineConfig({
   migrations: {
     path: "prisma/migrations",
     // Explicitly defines the execution command for seeding
-    seed: "tsx ./prisma/seed.ts",
+    // seed: "tsx ./prisma/seed.ts",
   },
   engine: "classic",
   datasource: {

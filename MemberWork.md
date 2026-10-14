@@ -104,3 +104,12 @@ Hadi hiya l'division l'ideal bach kol wahd f l'équipe yakhod des modules mfar9i
 | **Core Task:** JWT strategy, Passport.js 42 OAuth, Password Hashing. | **Core Task:** REST APIs for creating workspaces, assigning roles, and managing invites. | **Core Task:** Socket.io Gateway, WsJwtGuard, Message Broadcasting. |
 | **Security Task:** 2FA TOTP setup and verification flow. | **Security Task:** RBAC Guards ensuring `VIEWER`s cannot perform `ADMIN` actions. | **Data Task:** Saving messages, paginating chat history, managing `Friendship` relations. |
 | **Output:** Global `@CurrentUser()` decorator. | **Output:** Tenant-isolated queries (always filtering by `workspaceId`). | **Output:** Live Notification engine and isolated Socket.io rooms. |
+
+
+
+---
+
+
+# Part 3 (Real-Time Engine, Chat, Friendships & Notifications)
+we will use Database Seeding + Mock Auth Bypass. This allows you to inject realistic test users and workspaces into PostgreSQL right now, simulate authenticated requests via a simple header (x-mock-user-id), and swap in Dev 1's real JWT token later with a single line change.
+

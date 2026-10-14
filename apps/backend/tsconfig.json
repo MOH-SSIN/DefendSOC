@@ -3,7 +3,7 @@
     // compiler kay-injecti metadata fo9 l-classes o constructors.
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    
+    // 
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "resolvePackageJsonExports": true,

@@ -4,24 +4,26 @@
   "private": true,
   "main": "index.ts",
   "types": "index.ts",
-  "module": "index.ts", 
+  "module": "index.ts",
   "type": "module",
   "exports": {
-    ".": "./index.ts"
+    ".": "./index.ts",
+    "./*": "./*"
   },
   "scripts": {
     "generate": "prisma generate",
-    "migrate": "prisma db migrate dev",
+    "migrate": "pnpm prisma migrate dev --name update",
     "push": "prisma db push",
     "studio": "prisma studio",
-    "seed": "npx tsx --env-file=.env ./prisma/seed.ts"
+    "seed": "npx tsx --env-file=.env ./prisma/BaderSeeding.ts",
+    "format": "prisma format"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.3"
+    "@prisma/client": "^6.19.3",
+    "dotenv": "^18.0.7"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
-    "dotenv": "^18.0.5",
     "prisma": "^6.19.3"
   }
 }

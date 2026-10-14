@@ -71,48 +71,48 @@ enum IncidentStatus {
 // ==============================
 
 model User {
-  id                 String    @id @default(uuid())
-  email              String    @unique
-  username           String    @unique
-  passwordHash       String?   @map("password_hash")
-  avatarUrl          String?   @map("avatar_url")
-  bio                String?   @db.Text // Added: User bio in Profile Settings
+  id           String  @id @default(uuid())
+  email        String  @unique
+  username     String  @unique
+  passwordHash String? @map("password_hash")
+  avatarUrl    String? @map("avatar_url")
+  bio          String? @db.Text // Added: User bio in Profile Settings
 
   // Email OTP Verification (6 digits on Register)
-  isEmailVerified    Boolean   @default(false) @map("is_email_verified")
-  otpCode            String?   @map("otp_code")
-  otpExpiresAt       DateTime? @map("otp_expires_at")
+  isEmailVerified Boolean   @default(false) @map("is_email_verified")
+  otpCode         String?   @map("otp_code")
+  otpExpiresAt    DateTime? @map("otp_expires_at")
 
   // OAuth Providers (42 Intra & Google)
-  oauthProvider      String?   @map("oauth_provider") // e.g., "42", "google"
-  oauthId            String?   @map("oauth_id")
+  oauthProvider String? @map("oauth_provider") // e.g., "42", "google"
+  oauthId       String? @map("oauth_id")
 
   // 2FA (8 digits + 3 burnable 8-digit backup codes)
-  isTwoFactorEnabled Boolean   @default(false) @map("is_two_factor_enabled")
-  factorCode         String?   @map("factor_code")
-  
+  isTwoFactorEnabled Boolean @default(false) @map("is_two_factor_enabled")
+  factorCode         String? @map("factor_code")
+
   // Forgot Password (6 digits to email)
-  forgetPassToken    String?   @map("forget_pass_token")
+  forgetPassToken String? @map("forget_pass_token")
 
   jwtToken           String?   @map("jwt_token")
   jwtExpiresAt       DateTime? @map("jwt_expires_at")
   lastPasswordUpdate DateTime? @map("last_password_update")
 
-  lastLoginAt        DateTime? @map("last_login_at")
-  createdAt          DateTime  @default(now()) @map("created_at")
-  updatedAt          DateTime  @updatedAt @map("updated_at")
+  lastLoginAt DateTime? @map("last_login_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
 
   // Relations - Auth & Workspaces
-  backupCodes         TwoFactorBackupCode[]
-  ownedWorkspaces     Workspace[]
-  workspaceMembers    WorkspaceMember[]
-  invitations         Invitation[]
-  notifications       Notification[]
-  // claimedIncidents    SocIncident[]         @relation("ClaimedIncidents")
+  backupCodes      TwoFactorBackupCode[]
+  ownedWorkspaces  Workspace[]
+  workspaceMembers WorkspaceMember[]
+  invitations      Invitation[]
+  notifications    Notification[]
+  claimedIncidents SocIncident[]         @relation("ClaimedIncidents")
 
   // Relations - Chat & Social
-  sentFriendships     Friendship[]          @relation("SentFriendships")
-  receivedFriendships Friendship[]          @relation("ReceivedFriendships")
+  sentFriendships     Friendship[]    @relation("SentFriendships")
+  receivedFriendships Friendship[]    @relation("ReceivedFriendships")
   channelMembers      ChannelMember[]
   messages            Message[]
 
@@ -147,9 +147,9 @@ model Workspace {
   members       WorkspaceMember[]
   invitations   Invitation[]
   notifications Notification[]
-  channels      Channel[]         // Links chat channels to this workspace
+  channels      Channel[] // Links chat channels to this workspace
   apiKeys       WorkspaceApiKey[] // SOC Admin API keys for Viewer device log shipping
-  // incidents     SocIncident[]     // Live SIEM alerts & incidents in this workspace
+  incidents     SocIncident[] // Live SIEM alerts & incidents in this workspace
 
   @@map("workspaces")
 }
@@ -191,14 +191,14 @@ model Invitation {
 model WorkspaceApiKey {
   id          String    @id @default(uuid())
   workspaceId String    @map("workspace_id")
-  name        String    // e.g., "Production Firewall Node 01"
+  name        String // e.g., "Production Firewall Node 01"
   keyPrefix   String    @map("key_prefix") // First 8 chars for UI display (e.g., "dsoc_live_...")
   keyHash     String    @unique @map("key_hash") // SHA-256 hash verified by Ingestion Microservice
   isActive    Boolean   @default(true) @map("is_active")
   lastUsedAt  DateTime? @map("last_used_at")
   createdAt   DateTime  @default(now()) @map("created_at")
 
-  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@map("workspace_api_keys")
 }
@@ -215,8 +215,8 @@ model Friendship {
   createdAt  DateTime         @default(now()) @map("created_at")
   updatedAt  DateTime         @updatedAt @map("updated_at")
 
-  sender     User @relation("SentFriendships", fields: [senderId], references: [id], onDelete: Cascade)
-  receiver   User @relation("ReceivedFriendships", fields: [receiverId], references: [id], onDelete: Cascade)
+  sender   User @relation("SentFriendships", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedFriendships", fields: [receiverId], references: [id], onDelete: Cascade)
 
   // Prevent sending multiple friend requests to the same person
   @@unique([senderId, receiverId])
@@ -226,14 +226,14 @@ model Friendship {
 model Channel {
   id          String      @id @default(uuid())
   workspaceId String?     @map("workspace_id") // Nullable: DMs don't belong to a workspace
-  name        String?     // Nullable: DMs don't have titles, only Workspace channels do
+  name        String? // Nullable: DMs don't have titles, only Workspace channels do
   type        ChannelType
   createdAt   DateTime    @default(now()) @map("created_at")
   updatedAt   DateTime    @updatedAt @map("updated_at")
 
-  workspace   Workspace?      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  members     ChannelMember[]
-  messages    Message[]
+  workspace Workspace?      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members   ChannelMember[]
+  messages  Message[]
 
   @@map("channels")
 }
@@ -244,8 +244,8 @@ model ChannelMember {
   userId    String   @map("user_id")
   joinedAt  DateTime @default(now()) @map("joined_at")
 
-  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   // A user can only join a specific channel once
   @@unique([channelId, userId])
@@ -260,8 +260,8 @@ model Message {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  sender  User    @relation(fields: [senderId], references: [id], onDelete: Cascade)
 
   @@map("messages")
 }
@@ -281,4 +281,21 @@ model Notification {
   workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@map("notifications")
+}
+
+model SocIncident {
+  id          String           @id @default(uuid())
+  workspaceId String           @map("workspace_id")
+  title       String
+  description String?          @db.Text
+  severity    IncidentSeverity
+  status      IncidentStatus   @default(OPEN)
+  claimedById String?          @map("claimed_by_id") // Nullable: Not claimed yet
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  claimedBy User?     @relation("ClaimedIncidents", fields: [claimedById], references: [id], onDelete: SetNull)
+
+  @@map("soc_incidents")
 }

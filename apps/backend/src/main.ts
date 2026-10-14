@@ -22,7 +22,7 @@ async function bootstrap() {
 
   // CORS configuration for local React Vite client
   app.enableCors({
-    origin: process.env.VITE_BACKEND_URL || 'http://localhost:3166',
+    origin: process.env.VITE_FRONTEND_URL || 'http://localhost:3177',
     credentials: true,
   });
 
