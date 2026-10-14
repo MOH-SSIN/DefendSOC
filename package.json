@@ -10,6 +10,7 @@
     "db:seed": "pnpm --filter database run seed",
     "db:migrate": "pnpm --filter database run migrate",
     "db:studio": "pnpm --filter database run studio",
+    "db:format": "pnpm --filter database run format",
     "clean:modules": "make clean-repo"
   },
   "devDependencies": {
