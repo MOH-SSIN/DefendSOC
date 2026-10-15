@@ -11,6 +11,7 @@
     "db:migrate": "pnpm --filter database run migrate",
     "db:studio": "pnpm --filter database run studio",
     "db:format": "pnpm --filter database run format",
+    "db:validate": "pnpm --filter database run validate",
     "clean:modules": "make clean-repo"
   },
   "devDependencies": {
