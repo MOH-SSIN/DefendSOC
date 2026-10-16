@@ -64,14 +64,13 @@ fclean:
 	docker compose down -v --rmi all --remove-orphans
 	@echo "🧹 Pruning unused Docker resources..."
 	docker system prune -f --volumes
-	@echo "🧹 Removing persistent Data folder (without sudo)..."
-	docker run --rm -v $(HOME)/Desktop:/desktop alpine sh -c "rm -rf /desktop/Data"
+	@echo "🧹 Removing persistent Data folder (without docker)..."
+	docker run --rm -v $(HOME)/Desktop/Data:/data alpine sh -c "rm -rf /data/*"
 
 clean-repo:
 	@echo "🧹 Cleaning up pnpm cache and nested node_modules..."
 	find . -name "node_modules" -type d -prune -exec rm -rf '{}' +
 	find . -name "dist" -type d -prune -exec rm -rf '{}' +
-#rm -f pnpm-lock.yaml (tkone nafse version pour tous les packagees)
 
 
 
