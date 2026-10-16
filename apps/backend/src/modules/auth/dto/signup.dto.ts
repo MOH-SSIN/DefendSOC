@@ -1,16 +1,16 @@
-import {IsEmail, isNotEmpty, IsNotEmpty, IsString, MinLength} from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
 
 export class SignupDto {
-  @IsEmail({}, { message: "L'adresse email fournie n'est pas valide." })
-  @IsNotEmpty({ message: "L'email est obligatoire." })
+  @IsEmail({}, { message: 'The provided email address is invalid.' })
+  @IsNotEmpty({ message: 'Email is required.' })
   email: string;
 
-  @IsString({ message: "Le nom d'utilisateur doit être une chaîne de caractères." })
-  @IsNotEmpty({ message: "Le nom d'utilisateur est obligatoire." })
+  @IsString({ message: 'The username must be a string.' })
+  @IsNotEmpty({ message: 'Username is required.' })
   username: string;
 
-  @IsString({ message: 'Le mot de passe doit être une chaîne de caractères.' })
-  @IsNotEmpty({ message: 'Le mot de passe est obligatoire.' })
-  @MinLength(6, { message: 'Le mot de passe doit contenir au moins 6 caractères.' })
+  @IsString({ message: 'The password must be a string.' })
+  @IsNotEmpty({ message: 'Password is required.' })
+  @MinLength(6, { message: 'The password must be at least 6 characters long.' })
   password: string;
 }
