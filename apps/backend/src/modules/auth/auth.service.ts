@@ -88,7 +88,7 @@ export class AuthService {
             username: user.username
         };
 
-        const accessToken = this.jwtService.signAsync(pload);
+        const accessToken = await this.jwtService.signAsync(pload);
 
         //return response with the access token
         return {
