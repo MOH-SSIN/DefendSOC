@@ -1,4 +1,4 @@
-import { Injectable, ConflictException } from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 
@@ -80,6 +80,43 @@ export class WorkspacesService {
             message: 'Workspaces retrieved successfully',
             count: workspaces.length,
             workspaces,
+        };
+    }
+
+    async findOneById(workspaceId: string, userId: string) {
+        const membership = await this.prisma.workspaceMember.findUnique({
+            where: {
+                userId_workspaceId: {
+                    userId: userId,
+                    workspaceId: workspaceId,
+                },
+            },
+        });
+
+        if (!membership || membership.status !== 'ACTIVE') {
+            throw new NotFoundException(`Workspace with ID '${workspaceId}' not found or access denied.`);
+        }
+
+        const workspace = await this.prisma.workspace.findUnique ({
+            where: { id: workspaceId},
+            include: {
+                members: {
+                    include: {
+                        user: {
+                            select: {
+                                id: true,
+                                username: true,
+                                email: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        return {
+            message: 'Workspace retrieved successfully',
+            workspace,
         };
     }
 }
