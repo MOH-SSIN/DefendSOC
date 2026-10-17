@@ -150,4 +150,33 @@ export class WorkspacesService {
             workspace: updatedWorkspace,
         };
     }
+
+    async remove(workspaceId: string, userId: string) {
+
+        const membership = await this.prisma.workspaceMember.findUnique({
+        where: {
+            userId_workspaceId: {
+            userId: userId,
+            workspaceId: workspaceId,
+            },
+        },
+        });
+
+        if (!membership || membership.status !== 'ACTIVE') {
+        throw new NotFoundException(`Workspace with ID '${workspaceId}' not found.`);
+        }
+
+        if (membership.role !== 'ADMIN') {
+        throw new ForbiddenException('Only workspace administrators can delete this workspace.');
+        }
+
+        await this.prisma.workspace.delete({
+        where: { id: workspaceId },
+        });
+
+        return {
+        message: 'Workspace deleted successfully',
+        id: workspaceId,
+        };
+    }
 }

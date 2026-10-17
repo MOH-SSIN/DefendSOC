@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Patch, Param, Body, ParseUUIDPipe, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Get, Patch, Delete, Param, Body, ParseUUIDPipe, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
 import { WorkspacesService } from './workspaces.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
@@ -47,4 +47,13 @@ export class WorkspacesController {
         return this.workspacesService.update(workspaceId, userId, updateWorkspaceDto);
     }
 
+    @Delete(':id')
+    @HttpCode(HttpStatus.OK)
+    @UseGuards(MockAuthGuard)
+    async remove(
+        @CurrentUser('userId') userId: string,
+        @Param('id', ParseUUIDPipe) workspaceId: string,
+    ) {
+        return this.workspacesService.remove(workspaceId, userId);
+    }
 }
