@@ -1,6 +1,7 @@
-import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
+import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
 
 @Injectable()
 export class WorkspacesService {
@@ -117,6 +118,36 @@ export class WorkspacesService {
         return {
             message: 'Workspace retrieved successfully',
             workspace,
+        };
+    }
+
+    async update(workspaceId: string, userId: string, updateWorkspaceDto: UpdateWorkspaceDto) {
+
+        const membership = await this.prisma.workspaceMember.findUnique({
+            where: {
+                userId_workspaceId: {
+                    userId: userId,
+                    workspaceId: workspaceId,
+                },
+            },
+        });
+
+        if (!membership || membership.status !== 'ACTIVE') {
+            throw new NotFoundException(`Workspace with ID '${workspaceId}' not found or access denied.`);
+        }
+
+        if (membership.role !== 'ADMIN') {
+            throw new ForbiddenException('Only workspace administrators are allowed to update workspace details.');
+        }
+
+        const updatedWorkspace = await this.prisma.workspace.update({
+            where: { id: workspaceId },
+            data: updateWorkspaceDto,
+        });
+
+        return {
+            message: 'Workspace updated successfully',
+            workspace: updatedWorkspace,
         };
     }
 }
