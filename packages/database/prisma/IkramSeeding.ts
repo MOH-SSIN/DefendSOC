@@ -3,9 +3,10 @@ import { PrismaClient } from '../generated/client';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('Start seeding for mock user & workspace...');
+  console.log('Start seeding for mock users & workspaces...');
 
-  const mockUser = await prisma.user.upsert({
+  // First User
+  const mockUser1 = await prisma.user.upsert({
     where: { id: '11111111-1111-1111-1111-111111111111' },
     update: {},
     create: {
@@ -15,46 +16,108 @@ async function main() {
       isEmailVerified: true,
     },
   });
+  console.log('User 1 created:', mockUser1.username);
 
-  console.log('User created :', mockUser.username);
+  // Second User
+  const mockUser2 = await prisma.user.upsert({
+    where: { id: '22222222-2222-2222-2222-222222222222' },
+    update: {},
+    create: {
+      id: '22222222-2222-2222-2222-222222222222',
+      email: 'analyst@defendsoc.local',
+      username: 'analystuser',
+      isEmailVerified: true,
+    },
+  });
+  console.log('User 2 created:', mockUser2.username);
 
-  const defaultWorkspace = await prisma.workspace.upsert({
+  // User 1's Default Workspace
+  const workspace1 = await prisma.workspace.upsert({
     where: { slug: 'default-soc-workspace' },
     update: {},
     create: {
       name: 'Default SOC Workspace',
       slug: 'default-soc-workspace',
-      description: 'Default workspace',
-      ownerId: mockUser.id,
+      description: 'Default workspace for testuser',
+      ownerId: mockUser1.id,
     },
   });
+  console.log('Workspace 1 created:', workspace1.name);
 
-  console.log('Workspace created :', defaultWorkspace.name);
+  // User 2's Default Workspace
+  const workspace2 = await prisma.workspace.upsert({
+    where: { slug: 'analyst-soc-workspace' },
+    update: {},
+    create: {
+      name: 'Analyst SOC Workspace',
+      slug: 'analyst-soc-workspace',
+      description: 'Default workspace for analystuser',
+      ownerId: mockUser2.id,
+    },
+  });
+  console.log('Workspace 2 created:', workspace2.name);
 
-  const member = await prisma.workspaceMember.upsert({
+  // Assign User 1 as ADMIN in Workspace 1
+  const member1 = await prisma.workspaceMember.upsert({
     where: {
       userId_workspaceId: {
-        userId: mockUser.id,
-        workspaceId: defaultWorkspace.id,
+        userId: mockUser1.id,
+        workspaceId: workspace1.id,
       },
     },
     update: {},
     create: {
-      userId: mockUser.id,
-      workspaceId: defaultWorkspace.id,
+      userId: mockUser1.id,
+      workspaceId: workspace1.id,
       role: 'ADMIN',
       status: 'ACTIVE',
     },
   });
+  console.log('WorkspaceMember 1 (User 1 in Workspace 1) created with role:', member1.role);
 
-  console.log('WorkspaceMember created with role :', member.role);
+  // Assign User 2 as ADMIN in Workspace 2
+  const member2 = await prisma.workspaceMember.upsert({
+    where: {
+      userId_workspaceId: {
+        userId: mockUser2.id,
+        workspaceId: workspace2.id,
+      },
+    },
+    update: {},
+    create: {
+      userId: mockUser2.id,
+      workspaceId: workspace2.id,
+      role: 'ADMIN',
+      status: 'ACTIVE',
+    },
+  });
+  console.log('WorkspaceMember 2 (User 2 in Workspace 2) created with role:', member2.role);
+
+  // Assign User 2 as ANALYST in User 1's Workspace
+  const member3 = await prisma.workspaceMember.upsert({
+    where: {
+      userId_workspaceId: {
+        userId: mockUser2.id,
+        workspaceId: workspace1.id,
+      },
+    },
+    update: {},
+    create: {
+      userId: mockUser2.id,
+      workspaceId: workspace1.id,
+      role: 'ANALYST',
+      status: 'ACTIVE',
+    },
+  });
+  console.log('WorkspaceMember 3 (User 2 as Analyst in Workspace 1) created with role:', member3.role);
 }
 
 main()
   .catch((e) => {
-    console.error('Error during seeding :', e);
+    console.error('Error during seeding:', e);
     throw e;
   })
   .finally(async () => {
     await prisma.$disconnect();
   });
+  

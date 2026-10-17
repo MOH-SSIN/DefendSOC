@@ -56,4 +56,30 @@ export class WorkspacesService {
         workspace: result,
         };
     }
+
+    async findAllForUser(userId: string) {
+        const workspaces = await this.prisma.workspace.findMany({
+            where: {
+                members: {
+                    some: {
+                        userId: userId,
+                    },
+                },
+            },
+            include: {
+                members: {
+                    where: { userId: userId },
+                    select: { role: true, status: true},
+                },
+            },
+            orderBy: {
+                createdAt: 'desc',
+            },
+        })
+        return {
+            message: 'Workspaces retrieved successfully',
+            count: workspaces.length,
+            workspaces,
+        };
+    }
 }

@@ -5,14 +5,14 @@ all: up
 # 1. Environment Setup Commands
 up:
 	@echo "📁 Ensuring persistent data directory exists..."
-	mkdir -p $(HOME)/Desktop/Data
+	mkdir -p /goinfre/idahhan/Data/
 	@echo "🚀 Booting up the DefendSOC environment..."
 	docker compose up --build -d
 
 # 2. Database Management Commands
 up-Database:
 	@echo "📁 Ensuring persistent data directory exists..."
-	mkdir -p $(HOME)/Desktop/Data
+	mkdir -p /goinfre/idahhan/Data/
 	@echo "🚀 Booting up the PostgreSQL database..."
 	docker compose up -d database
 
@@ -65,7 +65,7 @@ fclean:
 	@echo "🧹 Pruning unused Docker resources..."
 	docker system prune -f --volumes
 	@echo "🧹 Removing persistent Data folder (without sudo)..."
-	docker run --rm -v $(HOME)/Desktop:/desktop alpine sh -c "rm -rf /desktop/Data"
+	docker run --rm -v /goinfre/idahhan:/desktop alpine sh -c "rm -rf /desktop/Data"
 
 clean-repo:
 	@echo "🧹 Cleaning up pnpm cache and nested node_modules..."

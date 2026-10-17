@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UseGuards, HttpCode, HttpStatus} from '@nestjs/common';
+import { Controller, Post, Get, Body, UseGuards, HttpCode, HttpStatus} from '@nestjs/common';
 import { WorkspacesService } from './workspaces.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { MockAuthGuard } from '../../common/guards/mock-auth.guard.js';
@@ -16,5 +16,12 @@ export class WorkspacesController {
         @Body() createWorkspacesDto: CreateWorkspaceDto
     ) {
         return this.workspacesService.create(userId, createWorkspacesDto);
+    }
+
+    @Get()
+    @HttpCode(HttpStatus.OK)
+    @UseGuards(MockAuthGuard)
+    async findAll(@CurrentUser('userId') userId: string) {
+        return this.workspacesService.findAllForUser(userId);
     }
 }
