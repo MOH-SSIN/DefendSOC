@@ -1,4 +1,59 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ConflictException } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 
 @Injectable()
-export class WorkspacesService {}
+export class WorkspacesService {
+    constructor (private readonly prisma: PrismaService) {}
+
+    async create(userId: string, dto: CreateWorkspaceDto) {
+        const baseSlug = dto.name
+        .toLowerCase()
+        .trim()
+        .replace(/[^\w\s-]/g, '')
+        .replace(/[\s_-]+/g, '-');
+
+        // Add a short random suffix to prevent exact duplicate conflicts
+        const slug = `${baseSlug}-${Math.random().toString(36).substring(2, 7)}`;
+
+        // Check if a workspace with this slug already exists (for safety)
+        const existing = await this.prisma.workspace.findUnique({
+        where: { slug },
+        });
+
+        if (existing) {
+            throw new ConflictException('A workspace with this name generated a duplicate identifier. Please try again.');
+        }
+
+        // Prisma Transaction: Create the Workspace + Add the creator as a WorkspaceMember (ADMIN)
+        const result = await this.prisma.$transaction(async (tx) => {
+
+            // Create the workspace record
+            const workspace = await tx.workspace.create({
+                data: {
+                    name: dto.name,
+                    slug,
+                    description: dto.description,
+                    ownerId: userId,
+                },
+            });
+
+            // Automatically create the WorkspaceMember link with an ADMIN role
+            await tx.workspaceMember.create({
+                data: {
+                    userId: userId,
+                    workspaceId: workspace.id,
+                    role: 'ADMIN',
+                    status: 'ACTIVE',
+                },
+            });
+
+            return workspace;
+        });
+
+        return {
+        message: 'Workspace successfully created',
+        workspace: result,
+        };
+    }
+}

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { WorkspacesModule } from './modules/workspaces/workspaces.module.js';
 
 @Module({
   imports: [
@@ -10,6 +11,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
       envFilePath: '../../.env',
     }),
     PrismaModule,
+    WorkspacesModule,
   ],
   controllers: [AppController],
   providers: [],
