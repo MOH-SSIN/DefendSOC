@@ -5,5 +5,6 @@ allowBuilds:
   '@nestjs/core': true
   '@prisma/client': true
   '@prisma/engines': true
-  bcrypt: false
+  bcrypt: true #Bach eviter l'erreur "ERR_PNPM_IGNORED_BUILD une fois faite la commande pnpm install"
+  esbuild: true
   prisma: true

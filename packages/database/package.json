@@ -16,6 +16,7 @@
     "push": "prisma db push",
     "studio": "prisma studio",
     "seed": "npx tsx --env-file=.env ./prisma/BaderSeeding.ts",
+    "seed:mock": "npx tsx --env-file=.env ./prisma/IkramSeeding.ts",
     "format": "prisma format",
     "validate": "prisma validate"
   },
@@ -25,6 +26,7 @@
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
-    "prisma": "^6.19.3"
+    "prisma": "^6.19.3",
+    "tsx": "^4.23.15"
   }
 }
