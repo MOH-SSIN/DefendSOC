@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from "./modules/auth/auth.module.js";
+import { WorkspacesModule } from './modules/workspaces/workspaces.module.js';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { AuthModule } from "./modules/auth/auth.module.js";
     }),
     PrismaModule,
     AuthModule,
+    WorkspacesModule,
   ],
   controllers: [AppController],
   providers: [],

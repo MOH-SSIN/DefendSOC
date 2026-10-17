@@ -8,6 +8,7 @@
     "db:generate": "pnpm --filter database run generate",
     "db:push": "pnpm --filter database run push",
     "db:seed": "pnpm --filter database run seed",
+    "db:seed:mock": "pnpm --filter database run seed:mock",
     "db:migrate": "pnpm --filter database run migrate",
     "db:studio": "pnpm --filter database run studio",
     "db:format": "pnpm --filter database run format",
