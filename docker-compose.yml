@@ -8,7 +8,7 @@ volumes:
     name: defendsoc_pg_data
     driver: local
     driver_opts:
-      device: ${HOME}/Desktop/Data/
+      device: ${HOME}/Desktop/Data
       o: bind
       type: none
 

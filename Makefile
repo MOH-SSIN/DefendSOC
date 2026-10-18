@@ -5,16 +5,16 @@ all: up
 # 1. Environment Setup Commands
 up:
 	@echo "📁 Ensuring persistent data directory exists..."
-	mkdir -p $(HOME)/Desktop/Data
+	mkdir -p ${HOME}/Desktop/Data
 	@echo "🚀 Booting up the DefendSOC environment..."
-	docker compose up --build -d
+	HOME=${HOME} docker compose up --build -d
 
 # 2. Database Management Commands
 up-Database:
 	@echo "📁 Ensuring persistent data directory exists..."
-	mkdir -p $(HOME)/Desktop/Data
+	mkdir -p ${HOME}/Desktop/Data
 	@echo "🚀 Booting up the PostgreSQL database..."
-	docker compose up -d database
+	HOME=${HOME} docker compose up -d database
 
 show-Database-logs:
 	@echo "📜 Displaying PostgreSQL database logs..."
@@ -71,8 +71,3 @@ clean-repo:
 	@echo "🧹 Cleaning up pnpm cache and nested node_modules..."
 	find . -name "node_modules" -type d -prune -exec rm -rf '{}' +
 	find . -name "dist" -type d -prune -exec rm -rf '{}' +
-
-
-
-
-
