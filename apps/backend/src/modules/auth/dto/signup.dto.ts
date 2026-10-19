@@ -1,16 +1,16 @@
-import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { Transform } from 'class-transformer';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class SignupDto {
-  @IsEmail({}, { message: 'The provided email address is invalid.' })
-  @IsNotEmpty({ message: 'Email is required.' })
+  @IsEmail({}, { message: 'Invalid email address format' })
+  @IsNotEmpty({ message: 'Email is required' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
   email: string;
-
-  @IsString({ message: 'The username must be a string.' })
-  @IsNotEmpty({ message: 'Username is required.' })
-  username: string;
-
-  @IsString({ message: 'The password must be a string.' })
-  @IsNotEmpty({ message: 'Password is required.' })
-  @MinLength(6, { message: 'The password must be at least 6 characters long.' })
-  password: string;
 }
