@@ -23,5 +23,14 @@ export class SignupDto {
   })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   username: string;
-  
+
+  @IsString({ message: 'Password must be a string' })
+  @IsNotEmpty({ message: 'Password is required' })
+  @MinLength(8, { message: 'Password must be at least 8 characters long' })
+  @MaxLength(64, { message: 'Password cannot exceed 64 characters' })
+  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[\d\W]).+$/, {
+    message:
+      'Password must contain at least 1 uppercase letter, 1 lowercase letter, and 1 number or special character',
+  })
+  password: string;
 }
