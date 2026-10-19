@@ -6,4 +6,8 @@ export class LoginDto {
   @IsNotEmpty({ message: 'Email is required' })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
   email: string;
+
+  @IsString({ message: 'Password must be a string' })
+  @IsNotEmpty({ message: 'Password is required' })
+  password: string;
 }
