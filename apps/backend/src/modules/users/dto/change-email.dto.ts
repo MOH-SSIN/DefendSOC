@@ -6,4 +6,8 @@ export class ChangeEmailDto {
   @IsNotEmpty({ message: 'New email is required' })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
   newEmail: string;
+
+  @IsString({ message: 'Current password must be a string' })
+  @IsNotEmpty({ message: 'Current password is required to change email' })
+  currentPassword: string;
 }
