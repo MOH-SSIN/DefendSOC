@@ -13,4 +13,10 @@ export class UpdateProfileDto {
   @MaxLength(150, { message: 'Bio cannot exceed 150 characters' })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   bio?: string;
+
+  @IsOptional()
+  @IsString({ message: 'Avatar URL must be a string' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  avatarUrl?: string;
+
 }
