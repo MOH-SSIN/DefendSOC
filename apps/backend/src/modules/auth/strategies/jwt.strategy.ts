@@ -2,12 +2,7 @@ import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { PassportStrategy } from "@nestjs/passport";
 import { ExtractJwt, Strategy } from "passport-jwt";
 import { UsersService } from "../../users/users.service.js";
-
-export interface JwtPayload {
-    sub: string,
-    email: string,
-    username: string
-}
+import { JwtPayload } from '../../../common/interfaces/index.js';
 
 //hade fichier(qui represente le stategy) indique a Passport comment lire et valider le token :
 @Injectable()
@@ -24,7 +19,7 @@ export class  JwtStrategy extends PassportStrategy(Strategy)
     }
 
     //voila une fois token valide cette methode appelee auto
-    async validate(payload: { sub: string; email: string })
+    async validate(payload: JwtPayload)
     {
         const user = await this.usersService.findById(payload.sub);
 
