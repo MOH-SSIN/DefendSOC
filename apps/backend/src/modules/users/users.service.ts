@@ -13,6 +13,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { ChangeEmailDto } from './dto/change-email.dto.js'
 
+//les Donnees public sans exposer Password ,...
 export const userPublicSelect = {
     id: true,
     email: true,
@@ -55,19 +56,23 @@ export class UsersService
     {
         const existinEmail = await this.findByEmail(data.email);
 
+        //Verification explicite de l'email avant d'ecrire en BDD
         if (existinEmail) {
         throw new ConflictException('User with this email already exists');
         }
 
         const existinUsername = await this.findByUsername(data.username);
 
+        //Vérification explicite de username avant d'ecrire en BDD
         if (existinUsername) {
         throw new ConflictException('User with this username already exists');
         }
 
+        //Hachage dyale Password
         const saltRound = 10;
         const passwordHash = await bcrypt.hash(data.password, saltRound);
 
+        //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
         try
         {
             return await this.prisma.user.create({
@@ -88,12 +93,16 @@ export class UsersService
 
     async updateProfile(userId: string, data: UpdateProfileDto)
     {
+        //bloque User si fait une username deja exist
         if (data.username)
         {
             const existingUser = await this.findByUsername(data.username);
+            // si le username deja appartinet Lhade User , pas de problem mais autre chose non
             if (existingUser && existingUser.id !== userId)
                 throw new ConflictException('Username is already taken');
         }
+
+        //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
         try
         {
             return await this.prisma.user.update({
@@ -110,6 +119,7 @@ export class UsersService
 
     async updatePassword(userId: string, data: ChangePasswordDto)
     {
+        //Recherche est ce que User exist plus prends lih dak chi li Mohime (id, password)
         const user = await this.prisma.user.findUnique(
         {
             where: { id: userId },
@@ -120,14 +130,17 @@ export class UsersService
         throw new NotFoundException('User not found');
         }
 
+        //hna bach eviter crash dyal une User connecté via OAuth et essaie de changer Password
         const isPasswordValid = await bcrypt.compare(data.oldPassword, user.passwordHash);
         if (!isPasswordValid) {
         throw new BadRequestException('Invalid old password');
         }
 
+        //kan validi lih  l'ancien Password avant d'exécuter mise a jour ok
         const saltRounds = 10;
         const passwordHash = await bcrypt.hash(data.newPassword, saltRounds);
 
+        //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
         try
         {
             await this.prisma.user.update(
@@ -159,12 +172,12 @@ export class UsersService
         if (!user || !user.passwordHash)
             throw new NotFoundException('User not found');
 
-        //Verifier wach password actuel correct
+        //Verifier wach password actuel correct 
         const isPasswordValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
         if (!isPasswordValid) 
             throw new BadRequestException('Invalid current password');
 
-        //Verefier wach le nouvel e-mail est déjà kayna wala la |?
+        //Verefier wach le nouvel e-mail est deja kayna wala la ?
         const existingEmail = await this.findByEmail(dto.newEmail);
         if (existingEmail && existingEmail.id !== userId)
             throw new ConflictException('Email is already taken');
@@ -172,6 +185,7 @@ export class UsersService
         // ETAPE FUTURE : ghadi Ngenerer et envoyer le code OTP ici
         // ETAPE FUTURE : plus ghadi Nvalider le code OTP saisi par l'utilisateur
         
+        //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
         try
         {
             return await this.prisma.user.update(
