@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
+import { ChangeEmailDto } from './dto/change-email.dto.js'
 
 export const userPublicSelect = {
     id: true,
@@ -146,4 +147,59 @@ export class UsersService
         }
     }
 
+    async updateEmail(userId: string, dto: ChangeEmailDto)// voila id dyal hade user ghadi njibha b @GetCurrentUserId kal3ada
+    {
+        //ghadi Recuperer l'utilisateur pour avoir password hache dyalo
+        const user = await this.prisma.user.findUnique(
+            {
+                where: { id: userId },
+                select: { id: true, passwordHash: true },
+            });
+        
+        if (!user || !user.passwordHash)
+            throw new NotFoundException('User not found');
+
+        //Verifier wach password actuel correct
+        const isPasswordValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+        if (!isPasswordValid) 
+            throw new BadRequestException('Invalid current password');
+
+        //Verefier wach le nouvel e-mail est déjà kayna wala la |?
+        const existingEmail = await this.findByEmail(dto.newEmail);
+        if (existingEmail && existingEmail.id !== userId)
+            throw new ConflictException('Email is already taken');
+
+        // ETAPE FUTURE : ghadi Ngenerer et envoyer le code OTP ici
+        // ETAPE FUTURE : plus ghadi Nvalider le code OTP saisi par l'utilisateur
+        
+        try
+        {
+            return await this.prisma.user.update(
+            {
+                where: { id: userId },
+                data:
+                {
+                    email: dto.newEmail,
+                    // isEmailVerified: false wala true 3la 7ssane validation dyale otp code !! ok !!
+                },
+                select: userPublicSelect,
+            });
+        }
+        catch (error)
+        {
+            throw new InternalServerErrorException('Failed to update email');
+        }
+
+
+        /*
+            + deux routes distinctes pour gérer le changement d'e-mail de manière sécurisé
+                => 1) URL : PATCH /users/email
+                    * Elle reçoit le nouvel e-mail, met à jour l'e-mail dans la base de données,
+                    passe isEmailVerified à false, et envoie le code OTP par e-mail.
+
+                => 2) POST /users/verify-email-otp
+                    * utilisateur saisit le code reçu. 
+                    Le backend vérifie si le code est correct et repasse isEmailVerified à true.
+        */
+    }
 }
