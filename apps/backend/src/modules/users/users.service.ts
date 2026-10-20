@@ -12,6 +12,7 @@ import {
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { ChangeEmailDto } from './dto/change-email.dto.js'
+import { SearchUsersDto } from './dto/search-users.dto.js'
 
 //les Donnees public sans exposer Password ,...
 export const userPublicSelect = {
@@ -53,7 +54,21 @@ export class UsersService
     }
 
 
-    
+    async findAll(searchQuery?: string)
+    {
+        return this.prisma.user.findMany(
+        {
+            where: searchQuery
+            ? {
+                OR: [
+                        { username: { contains: searchQuery, mode: 'insensitive' } },
+                        { email: { contains: searchQuery, mode: 'insensitive' } },
+                    ],
+                }
+            : undefined,
+            select: userPublicSelect,
+        });
+    }
 
     async create(data: SignupDto)
     {
