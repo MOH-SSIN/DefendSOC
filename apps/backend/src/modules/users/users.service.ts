@@ -47,10 +47,16 @@ export class UsersService
 
     async findById(id: string)
     {
-        return this.prisma.user.findUnique({
-        where: { id },
-        select: userPublicSelect,
+        const user = this.prisma.user.findUnique(
+        {
+            where: { id },
+            select: userPublicSelect,
         });
+
+        if (!user)
+            throw new NotFoundException();
+
+        return user;
     }
 
 
