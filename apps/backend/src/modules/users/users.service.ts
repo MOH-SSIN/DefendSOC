@@ -35,7 +35,7 @@ export class UsersService {
         });
     }
 
-    async finById(id: string) {
+    async finBdyId(id: string) {
         return this.prisma.user.findUnique({
         where: { id },
         select: userPublicSelect,
@@ -63,7 +63,8 @@ export class UsersService {
             return await this.prisma.user.create({
                 data:
                 {
-                    ...data,
+                    email : data.email,
+                    username: data.username,
                     passwordHash,
                 },
                 select: userPublicSelect,
