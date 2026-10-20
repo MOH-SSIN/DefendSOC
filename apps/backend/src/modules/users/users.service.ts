@@ -7,6 +7,7 @@ import {
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { UpdateProfileDto } from './dto/update-profile.dto.js';
 
 export const userPublicSelect = {
     id: true,
@@ -75,4 +76,27 @@ export class UsersService {
             throw new InternalServerErrorException('Failed to create user account');
         }
     }
+
+
+    async updateProfile(userId: string, data: UpdateProfileDto)
+    {
+        if (data.username)
+        {
+            const existingUser = await this.findByUsername(data.username);
+            if (existingUser && existingUser.id !== userId)
+                throw new ConflictException('Username is already taken');
+        }
+        try
+        {
+            return await this.prisma.user.update({
+                where: { id: userId },
+                data,
+                select: userPublicSelect,
+            });
+        }
+        catch (error)
+        {
+            throw new InternalServerErrorException('Failed to update user profile');
+        }
+  }
 }
