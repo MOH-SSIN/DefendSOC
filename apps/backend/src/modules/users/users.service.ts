@@ -1,9 +1,77 @@
-import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { Prisma, User } from '@prisma/client';
+import { SignupDto } from '../auth/dto/signup.dto.js';
+import * as bcrypt from 'bcrypt';
+import {
+  ConflictException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
+
+export const userPublicSelect = {
+    id: true,
+    email: true,
+    username: true,
+    avatarUrl: true,
+    bio: true,
+    isTwoFactorEnabled: true,
+    createdAt: true,
+    updatedAt: true,
+} as const;
 
 @Injectable()
 export class UsersService {
     constructor(private readonly prisma: PrismaService) {}
 
-    
+    async findByEmail(email: string): Promise<User | null> {
+        return this.prisma.user.findUnique({
+        where: { email },
+        });
+    }
+
+    async findByUsername(username: string): Promise<User | null> {
+        return this.prisma.user.findUnique({
+        where: { username },
+        });
+    }
+
+    async finById(id: string) {
+        return this.prisma.user.findUnique({
+        where: { id },
+        select: userPublicSelect,
+        });
+    }
+
+    async create(data: SignupDto)
+    {
+        const existinEmail = await this.findByEmail(data.email);
+
+        if (existinEmail) {
+        throw new ConflictException('User with this email already exists');
+        }
+
+        const existinUsername = await this.findByUsername(data.username);
+
+        if (existinUsername) {
+        throw new ConflictException('User with this username already exists');
+        }
+
+        const saltRound = 10;
+        const passwordHash = await bcrypt.hash(data.password, saltRound);
+
+        try {
+            return await this.prisma.user.create({
+                data:
+                {
+                    ...data,
+                    passwordHash,
+                },
+                select: userPublicSelect,
+        });
+        }
+        catch (error)
+        {
+            throw new InternalServerErrorException('Failed to create user account');
+        }
+    }
 }
