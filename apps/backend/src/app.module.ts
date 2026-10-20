@@ -4,6 +4,7 @@ import { AppController } from './app.controller.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { WorkspacesModule } from './modules/workspaces/workspaces.module.js';
+import { WorkspaceMembersModule } from './modules/workspace-members/workspace-members.module.js';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { WorkspacesModule } from './modules/workspaces/workspaces.module.js';
     PrismaModule,
     AuthModule,
     WorkspacesModule,
+    WorkspaceMembersModule,
   ],
   controllers: [AppController],
   providers: [],
