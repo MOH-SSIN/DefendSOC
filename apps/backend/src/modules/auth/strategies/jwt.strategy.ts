@@ -12,9 +12,9 @@ export class  JwtStrategy extends PassportStrategy(Strategy)
     {
         super(
         {
-            jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(), // Récupère le token dans le header "Authorization: Bearer <token>"
+            jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
             ignoreExpiration: false, // Refuse les tokens expiré
-            secretOrKey: process.env.JWT_SECRET || 'super-secret-key', // Clé secrète (à mettre en variable d'environnement)
+            secretOrKey: process.env.JWT_SECRET || 'super-secret-key',
         });
     }
 

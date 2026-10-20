@@ -19,25 +19,22 @@ import { ChangeEmailDto } from '../users/dto/change-email.dto.js'
 /*Le UsersController ne gère que les actions des utilisateurs déjà connectés (protégées par un token JWT).*/
 
 @Controller('users')
+@UseGuards(JwtAuthGuard)
 export class UsersController{
 
     constructor (private readonly userServie : UsersService) {}
 
-    //Recupere le profil complet dyal User
-    @UseGuards(JwtAuthGuard)
     @Get('me')
     async getMe(@CurrentUser('userId') userId: string)
     {
         return this.userServie.findById(userId);
     }
 
-    @UseGuards(JwtAuthGuard)
     @Get()
     async findAll(@Query() searchDto: SearchUsersDto) {
         return this.userServie.findAll(searchDto.search);
     }
 
-    @UseGuards(JwtAuthGuard)
     @Patch('profile')
     async updateProfile(
         @CurrentUser('userId') userId: string,
@@ -47,7 +44,6 @@ export class UsersController{
         return this.userServie.updateProfile(userId, dto);
     }
 
-    @UseGuards(JwtAuthGuard)
     @Patch('password')
     async changePassword(
         @CurrentUser('userId') userId: string,
@@ -57,7 +53,6 @@ export class UsersController{
         return this.userServie.updatePassword(userId, dto);
     }
 
-    @UseGuards(JwtAuthGuard)
     @Patch('email')
     async changeEmail(
         @CurrentUser('userId') userId: string,
