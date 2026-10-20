@@ -6,8 +6,11 @@ import {
   ConflictException,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 
 export const userPublicSelect = {
     id: true,
@@ -21,22 +24,26 @@ export const userPublicSelect = {
 } as const;
 
 @Injectable()
-export class UsersService {
+export class UsersService
+{
     constructor(private readonly prisma: PrismaService) {}
 
-    async findByEmail(email: string): Promise<User | null> {
+    async findByEmail(email: string): Promise<User | null>
+    {
         return this.prisma.user.findUnique({
         where: { email },
         });
     }
 
-    async findByUsername(username: string): Promise<User | null> {
+    async findByUsername(username: string): Promise<User | null>
+    {
         return this.prisma.user.findUnique({
         where: { username },
         });
     }
 
-    async finBdyId(id: string) {
+    async findById(id: string)
+    {
         return this.prisma.user.findUnique({
         where: { id },
         select: userPublicSelect,
@@ -60,7 +67,8 @@ export class UsersService {
         const saltRound = 10;
         const passwordHash = await bcrypt.hash(data.password, saltRound);
 
-        try {
+        try
+        {
             return await this.prisma.user.create({
                 data:
                 {
@@ -76,7 +84,6 @@ export class UsersService {
             throw new InternalServerErrorException('Failed to create user account');
         }
     }
-
 
     async updateProfile(userId: string, data: UpdateProfileDto)
     {
@@ -98,5 +105,45 @@ export class UsersService {
         {
             throw new InternalServerErrorException('Failed to update user profile');
         }
-  }
+    }
+
+    async updatePassword(userId: string, data: ChangePasswordDto)
+    {
+        const user = await this.prisma.user.findUnique(
+        {
+            where: { id: userId },
+            select: { id: true, passwordHash: true },
+        });
+
+        if (!user || !user.passwordHash) {
+        throw new NotFoundException('User not found');
+        }
+
+        const isPasswordValid = await bcrypt.compare(data.oldPassword, user.passwordHash);
+        if (!isPasswordValid) {
+        throw new BadRequestException('Invalid old password');
+        }
+
+        const saltRounds = 10;
+        const passwordHash = await bcrypt.hash(data.newPassword, saltRounds);
+
+        try
+        {
+            await this.prisma.user.update(
+            {
+                where: { id: userId },
+                data:
+                {
+                    passwordHash,//passwordHash : passwordHash
+                    lastPasswordUpdate: new Date(),
+                },
+            });
+            return { message: 'Password updated successfully' };
+        }
+        catch (error)
+        {
+            throw new InternalServerErrorException('Failed to update password');
+        }
+    }
+
 }
