@@ -1,8 +1,10 @@
-import { Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, UseGuards } from '@nestjs/common';
+import { Controller, Get, Patch, HttpCode, HttpStatus, Param, ParseUUIDPipe, UseGuards, Body } from '@nestjs/common';
 import { WorkspaceMembersService } from './workspace-members.service.js';
 import { WorkspaceRolesGuard } from '../../common/guards/workspace-roles.guard.js';
 import { MockAuthGuard } from '../../common/guards/mock-auth.guard.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { UpdateMemberDto } from './dto/update-member.dto.js';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 
 @Controller('workspaces/:workspaceId/members')
 @UseGuards(MockAuthGuard, WorkspaceRolesGuard)
@@ -16,5 +18,21 @@ export class WorkspaceMembersController {
         @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
     ) {
         return this.workspaceMembersService.findAll(workspaceId);
+    }
+
+    @Patch(':userId')
+    @Roles('ADMIN')
+    async updateMember(
+        @Param('workspaceId') worksapceId: string,
+        @Param('userId') userId: string,
+        @Body() dto: UpdateMemberDto,
+        @CurrentUser('userId') currentUserId: string,
+    ) {
+        return this.workspaceMembersService.updateMember(
+            worksapceId,
+            userId,
+            dto,
+            currentUserId,
+        );
     }
 }

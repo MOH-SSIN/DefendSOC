@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { UpdateMemberDto } from './dto/update-member.dto.js';
 
 @Injectable()
 export class WorkspaceMembersService {
@@ -37,6 +38,54 @@ export class WorkspaceMembersService {
             message: 'Workspace members retrieved successfully',
             count: members.length,
             members,
+        };
+    }
+
+    async updateMember (
+        workspaceId: string,
+        targetUserId: string,
+        dto: UpdateMemberDto,
+        currentUserId: string,
+    ) {
+        if (targetUserId === currentUserId) {
+            throw new BadRequestException(
+                'You cannot modify your own role or status in the workspace.',
+            );
+        }
+
+        const membership = await this.prisma.workspaceMember.findUnique ({
+            where: {
+                userId_workspaceId: {
+                    userId: targetUserId,
+                    workspaceId: workspaceId
+                },
+            },
+        });
+
+        if (!membership) {
+            throw new NotFoundException (
+                `User with ID '${targetUserId}' is not a member of this workspace.`,
+            );
+        }
+
+        const updatedMember = await this.prisma.workspaceMember.update({
+            where: {
+                userId_workspaceId: {
+                    userId: targetUserId,
+                    workspaceId: workspaceId,
+                },
+            },
+            data: dto,
+            include: {
+                user: {
+                    select: { id: true, username: true, email: true },
+                },
+            },
+        });
+
+        return {
+            message: 'Workspace member updated successfully',
+            updatedMember,
         };
     }
 }
