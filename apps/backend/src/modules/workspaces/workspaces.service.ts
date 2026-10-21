@@ -1,4 +1,4 @@
-import { Injectable, ConflictException, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
@@ -87,22 +87,20 @@ export class WorkspacesService {
 
     async findOneById(workspaceId: string) {
 
-        const workspace = await this.prisma.workspace.findUnique ({
-            where: { id: workspaceId},
-            include: {
-                members: {
-                    include: {
-                        user: {
-                            select: {
-                                id: true,
-                                username: true,
-                                email: true,
-                            },
-                        },
-                    },
-                },
+        const workspace = await this.prisma.workspace.findUnique({
+            where: { id: workspaceId },
+            select: {
+                id: true,
+                name: true,
+                description: true,
+                createdAt: true,
+                updatedAt: true,
             },
         });
+
+        if (!workspace) {
+            throw new NotFoundException(`Workspace with ID '${workspaceId}' not found.`);
+        }
 
         return {
             message: 'Workspace retrieved successfully',
@@ -112,15 +110,18 @@ export class WorkspacesService {
 
     async update(workspaceId: string, dto: UpdateWorkspaceDto) {
 
-        const updatedWorkspace = await this.prisma.workspace.update({
-            where: { id: workspaceId },
-            data: dto,
-        });
-
-        return {
-            message: 'Workspace updated successfully',
-            workspace: dto,
-        };
+        try {
+            const updatedWorkspace = await this.prisma.workspace.update({
+                where: { id: workspaceId },
+                data: dto,
+            });
+            return { message: 'Workspace updated successfully', workspace: updatedWorkspace };
+        } catch (error: any) {
+            if (error.code === 'P2025') {
+                throw new NotFoundException(`Workspace with ID '${workspaceId}' not found.`);
+            }
+            throw error;
+        }
     }
 
     async remove(workspaceId: string) {
