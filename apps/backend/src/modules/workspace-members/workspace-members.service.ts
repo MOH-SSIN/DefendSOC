@@ -72,21 +72,6 @@ export class WorkspaceMembersService {
             );
         }
 
-        // const membership = await this.prisma.workspaceMember.findUnique ({
-        //     where: {
-        //         userId_workspaceId: {
-        //             userId: targetUserId,
-        //             workspaceId: workspaceId
-        //         },
-        //     },
-        // });
-
-        // if (!membership) {
-        //     throw new NotFoundException (
-        //         `User with ID '${targetUserId}' is not a member of this workspace.`,
-        //     );
-        // }
-
         await this.validateMembershipExists(workspaceId, targetUserId);
 
         const updatedMember = await this.prisma.workspaceMember.update({
@@ -120,21 +105,6 @@ export class WorkspaceMembersService {
                 'You cannot remove yourself from the workspace.',
             );
         }
-
-        // const membership = await this.prisma.workspaceMember.findUnique ({
-        //     where: {
-        //         userId_workspaceId: {
-        //             userId: targetUserId,
-        //             workspaceId: workspaceId
-        //         },
-        //     },
-        // });
-
-        // if (!membership) {
-        //     throw new NotFoundException (
-        //         `User with ID '${targetUserId}' is not a member of this workspace.`,
-        //     );
-        // }
 
         await this.validateMembershipExists(workspaceId, targetUserId);
 
