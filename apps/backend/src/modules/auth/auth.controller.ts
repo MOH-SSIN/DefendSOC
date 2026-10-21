@@ -4,13 +4,13 @@ import { SignupDto } from './dto/signup.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 
 @Controller('auth')
-export class AuthController {
-
-    //Inject the AuthService into the controller
+export class AuthController
+{
     constructor(private readonly authService: AuthService) {}
 
     //ROUTE: POST /api/v1/auth/signup
     @Post('signup')
+    @HttpCode(HttpStatus.CREATED)
     async signup(@Body() dto: SignupDto)
     {
         return await this.authService.signup(dto);

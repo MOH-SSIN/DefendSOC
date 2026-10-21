@@ -8,6 +8,7 @@ import {
   InternalServerErrorException,
   NotFoundException,
   BadRequestException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
@@ -76,20 +77,43 @@ export class UsersService
         });
     }
 
+    async validateUser(email: string, pass: string)
+    {
+        const user = await this.findByEmail(email);
+        if (!user) {
+            throw new UnauthorizedException('Invalid email or password.');
+        }
+
+        if (!user || !user.passwordHash)
+        {
+            throw new UnauthorizedException('Invalid email or password.');
+        }
+
+        const isPasswordValid = await bcrypt.compare(pass, user.passwordHash);
+        if (!isPasswordValid)
+        {
+            throw new UnauthorizedException('Invalid email or password.');
+        }
+
+        return user;
+}
+
     async create(data: SignupDto)
     {
         const existinEmail = await this.findByEmail(data.email);
 
         //Verification explicite de l'email avant d'ecrire en BDD
-        if (existinEmail) {
-        throw new ConflictException('User with this email already exists');
+        if (existinEmail)
+        {
+            throw new ConflictException('User with this email already exists');
         }
 
         const existinUsername = await this.findByUsername(data.username);
 
         //Vérification explicite de username avant d'ecrire en BDD
-        if (existinUsername) {
-        throw new ConflictException('User with this username already exists');
+        if (existinUsername)
+        {
+            throw new ConflictException('User with this username already exists');
         }
 
         //Hachage dyale Password
