@@ -8,21 +8,32 @@ import { PassportModule } from '@nestjs/passport';
 import { UsersModule } from '../users/users.module.js';
 
 @Module({
-  imports: [
-    UsersModule,
-    PassportModule.register({defaultStrategy: 'jwt'}),
-    JwtModule.registerAsync(
-      {
-        inject: [ConfigService],
-        useFactory: (configService: ConfigService) => ({
-          secret: process.env.JWT_SECRET,
-          signOptions: { expiresIn: '1h' },
-        }),
-      }
-    ),
-  ],
-  controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
-  exports: [AuthService]
+	imports: [
+		UsersModule,
+		PassportModule.register({defaultStrategy: 'jwt'}),
+		JwtModule.registerAsync(
+		{
+			inject: [ConfigService],
+			useFactory: (configService: ConfigService) => ({
+			secret: configService.getOrThrow<string>('JWT_SECRET'), //secret: process.env.JWT_SECRET,
+			signOptions: { expiresIn: '1h' },
+			}),
+		}
+		),
+	],
+	controllers: [AuthController],
+	providers: [AuthService, JwtStrategy],
+	exports: [AuthService]
 })
 export class AuthModule {}
+
+/*
+	+ process.env.JWT_SECRET : recupere la variable, mais mem si ila mkanch donc (undefined)
+	+ configService.getOrThrow('JWT_SECRET') : recupere la variable mais declenche une Error ila mkanch
+*/
+
+/*
+	+ register() : reçoit directement un objet de configuration JWT.
+	+ registerAsync() : permet de construire cet objet avec une fonction useFactory,
+		qui peut recevoir des services via inject, comme ConfigService.
+*/

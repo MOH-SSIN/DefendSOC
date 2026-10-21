@@ -1,8 +1,7 @@
-import { Injectable ,ConflictException , UnauthorizedException} from '@nestjs/common';
+import { Injectable , UnauthorizedException} from '@nestjs/common';
 import { LoginDto } from "./dto/login.dto.js";
 import { SignupDto } from "./dto/signup.dto.js";
 import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service.js';
 import { JwtPayload } from '../../common/interfaces/jwt-payload.interface.js';
 
