@@ -6,6 +6,25 @@ import { UpdateMemberDto } from './dto/update-member.dto.js';
 export class WorkspaceMembersService {
     constructor (private readonly prisma: PrismaService) {}
 
+    private async validateMembershipExists(workspaceId: string, userId: string) {
+        const membership = await this.prisma.workspaceMember.findUnique({
+            where: {
+                userId_workspaceId: {
+                    userId: userId,
+                    workspaceId: workspaceId,
+                },
+            },
+        });
+
+        if (!membership) {
+            throw new NotFoundException(
+                `User with ID '${userId}' is not a member of this workspace.`,
+            );
+        }
+
+        return membership;
+    }
+
     async findAll(workspaceId: string) {
         const workspace = await this.prisma.workspace.findUnique({
             where: { id: workspaceId},
@@ -53,20 +72,22 @@ export class WorkspaceMembersService {
             );
         }
 
-        const membership = await this.prisma.workspaceMember.findUnique ({
-            where: {
-                userId_workspaceId: {
-                    userId: targetUserId,
-                    workspaceId: workspaceId
-                },
-            },
-        });
+        // const membership = await this.prisma.workspaceMember.findUnique ({
+        //     where: {
+        //         userId_workspaceId: {
+        //             userId: targetUserId,
+        //             workspaceId: workspaceId
+        //         },
+        //     },
+        // });
 
-        if (!membership) {
-            throw new NotFoundException (
-                `User with ID '${targetUserId}' is not a member of this workspace.`,
-            );
-        }
+        // if (!membership) {
+        //     throw new NotFoundException (
+        //         `User with ID '${targetUserId}' is not a member of this workspace.`,
+        //     );
+        // }
+
+        await this.validateMembershipExists(workspaceId, targetUserId);
 
         const updatedMember = await this.prisma.workspaceMember.update({
             where: {
@@ -87,5 +108,47 @@ export class WorkspaceMembersService {
             message: 'Workspace member updated successfully',
             updatedMember,
         };
+    }
+
+    async removeMember(
+        workspaceId: string,
+        targetUserId: string,
+        currentUserId: string,
+    ) {
+        if (targetUserId === currentUserId) {
+            throw new BadRequestException(
+                'You cannot remove yourself from the workspace.',
+            );
+        }
+
+        // const membership = await this.prisma.workspaceMember.findUnique ({
+        //     where: {
+        //         userId_workspaceId: {
+        //             userId: targetUserId,
+        //             workspaceId: workspaceId
+        //         },
+        //     },
+        // });
+
+        // if (!membership) {
+        //     throw new NotFoundException (
+        //         `User with ID '${targetUserId}' is not a member of this workspace.`,
+        //     );
+        // }
+
+        await this.validateMembershipExists(workspaceId, targetUserId);
+
+        await this.prisma.workspaceMember.delete ({
+            where: {
+                userId_workspaceId: {
+                    userId: targetUserId,
+                    workspaceId: workspaceId,
+                },
+            },
+        });
+
+        return {
+                message: 'Workspace member removed successfully',
+            };
     }
 }

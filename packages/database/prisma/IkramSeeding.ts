@@ -31,7 +31,7 @@ async function main() {
   });
   console.log('User 2 created:', mockUser2.username);
 
-  // Third User (Viewer) 👈 NEW
+  // Third User (Viewer)
   const mockUser3 = await prisma.user.upsert({
     where: { id: '33333333-3333-3333-3333-333333333333' },
     update: {},
@@ -70,6 +70,19 @@ async function main() {
   });
   console.log('Workspace 2 created:', workspace2.name);
 
+  // User 3's Default Workspace
+  const workspace3 = await prisma.workspace.upsert({
+    where: { slug: 'viewer-soc-workspace' },
+    update: {},
+    create: {
+      name: 'Viewer SOC Workspace',
+      slug: 'viewer-soc-workspace',
+      description: 'Default workspace for vieweruser',
+      ownerId: mockUser3.id,
+    },
+  });
+  console.log('Workspace 3 created:', workspace3.name);
+
   // Assign User 1 as ADMIN in Workspace 1
   const member1 = await prisma.workspaceMember.upsert({
     where: {
@@ -106,8 +119,26 @@ async function main() {
   });
   console.log('WorkspaceMember 2 (User 2 in Workspace 2) created with role:', member2.role);
 
-  // Assign User 2 as ANALYST in User 1's Workspace
+  // Assign User 3 as ADMIN in Workspace 3
   const member3 = await prisma.workspaceMember.upsert({
+    where: {
+      userId_workspaceId: {
+        userId: mockUser3.id,
+        workspaceId: workspace3.id,
+      },
+    },
+    update: {},
+    create: {
+      userId: mockUser3.id,
+      workspaceId: workspace3.id,
+      role: 'ADMIN',
+      status: 'ACTIVE',
+    },
+  });
+  console.log('WorkspaceMember 3 (User 3 in Workspace 3) created with role:', member3.role);
+
+  // Assign User 2 as ANALYST in User 1's Workspace
+  const member4 = await prisma.workspaceMember.upsert({
     where: {
       userId_workspaceId: {
         userId: mockUser2.id,
@@ -122,10 +153,10 @@ async function main() {
       status: 'ACTIVE',
     },
   });
-  console.log('WorkspaceMember 3 (User 2 as Analyst in Workspace 1) created with role:', member3.role);
+  console.log('WorkspaceMember 4 (User 2 as Analyst in Workspace 1) created with role:', member4.role);
 
-  // Assign User 3 as VIEWER in User 1's Workspace 👈 NEW
-  const member4 = await prisma.workspaceMember.upsert({
+  // Assign User 3 as VIEWER in User 1's Workspace
+  const member5 = await prisma.workspaceMember.upsert({
     where: {
       userId_workspaceId: {
         userId: mockUser3.id,
@@ -140,7 +171,7 @@ async function main() {
       status: 'ACTIVE',
     },
   });
-  console.log('WorkspaceMember 4 (User 3 as Viewer in Workspace 1) created with role:', member4.role);
+  console.log('WorkspaceMember 5 (User 3 as Viewer in Workspace 1) created with role:', member5.role);
 }
 
 main()
@@ -151,4 +182,3 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
-  

@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, HttpCode, HttpStatus, Param, ParseUUIDPipe, UseGuards, Body } from '@nestjs/common';
+import { Controller, Get, Patch, Delete, Body, Param, HttpCode, HttpStatus, ParseUUIDPipe, UseGuards } from '@nestjs/common';
 import { WorkspaceMembersService } from './workspace-members.service.js';
 import { WorkspaceRolesGuard } from '../../common/guards/workspace-roles.guard.js';
 import { MockAuthGuard } from '../../common/guards/mock-auth.guard.js';
@@ -32,6 +32,20 @@ export class WorkspaceMembersController {
             worksapceId,
             userId,
             dto,
+            currentUserId,
+        );
+    }
+
+    @Delete(':userId')
+    @Roles('ADMIN')
+    async removeMember(
+        @Param('workspaceId') worksapceId: string,
+        @Param('userId') userId: string,
+        @CurrentUser('userId') currentUserId: string,
+    ) {
+        return this.workspaceMembersService.removeMember(
+            worksapceId,
+            userId,
             currentUserId,
         );
     }
