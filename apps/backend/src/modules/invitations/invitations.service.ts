@@ -6,6 +6,27 @@ import { CreateInvitationDto } from './dto/create-invitation.dto.js';
 export class InvitationsService {
     constructor ( private readonly prisma: PrismaService) {}
 
+
+    private async validateAndGetPendingInvitation(invitationId: string, userId: string) {
+        const invitation = await this.prisma.invitation.findUnique({
+            where: { id: invitationId },
+        });
+        
+        if (!invitation) {
+            throw new NotFoundException('Invitation not found.');
+        }
+
+        if (invitation.status !== 'PENDING') {
+            throw new BadRequestException(`This invitation has already been ${invitation.status.toLowerCase()}.`);
+        }
+
+        if (invitation.invitedUserId !== userId) {
+            throw new ForbiddenException('You are not authorized to access this invitation.');
+        }
+
+        return invitation;
+    }
+    
     async createInvitation(
         workspaceId: string,
         dto: CreateInvitationDto,
@@ -140,21 +161,8 @@ export class InvitationsService {
     }
 
     async acceptInvitation(invitationId: string, userId: string) {
-        const invitation = await this.prisma.invitation.findUnique({
-            where: { id: invitationId },
-        });
-        
-        if (!invitation) {
-            throw new NotFoundException('Invitation not found.');
-        }
 
-        if (invitation.status !== 'PENDING') {
-            throw new BadRequestException(`This invitation has already been ${invitation.status.toLowerCase()}.`);
-        }
-
-        if (invitation.invitedUserId !== userId) {
-            throw new ForbiddenException('You are not authorized to accept this invitation.');
-        }
+        const invitation = await this.validateAndGetPendingInvitation(invitationId, userId);
 
         return await this.prisma.$transaction(async (tx) => {
 
@@ -177,5 +185,24 @@ export class InvitationsService {
                 membership: workspaceMember,
             };
         });
+    }
+
+    async rejectInvitation(invitationId: string, userId:string) {
+
+        const invitation = await this.validateAndGetPendingInvitation(invitationId, userId);
+
+        if (invitation.invitedUserId !== userId) {
+            throw new ForbiddenException('You are not authorized to reject this invitation.');
+        }
+
+        const updatedInvitation = await this.prisma.invitation.update({
+            where: { id: invitationId },
+            data: { status: 'REJECTED' },
+        });
+
+        return {
+            message: 'Invitation rejected successfully.',
+            invitation: updatedInvitation,
+        };
     }
 }

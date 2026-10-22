@@ -16,4 +16,14 @@ export class InvitationActionsController {
     ) {
         return this.invitationService.acceptInvitation(invitationId, userId);
     }
+
+    @Post(':id/reject')
+    @HttpCode(HttpStatus.OK)
+    async rejectInvitation(
+        @Param('id') invitationId: string,
+        @CurrentUser('userId') userId: string,
+    ) {
+        return this.invitationService.rejectInvitation(invitationId, userId);
+    }
+
 }
