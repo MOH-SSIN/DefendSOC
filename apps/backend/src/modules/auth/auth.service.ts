@@ -155,6 +155,14 @@ export class AuthService
 
         }
 
+        //avant man dir lih cooldown , ndire une verification bali rah <=2 (tentative)
+        if (user.otpResendCount >= 2)
+        {
+            await this.usersService.deleteUnverifiedUser(user.id);
+
+            throw new BadRequestException('Maximum OTP resend limit reached. Please sign up again.');
+        }
+
         const nowDate = new Date();
         const waitingTimeMs = 60 * 1000;
 
@@ -184,6 +192,9 @@ export class AuthService
                 'Your new email verification code',
                 `Your verification code is ${otpCode}. It expires in 2 minutes.`,
             )
+
+            //voila apres envoi de message kan incrementOptRequest
+            await this.usersService.incrementOtpResendCount(user.id);
         }
         catch
         {
