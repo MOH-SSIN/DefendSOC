@@ -2,6 +2,8 @@ import {
     Injectable,
     UnauthorizedException,
     BadRequestException,
+    HttpException,
+    HttpStatus,
 } from '@nestjs/common';
 import { LoginDto } from "./dto/login.dto.js";
 import { SignupDto } from "./dto/signup.dto.js";
@@ -11,6 +13,8 @@ import { JwtPayload } from '../../common/interfaces/jwt-payload.interface.js';
 import { EmailService } from '../email/email.service.js';
 import * as bcrypt from 'bcrypt';
 import { VerifyEmailDto } from './dto/verify-email.dto.js';
+import { ResendOtpDto } from './dto/resend-otp.dto.js';
+import { randomInt } from 'node:crypto';
 
 @Injectable()
 export class AuthService
@@ -25,25 +29,39 @@ export class AuthService
     async signup(dto: SignupDto)
     {
         //hana ghadi Ngenerer un code OTP a 6 chiffres 
-        const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+        const otpCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
 
         //l'expiration a 2 minutes
-        const otpExpiresAt = new Date(Date.now() + 2 * 60 * 1000);
+        const nowDate = new Date();
+        const otpExpiresAt = new Date(nowDate.getTime() + 2 * 60 * 1000);
 
         const otpHash = await bcrypt.hash(otpCode, 10);
 
         const user = await this.usersService.create(
             dto,
             otpHash,
-            otpExpiresAt
+            otpExpiresAt,
+            nowDate,
         );
 
         //Envoyer OTP par e-mail
-        await this.emailService.sendEmail(
-            user.email,//to
-            'Verify your email address',//subject
-            `Your verification code is ${otpCode}. It expires in 2 minutes.`,//text
-        )
+        try
+        {
+            await this.emailService.sendEmail(
+                user.email,//to
+                'Verify your email address',//subject
+                `Your verification code is ${otpCode}. It expires in 2 minutes.`,//text
+            )
+        }
+        catch
+        {
+            console.error('Failed to send signup verification email:');
+
+            await this.usersService.clearOtp(user.id);
+
+            throw new HttpException('Unable to send the verification email. Please try again.',
+                HttpStatus.SERVICE_UNAVAILABLE);
+        }
 
         return {
             message: 'Account created. Please check your email to verify your account.',
@@ -115,4 +133,66 @@ export class AuthService
             message : 'Email verified successfully. You can now log in.',
         }
     }
+
+    //resendOtp methode
+    async resendOtp(dto :ResendOtpDto)
+    {
+        const user = await this.usersService.findByEmail(dto.email);
+
+        //voila hna mkn7dadtch wach compte exist ou deja verifie
+        if (!user || user.isEmailVerified)
+        {
+            return { message: 'If the account requires verification, a new code will be sent when permitted.' };
+
+        }
+
+        const nowDate = new Date();
+        const waitingTimeMs = 60 * 1000;
+
+        if(user.otpLastSentAt && nowDate.getTime() - user.otpLastSentAt.getTime() < waitingTimeMs)
+        {
+            throw new HttpException( 'Please wait before requesting another verification code.', HttpStatus.TOO_MANY_REQUESTS);
+        }
+
+        const otpCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
+
+        const optHash = await bcrypt.hash(otpCode, 10);
+
+        const otpExpiresAt = new Date(nowDate.getTime() + 2 * 60 * 1000);
+
+        //Enregistrer new OTP 9bale envoi
+
+        this.usersService.updateOtp(
+            user.id,
+            optHash,
+            otpExpiresAt,
+            nowDate
+        )
+        try
+        {
+            await this.emailService.sendEmail(
+                user.email,
+                'Your new email verification code',
+                `Your verification code is ${otpCode}. It expires in 2 minutes.`,
+            )
+        }
+        catch
+        {
+            console.error('Failed to send resendOtp verification email:');
+
+            await this.usersService.clearOtp(user.id);
+
+            throw new HttpException( 'Unable to send the verification email. Please try again.',
+                HttpStatus.SERVICE_UNAVAILABLE );
+        }
+        return { message: 'If the account requires verification, a new code has been sent.' };
+    }
 }
+
+
+/*
+
+    + cette première version ne limite pas encore le nombre total de demandes sur plusieurs heures ni les tentatives de vérification.
+    Nous ajouterons ces protections ensuite.
+
+*/

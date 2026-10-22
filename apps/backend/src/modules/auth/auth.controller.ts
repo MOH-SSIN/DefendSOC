@@ -9,6 +9,7 @@ import { AuthService } from './auth.service.js';
 import { SignupDto } from './dto/signup.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { VerifyEmailDto } from './dto/verify-email.dto.js';
+import { ResendOtpDto } from './dto/resend-otp.dto.js';
 
 @Controller('auth')
 export class AuthController
@@ -36,5 +37,12 @@ export class AuthController
     async verifyEmail(@Body() dto: VerifyEmailDto)
     {
         return this.authService.verifyEmail(dto);
+    }
+
+    @Post('resend-otp')
+    @HttpCode(HttpStatus.OK)
+    async resendOtp(@Body() dto :ResendOtpDto)
+    {
+        return this.authService.resendOtp(dto)
     }
 }

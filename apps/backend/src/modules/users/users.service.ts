@@ -1,5 +1,5 @@
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { Prisma, User } from '@prisma/client';
+import { Prisma, User } from '../../../../../packages/database/generated/client/index.js'
 import { SignupDto } from '../auth/dto/signup.dto.js';
 import * as bcrypt from 'bcrypt';
 import {
@@ -111,12 +111,47 @@ export class UsersService
         }
 
         return user;
-}
+    }
+
+    // updateopt methode [ghi bach neviter d'acceder directement a this.prisma depuis AuthService]
+    async updateOtp(
+        userId : string,
+        otpCode : string,
+        otpExpiresAt: Date,
+        otpLastSentAt: Date,
+    )
+    {
+        return this.prisma.user.update(
+            {
+                where: {id : userId },
+                data:
+                {
+                    otpCode,
+                    otpExpiresAt,
+                    otpLastSentAt
+                }
+            }
+        )
+    }
+
+    async clearOtp(userId: string)
+    {
+        return this.prisma.user.update(
+            {
+                where: { id: userId },
+                data:
+                {
+                    otpCode: null,
+                    otpExpiresAt: null,
+                }
+            });
+    }
 
     async create(
         data: SignupDto,
         otpCode: string,
         otpExpiresAt: Date,
+        otpLastSentAt: Date,
     )
     {
         const existinEmail = await this.findByEmail(data.email);
@@ -150,6 +185,7 @@ export class UsersService
                     passwordHash,
                     otpCode,
                     otpExpiresAt,
+                    otpLastSentAt,
                 },
                 select: userPublicSelect,
         });
