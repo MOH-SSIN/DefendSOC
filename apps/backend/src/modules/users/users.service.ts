@@ -75,7 +75,6 @@ export class UsersService
         });
     }
 
-
     async findAll(searchQuery?: string)
     {
         return this.prisma.user.findMany(
@@ -128,7 +127,10 @@ export class UsersService
                 {
                     otpCode,
                     otpExpiresAt,
-                    otpLastSentAt
+                    otpLastSentAt,
+                    otpFailedAttempts:0,
+                    otpBlockedUntil: null,
+
                 }
             }
         )
@@ -143,6 +145,23 @@ export class UsersService
                 {
                     otpCode: null,
                     otpExpiresAt: null,
+                }
+            });
+    }
+
+    async updateOtpAttempts(
+        userId: string,
+        attempts: number,
+        blockedUntil: Date | null,
+    )
+    {
+        return this.prisma.user.update(
+            {
+                where: { id: userId },
+                data:
+                {
+                    otpFailedAttempts: attempts,
+                    otpBlockedUntil: blockedUntil,
                 }
             });
     }

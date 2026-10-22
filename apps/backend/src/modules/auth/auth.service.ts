@@ -105,14 +105,9 @@ export class AuthService
     {
         const user = await this.usersService.findByEmail(dto.email);
 
-        if (!user)
+        if (!user || user.isEmailVerified)
         {
-            throw new BadRequestException('Invalid verification request');
-        }
-
-        if (user.isEmailVerified)
-        {
-            throw new BadRequestException('Email is already verified');
+            throw new BadRequestException('Invalid verification request.');
         }
 
         if (!user.otpCode || !user.otpExpiresAt || user.otpExpiresAt.getTime() <= Date.now())
@@ -120,17 +115,31 @@ export class AuthService
             throw new BadRequestException('Invalid or expired verification code');
         }
 
+        if ( user.otpBlockedUntil && user.otpBlockedUntil.getTime() > Date.now())
+        {
+            throw new HttpException( 'Too many attempts. Please request a new code.',
+                HttpStatus.TOO_MANY_REQUESTS);
+        }
+
         const isCodeValid = await bcrypt.compare(dto.code, user.otpCode);
 
         if (!isCodeValid)
         {
+            const attempts = user.otpFailedAttempts + 1;
+
+            await this.usersService.updateOtpAttempts(
+                user.id,
+                attempts,
+                attempts >= 5 ? user.otpExpiresAt : null,
+            );
+
             throw new BadRequestException('Invalid or expired verification code');
         }
 
         await this.usersService.markEmailAsVerified(user.id);
 
         return {
-            message : 'Email verified successfully. You can now log in.',
+            message : 'Email verified successfully, You can now log in.',
         }
     }
 
