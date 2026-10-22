@@ -18,7 +18,7 @@ async function bootstrap() {
   );
 
   app.enableCors({
-    origin: process.env.VITE_FRONTEND_URL || 'http://localhost:3177',
+    origin: process.env.VITE_FRONTEND_URL || 'http://localhost:3173',
     credentials: true,
   });
 
