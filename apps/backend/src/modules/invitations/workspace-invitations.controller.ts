@@ -7,7 +7,7 @@ import { CreateInvitationDto } from './dto/create-invitation.dto.js';
 
 @Controller('workspaces/:workspaceId/invitations')
 @UseGuards(MockAuthGuard, WorkspaceRolesGuard)
-export class InvitationsController {
+export class WorkspaceInvitationsController {
     constructor (private readonly invitationService: InvitationsService) {}
 
     @Post()
