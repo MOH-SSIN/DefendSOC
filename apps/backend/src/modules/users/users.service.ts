@@ -60,6 +60,21 @@ export class UsersService
         return user;
     }
 
+    async markEmailAsVerified(userId: string)
+    {
+        return this.prisma.user.update(
+        {
+            where: { id: userId },
+            data:
+            {
+                isEmailVerified: true,
+                otpCode: null,
+                otpExpiresAt: null,
+            },
+            select: userPublicSelect,
+        });
+    }
+
 
     async findAll(searchQuery?: string)
     {
@@ -98,7 +113,11 @@ export class UsersService
         return user;
 }
 
-    async create(data: SignupDto)
+    async create(
+        data: SignupDto,
+        otpCode: string,
+        otpExpiresAt: Date,
+    )
     {
         const existinEmail = await this.findByEmail(data.email);
 
@@ -129,6 +148,8 @@ export class UsersService
                     email : data.email,
                     username: data.username,
                     passwordHash,
+                    otpCode,
+                    otpExpiresAt,
                 },
                 select: userPublicSelect,
         });

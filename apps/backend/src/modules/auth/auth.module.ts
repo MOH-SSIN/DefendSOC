@@ -6,10 +6,12 @@ import { ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
 import { PassportModule } from '@nestjs/passport';
 import { UsersModule } from '../users/users.module.js';
+import { EmailModule } from '../email/email.module.js';
 
 @Module({
 	imports: [
 		UsersModule,
+		EmailModule,
 		PassportModule.register({defaultStrategy: 'jwt'}),
 		JwtModule.registerAsync(
 		{
