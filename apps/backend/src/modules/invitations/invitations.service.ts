@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateInvitationDto } from './dto/create-invitation.dto.js';
+import { count } from 'console';
 
 @Injectable()
 export class InvitationsService {
@@ -116,6 +117,23 @@ export class InvitationsService {
                 createdAt: 'desc',
             },
         });
+        return {
+            count: invitations.length,
+            invitations,
+        };
+    }
+
+    async getWorkspaceInvitation(workspaceId: string) {
+        const invitations = await this.prisma.invitation.findMany({
+            where: { workspaceId },
+            include: {
+                invitedUser: {
+                    select: { id: true, username: true, email: true },
+                },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+
         return {
             count: invitations.length,
             invitations,
