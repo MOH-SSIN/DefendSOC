@@ -1,7 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateInvitationDto } from './dto/create-invitation.dto.js';
-import { count } from 'console';
 
 @Injectable()
 export class InvitationsService {
@@ -138,5 +137,45 @@ export class InvitationsService {
             count: invitations.length,
             invitations,
         };
+    }
+
+    async acceptInvitation(invitationId: string, userId: string) {
+        const invitation = await this.prisma.invitation.findUnique({
+            where: { id: invitationId },
+        });
+        
+        if (!invitation) {
+            throw new NotFoundException('Invitation not found.');
+        }
+
+        if (invitation.status !== 'PENDING') {
+            throw new BadRequestException(`This invitation has already been ${invitation.status.toLowerCase()}.`);
+        }
+
+        if (invitation.invitedUserId !== userId) {
+            throw new ForbiddenException('You are not authorized to accept this invitation.');
+        }
+
+        return await this.prisma.$transaction(async (tx) => {
+
+            const updatedInvitation = await tx.invitation.update({
+                where: { id: invitationId },
+                data: { status: 'ACCEPTED' },
+            });
+
+            const workspaceMember = await tx.workspaceMember.create({
+                data: {
+                    workspaceId: invitation.workspaceId,
+                    userId: userId,
+                    role: invitation.role,
+                },
+            });
+
+            return {
+                message: 'Invitation accepted successfully. Welcome to the workspace!',
+                invitation: updatedInvitation,
+                membership: workspaceMember,
+            };
+        });
     }
 }
