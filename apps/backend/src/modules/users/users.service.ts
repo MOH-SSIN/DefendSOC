@@ -202,6 +202,7 @@ export class UsersService
         userId : string,
         codeHash : string,
         expiresAt : Date,
+        sentAt : Date,
     )
     {
         return this.prisma.user.update(
@@ -211,7 +212,8 @@ export class UsersService
                 {
                     resetPasswordCode: codeHash,
                     resetPasswordExpiresAt: expiresAt,
-                    resetPasswordAttempts : 0, 
+                    resetPasswordAttempts : 0,
+                    resetPasswordLastSentAt : sentAt
                 }
             }
         )
@@ -230,6 +232,35 @@ export class UsersService
                 }
             }
         )
+    }
+
+    async incrementPasswordResetAttempts(userId: string)
+    {
+        return this.prisma.user.update(
+            {
+                where: { id : userId },
+                data :
+                {
+                    resetPasswordAttempts: {increment : 1}
+                },
+            }
+        );
+    }
+
+    async updateForgotPassword(userId : string, passwordHash : string)
+    {
+        return this.prisma.user.update(
+            {
+                where : {id : userId},
+                data :
+                {
+                    passwordHash,
+                    resetPasswordCode: null,
+                    resetPasswordExpiresAt: null,
+                    resetPasswordAttempts: 0,
+                },
+            }
+        );
     }
 
     //==================================================//

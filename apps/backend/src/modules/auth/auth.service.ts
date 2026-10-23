@@ -222,6 +222,16 @@ export class AuthService
             return { message };
         }
         
+        // cooldown dyal 60s
+        const lasSentAt = user.resetPasswordLastSentAt;
+        const nowDate = new Date();
+        const waitingTimeMs = 60 * 1000;
+
+        if (lasSentAt && nowDate.getTime() - lasSentAt.getTime() < waitingTimeMs)
+        {
+            throw new HttpException('Please wait before requesting another verification code.', HttpStatus.TOO_MANY_REQUESTS);
+        }
+
         const resetCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
 
         const codeHash = await bcrypt.hash(resetCode, 10);
@@ -231,8 +241,9 @@ export class AuthService
             user.id,
             codeHash,
             expiresAt,
+            nowDate,
         );
-
+        console.log(user.resetPasswordLastSentAt);
         try
         {
             await this.emailService.sendEmail(
