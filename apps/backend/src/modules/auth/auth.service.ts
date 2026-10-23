@@ -222,10 +222,34 @@ export class AuthService
         {
             return { message };
         }
+
+        //
+        const   nowDate = new Date();
+        const   windowDurationMs = 1 * 60 * 60 * 1000;
+
+        let     requestCount = user.resetPasswordRequestCount;
+        const   windowStartedAt = user.resetPasswordRequestWindowStartedAt;
+
+        if (!windowStartedAt ||
+            nowDate.getTime() - windowStartedAt.getTime() >= windowDurationMs
+        )
+            requestCount = 0;
         
+        //hde chek 5ase ikon apres madarte requestCount a zero (nouvel periode)
+        if (requestCount >= 3)
+        {
+            throw new HttpException('Too many password reset requests. Please try again later.',
+                HttpStatus.TOO_MANY_REQUESTS);
+        }
+
+        const requestWindowStartedAt = 
+            windowStartedAt &&
+            nowDate.getTime() - windowStartedAt.getTime() < windowDurationMs
+                ? windowStartedAt
+                : nowDate;
+
         // cooldown dyal 60s
         const lasSentAt = user.resetPasswordLastSentAt;
-        const nowDate = new Date();
         const waitingTimeMs = 60 * 1000;
 
         if (lasSentAt && nowDate.getTime() - lasSentAt.getTime() < waitingTimeMs)
@@ -244,7 +268,7 @@ export class AuthService
             expiresAt,
             nowDate,
         );
-        console.log(user.resetPasswordLastSentAt);
+        
         try
         {
             await this.emailService.sendEmail(
@@ -252,6 +276,12 @@ export class AuthService
                 'Reset your password',
                 `Your password reset code is ${resetCode}. It expires in 10 minutes.`,
             );
+
+            await this.usersService.updatePasswordResetRequestLimit(
+                user.id,
+                requestCount + 1,
+                requestWindowStartedAt,
+            )
         }
         catch(error)
         {
