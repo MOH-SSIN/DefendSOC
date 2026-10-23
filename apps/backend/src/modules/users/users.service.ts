@@ -32,6 +32,10 @@ export class UsersService
 {
     constructor(private readonly prisma: PrismaService) {}
 
+    //==================================================//
+    //          RECHERCHE DES UTILISATEURS              //
+    //==================================================//
+
     async findByEmail(email: string): Promise<User | null>
     {
         return this.prisma.user.findUnique({
@@ -60,21 +64,6 @@ export class UsersService
         return user;
     }
 
-    async markEmailAsVerified(userId: string)
-    {
-        return this.prisma.user.update(
-        {
-            where: { id: userId },
-            data:
-            {
-                isEmailVerified: true,
-                otpCode: null,
-                otpExpiresAt: null,
-            },
-            select: userPublicSelect,
-        });
-    }
-
     async findAll(searchQuery?: string)
     {
         return this.prisma.user.findMany(
@@ -90,6 +79,29 @@ export class UsersService
             select: userPublicSelect,
         });
     }
+
+    //==================================================//
+    //           VERIFICATION Dyal L'EMAIL              //
+    //==================================================//
+
+    async markEmailAsVerified(userId: string)
+    {
+        return this.prisma.user.update(
+        {
+            where: { id: userId },
+            data:
+            {
+                isEmailVerified: true,
+                otpCode: null,
+                otpExpiresAt: null,
+            },
+            select: userPublicSelect,
+        });
+    }
+
+    //==================================================//
+    //                AUTHENTIFICATION                  //
+    //==================================================//
 
     async validateUser(email: string, pass: string)
     {
@@ -111,6 +123,10 @@ export class UsersService
 
         return user;
     }
+
+    //==================================================//
+    //           GESTION DE L'OTP (EMAIL)               //
+    //==================================================//
 
     // updateopt methode [ghi bach neviter d'acceder directement a this.prisma depuis AuthService]
     async updateOtp(
@@ -166,7 +182,6 @@ export class UsersService
             });
     }
 
-
     async incrementOtpResendCount(userId: string)
     {
         return this.prisma.user.update(
@@ -179,6 +194,9 @@ export class UsersService
         });
     }
 
+    //==================================================//
+    //      CREATION ET SUPPRESSION Dyal COMPTES        //
+    //==================================================//
 
     async deleteUnverifiedUser(userId: string)
     {
@@ -191,8 +209,6 @@ export class UsersService
                 }
         });
     }
-
-
 
     async create(
         data: SignupDto,
@@ -243,6 +259,10 @@ export class UsersService
         }
     }
 
+    //==================================================//
+    //             MISE A JOUR DU PROFIL                //
+    //==================================================//
+
     async updateProfile(userId: string, data: UpdateProfileDto)
     {
         //bloque User si fait une username deja exist
@@ -269,6 +289,10 @@ export class UsersService
         }
     }
 
+    //==================================================//
+    //          CHANGEMENT DU MOT DE PASSE              //
+    //==================================================//
+    
     async updatePassword(userId: string, data: ChangePasswordDto)
     {
         //Recherche est ce que User exist plus prends lih dak chi li Mohime (id, password)
@@ -311,6 +335,10 @@ export class UsersService
             throw new InternalServerErrorException('Failed to update password');
         }
     }
+
+    //==================================================//
+    //              CHANGEMENT DE L'EMAIL               //
+    //==================================================//
 
     async updateEmail(userId: string, dto: ChangeEmailDto)// voila id dyal hade user ghadi njibha b @GetCurrentUserId kal3ada
     {

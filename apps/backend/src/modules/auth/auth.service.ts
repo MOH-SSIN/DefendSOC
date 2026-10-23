@@ -15,6 +15,7 @@ import * as bcrypt from 'bcrypt';
 import { VerifyEmailDto } from './dto/verify-email.dto.js';
 import { ResendOtpDto } from './dto/resend-otp.dto.js';
 import { randomInt } from 'node:crypto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto.js'
 
 @Injectable()
 export class AuthService
@@ -38,10 +39,10 @@ export class AuthService
         const otpHash = await bcrypt.hash(otpCode, 10);
 
         const user = await this.usersService.create(
-            dto,
-            otpHash,
-            otpExpiresAt,
-            nowDate,
+            dto,         // data
+            otpHash,     // otpCode
+            otpExpiresAt,// otpExpiresAt
+            nowDate,     // represente otpLastSentAt
         );
 
         //Envoyer OTP par e-mail
@@ -100,7 +101,7 @@ export class AuthService
         };
     }
 
-    //verifyEmail methode
+    // verifyEmail methode
     async verifyEmail(dto :VerifyEmailDto)
     {
         const user = await this.usersService.findByEmail(dto.email);
@@ -115,7 +116,7 @@ export class AuthService
             throw new BadRequestException('Invalid or expired verification code');
         }
 
-        if ( user.otpBlockedUntil && user.otpBlockedUntil.getTime() > Date.now())
+        if (user.otpBlockedUntil)
         {
             throw new HttpException( 'Too many attempts. Please request a new code.',
                 HttpStatus.TOO_MANY_REQUESTS);
@@ -143,7 +144,7 @@ export class AuthService
         }
     }
 
-    //resendOtp methode
+    // resendOtp methode
     async resendOtp(dto :ResendOtpDto)
     {
         const user = await this.usersService.findByEmail(dto.email);
@@ -163,6 +164,7 @@ export class AuthService
             throw new BadRequestException('Maximum OTP resend limit reached. Please sign up again.');
         }
 
+        //cooldown dyal 60s
         const nowDate = new Date();
         const waitingTimeMs = 60 * 1000;
 
@@ -206,6 +208,19 @@ export class AuthService
                 HttpStatus.SERVICE_UNAVAILABLE );
         }
         return { message: 'If the account requires verification, a new code has been sent.' };
+    }
+
+    // forgotPassword methode
+    async forgotPassword(dto : ForgotPasswordDto)
+    {
+        const message = 'If an eligible account exists, a password reset code will be sent';
+        const user = await this.usersService.findByEmail(dto.email);
+
+        if (!user || !user.isEmailVerified)
+        {
+            return { message };
+        }
+        //....
     }
 }
 

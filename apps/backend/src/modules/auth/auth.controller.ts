@@ -32,7 +32,7 @@ export class AuthController
         return await this.authService.login(dto);
     }
 
-    @Post('verify-email')
+    @Post('verify-email-otp')
     @HttpCode(HttpStatus.OK)
     async verifyEmail(@Body() dto: VerifyEmailDto)
     {
