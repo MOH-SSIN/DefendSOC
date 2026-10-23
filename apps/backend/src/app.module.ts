@@ -5,6 +5,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { WorkspacesModule } from './modules/workspaces/workspaces.module.js';
 import { ChatModule } from './modules/chat/chat.module.js';
+import { WorkspaceMembersModule } from './modules/workspace-members/workspace-members.module.js';
+import { InvitationsModule } from './modules/invitations/invitations.module.js';
 
 @Module({
   imports: [
@@ -16,6 +18,8 @@ import { ChatModule } from './modules/chat/chat.module.js';
     AuthModule,
     WorkspacesModule,
     ChatModule,
+    WorkspaceMembersModule,
+    InvitationsModule,
   ],
   controllers: [AppController],
   providers: [],
