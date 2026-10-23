@@ -1,5 +1,5 @@
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { Prisma, User } from '../../../../../packages/database/generated/client/index.js'
+import { User } from '../../../../../packages/database/generated/client/index.js'
 import { SignupDto } from '../auth/dto/signup.dto.js';
 import * as bcrypt from 'bcrypt';
 import {
@@ -13,7 +13,7 @@ import {
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { ChangeEmailDto } from './dto/change-email.dto.js'
-import { SearchUsersDto } from './dto/search-users.dto.js'
+// import { SearchUsersDto } from './dto/search-users.dto.js'
 
 //les Donnees public sans exposer Password ,...
 export const userPublicSelect = {
@@ -339,7 +339,7 @@ export class UsersService
                 select: userPublicSelect,
         });
         }
-        catch (error)
+        catch
         {
             throw new InternalServerErrorException('Failed to create user account');
         }
@@ -369,7 +369,7 @@ export class UsersService
                 select: userPublicSelect,
             });
         }
-        catch (error)
+        catch
         {
             throw new InternalServerErrorException('Failed to update user profile');
         }
@@ -416,7 +416,7 @@ export class UsersService
             });
             return { message: 'Password updated successfully' };
         }
-        catch (error)
+        catch
         {
             throw new InternalServerErrorException('Failed to update password');
         }
@@ -465,7 +465,7 @@ export class UsersService
                 select: userPublicSelect,
             });
         }
-        catch (error)
+        catch
         {
             throw new InternalServerErrorException('Failed to update email');
         }

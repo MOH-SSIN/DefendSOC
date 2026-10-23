@@ -2,7 +2,6 @@ import {
     Controller,
     UseGuards,
     Get,
-    Req,
     Query,
     Body,
     Patch
