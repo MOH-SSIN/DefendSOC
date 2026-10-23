@@ -1,4 +1,4 @@
-import { Injectable, ConflictException, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
@@ -19,7 +19,7 @@ export class WorkspacesService {
 
         // Check if a workspace with this slug already exists (for safety)
         const existing = await this.prisma.workspace.findUnique({
-        where: { slug },
+            where: { slug },
         });
 
         if (existing) {
@@ -53,12 +53,13 @@ export class WorkspacesService {
         });
 
         return {
-        message: 'Workspace successfully created',
-        workspace: result,
+            message: 'Workspace successfully created',
+            workspace: result,
         };
     }
 
     async findAllForUser(userId: string) {
+
         const workspaces = await this.prisma.workspace.findMany({
             where: {
                 members: {
@@ -84,36 +85,22 @@ export class WorkspacesService {
         };
     }
 
-    async findOneById(workspaceId: string, userId: string) {
-        const membership = await this.prisma.workspaceMember.findUnique({
-            where: {
-                userId_workspaceId: {
-                    userId: userId,
-                    workspaceId: workspaceId,
-                },
+    async findOneById(workspaceId: string) {
+
+        const workspace = await this.prisma.workspace.findUnique({
+            where: { id: workspaceId },
+            select: {
+                id: true,
+                name: true,
+                description: true,
+                createdAt: true,
+                updatedAt: true,
             },
         });
 
-        if (!membership || membership.status !== 'ACTIVE') {
-            throw new NotFoundException(`Workspace with ID '${workspaceId}' not found or access denied.`);
+        if (!workspace) {
+            throw new NotFoundException(`Workspace with ID '${workspaceId}' not found.`);
         }
-
-        const workspace = await this.prisma.workspace.findUnique ({
-            where: { id: workspaceId},
-            include: {
-                members: {
-                    include: {
-                        user: {
-                            select: {
-                                id: true,
-                                username: true,
-                                email: true,
-                            },
-                        },
-                    },
-                },
-            },
-        });
 
         return {
             message: 'Workspace retrieved successfully',
@@ -121,62 +108,31 @@ export class WorkspacesService {
         };
     }
 
-    async update(workspaceId: string, userId: string, updateWorkspaceDto: UpdateWorkspaceDto) {
+    async update(workspaceId: string, dto: UpdateWorkspaceDto) {
 
-        const membership = await this.prisma.workspaceMember.findUnique({
-            where: {
-                userId_workspaceId: {
-                    userId: userId,
-                    workspaceId: workspaceId,
-                },
-            },
-        });
-
-        if (!membership || membership.status !== 'ACTIVE') {
-            throw new NotFoundException(`Workspace with ID '${workspaceId}' not found or access denied.`);
+        try {
+            const updatedWorkspace = await this.prisma.workspace.update({
+                where: { id: workspaceId },
+                data: dto,
+            });
+            return { message: 'Workspace updated successfully', workspace: updatedWorkspace };
+        } catch (error: any) {
+            if (error.code === 'P2025') {
+                throw new NotFoundException(`Workspace with ID '${workspaceId}' not found.`);
+            }
+            throw error;
         }
-
-        if (membership.role !== 'ADMIN') {
-            throw new ForbiddenException('Only workspace administrators are allowed to update workspace details.');
-        }
-
-        const updatedWorkspace = await this.prisma.workspace.update({
-            where: { id: workspaceId },
-            data: updateWorkspaceDto,
-        });
-
-        return {
-            message: 'Workspace updated successfully',
-            workspace: updatedWorkspace,
-        };
     }
 
-    async remove(workspaceId: string, userId: string) {
-
-        const membership = await this.prisma.workspaceMember.findUnique({
-        where: {
-            userId_workspaceId: {
-            userId: userId,
-            workspaceId: workspaceId,
-            },
-        },
-        });
-
-        if (!membership || membership.status !== 'ACTIVE') {
-        throw new NotFoundException(`Workspace with ID '${workspaceId}' not found.`);
-        }
-
-        if (membership.role !== 'ADMIN') {
-        throw new ForbiddenException('Only workspace administrators can delete this workspace.');
-        }
+    async remove(workspaceId: string) {
 
         await this.prisma.workspace.delete({
-        where: { id: workspaceId },
+            where: { id: workspaceId },
         });
 
         return {
-        message: 'Workspace deleted successfully',
-        id: workspaceId,
+            message: 'Workspace deleted successfully',
+            id: workspaceId,
         };
     }
 }
