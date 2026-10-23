@@ -16,6 +16,7 @@ import { VerifyEmailDto } from './dto/verify-email.dto.js';
 import { ResendOtpDto } from './dto/resend-otp.dto.js';
 import { randomInt } from 'node:crypto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js'
+import { ResetPasswordDto } from './dto/reset-password.dto.js'
 
 @Injectable()
 export class AuthService
@@ -263,6 +264,53 @@ export class AuthService
         }
 
         return { message };
+    }
+
+    async resetPassword(dto : ResetPasswordDto)
+    {
+        const user = await this.usersService.findByEmail(dto.email);
+
+        if (!user || !user.isEmailVerified)
+        {
+           throw new BadRequestException('Invalid or expired password reset code.'); 
+        }
+
+        //verifier wach code existe
+        if (!user.resetPasswordCode || !user.resetPasswordExpiresAt)
+        {
+            throw new BadRequestException('Password reset code has expired.');
+        }
+
+        //Verifier l’expiration dyale code resu
+        if (user.resetPasswordExpiresAt.getTime() <= Date.now())
+        {
+            await this.usersService.clearPasswordResetCode(user.id);
+
+            throw new BadRequestException('Invalid or expired password reset code.');
+        }
+
+        //limiter tentative 
+        if (user.resetPasswordAttempts >= 5)
+        {
+            throw new BadRequestException('Too many incorrect attempts. Request a new reset code.');
+        }
+
+        //kan compari code avec Hash
+        const isCodeValide = await bcrypt.compare(dto.code, user.resetPasswordCode);
+
+        if (!isCodeValide)
+        {
+            await this.usersService.incrementPasswordResetAttempts(user.id);
+
+            throw new BadRequestException('Invalid or expired password reset code.');
+        }
+
+        //Enregistrer new password
+        const passwordHash = await bcrypt.hash(dto.newPassword, 10);
+
+        await this.usersService.updateForgotPassword(user.id, passwordHash);
+
+        return { message: 'Password reset successfully.'}
     }
 }
 

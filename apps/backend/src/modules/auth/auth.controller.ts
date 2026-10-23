@@ -11,6 +11,7 @@ import { LoginDto } from './dto/login.dto.js';
 import { VerifyEmailDto } from './dto/verify-email.dto.js';
 import { ResendOtpDto } from './dto/resend-otp.dto.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js'
+import { ResetPasswordDto } from './dto/reset-password.dto.js'
 
 @Controller('auth')
 export class AuthController
@@ -52,5 +53,11 @@ export class AuthController
     async forgotPassword(@Body() dto : ForgotPasswordDto)
     {
         return this.authService.forgotPassword(dto);
+    }
+
+    @Post('reset-password')
+    @HttpCode(HttpStatus.OK)
+    resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPassword(dto);
     }
 }
