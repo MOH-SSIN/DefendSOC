@@ -195,6 +195,44 @@ export class UsersService
     }
 
     //==================================================//
+    //                 FORGOT PASSWORD                  //
+    //==================================================//
+
+    async setPasswordResetCode(
+        userId : string,
+        codeHash : string,
+        expiresAt : Date,
+    )
+    {
+        return this.prisma.user.update(
+            {
+                where: {id : userId},
+                data:
+                {
+                    resetPasswordCode: codeHash,
+                    resetPasswordExpiresAt: expiresAt,
+                    resetPasswordAttempts : 0, 
+                }
+            }
+        )
+    }
+
+    async clearPasswordResetCode(userId : string)
+    {
+        return this.prisma.user.update(
+            {
+                where : {id : userId},
+                data :
+                {
+                    resetPasswordCode : null,
+                    resetPasswordExpiresAt : null,
+                    resetPasswordAttempts : 0
+                }
+            }
+        )
+    }
+
+    //==================================================//
     //      CREATION ET SUPPRESSION Dyal COMPTES        //
     //==================================================//
 

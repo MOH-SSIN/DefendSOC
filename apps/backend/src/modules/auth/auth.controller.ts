@@ -10,6 +10,7 @@ import { SignupDto } from './dto/signup.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { VerifyEmailDto } from './dto/verify-email.dto.js';
 import { ResendOtpDto } from './dto/resend-otp.dto.js';
+import { ForgotPasswordDto } from './dto/forgot-password.dto.js'
 
 @Controller('auth')
 export class AuthController
@@ -44,5 +45,12 @@ export class AuthController
     async resendOtp(@Body() dto :ResendOtpDto)
     {
         return this.authService.resendOtp(dto)
+    }
+
+    @Post('forgot-password')
+    @HttpCode(HttpStatus.OK)
+    async forgotPassword(@Body() dto : ForgotPasswordDto)
+    {
+        return this.authService.forgotPassword(dto);
     }
 }

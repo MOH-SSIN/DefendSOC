@@ -213,14 +213,45 @@ export class AuthService
     // forgotPassword methode
     async forgotPassword(dto : ForgotPasswordDto)
     {
-        const message = 'If an eligible account exists, a password reset code will be sent';
         const user = await this.usersService.findByEmail(dto.email);
+
+        const message = 'If an eligible account exists, a password reset code will be sent';
 
         if (!user || !user.isEmailVerified)
         {
             return { message };
         }
-        //....
+        
+        const resetCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
+
+        const codeHash = await bcrypt.hash(resetCode, 10);
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+        await this.usersService.setPasswordResetCode(
+            user.id,
+            codeHash,
+            expiresAt,
+        );
+
+        try
+        {
+            await this.emailService.sendEmail(
+                user.email,
+                'Reset your password',
+                `Your password reset code is ${resetCode}. It expires in 10 minutes.`,
+            );
+        }
+        catch(error)
+        {
+            console.error('Failed to send password reset email:', error);
+
+            await this.usersService.clearPasswordResetCode(user.id);
+
+            throw new HttpException('Unable to send the password reset email. Please try again.,',
+                HttpStatus.SERVICE_UNAVAILABLE);
+        }
+
+        return { message };
     }
 }
 
