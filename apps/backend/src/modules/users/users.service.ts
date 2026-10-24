@@ -9,10 +9,15 @@ import {
   NotFoundException,
   BadRequestException,
   UnauthorizedException,
+  HttpException,
+  HttpStatus
 } from '@nestjs/common';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { ChangeEmailDto } from './dto/change-email.dto.js'
+import { randomInt } from 'crypto';
+import { EmailService } from '../email/email.service.js';
+import { ResendOtpDto } from '../auth/dto/resend-otp.dto.js';
 // import { SearchUsersDto } from './dto/search-users.dto.js'
 
 //les Donnees public sans exposer Password ,...
@@ -30,7 +35,10 @@ export const userPublicSelect = {
 @Injectable()
 export class UsersService
 {
-    constructor(private readonly prisma: PrismaService) {}
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly emailService: EmailService, 
+    ) {}
 
     //==================================================//
     //          RECHERCHE DES UTILISATEURS              //
@@ -448,28 +456,52 @@ export class UsersService
         if (existingEmail && existingEmail.id !== userId)
             throw new ConflictException('Email is already taken');
 
-        // ETAPE FUTURE : ghadi Ngenerer et envoyer le code OTP ici
-        // ETAPE FUTURE : plus ghadi Nvalider le code OTP saisi par l'utilisateur
+        //OTP code
+        const otpCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
+
+        //Hash OTP code
+        const optHash = await bcrypt.hash(otpCode, 10);
+
+        //Expiration de 2min
+        const nowDate = new Date();
+        const otpExpiresAt = new Date(nowDate.getTime() + 2 * 60 * 1000);
+
+        //Enregistre Lotp dans DB
+        await this.prisma.user.update(
+            {
+                where : { id : userId},
+                data :
+                {
+                    otpCode : optHash,
+                    otpExpiresAt,
+                    otpLastSentAt : nowDate,
+                    otpFailedAttempts : 0,
+                    otpBlockedUntil : null,
+                    otpResendCount : 0
+                }
+            }
+        )
         
         //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
         try
         {
-            return await this.prisma.user.update(
-            {
-                where: { id: userId },
-                data:
-                {
-                    email: dto.newEmail,
-                    // isEmailVerified: false wala true 3la 7ssane validation dyale otp code !! ok !!
-                },
-                select: userPublicSelect,
-            });
+            await this.emailService.sendEmail(
+                dto.newEmail,
+                'Verify your new email address',
+                `Your verification code is ${otpCode} It expires in 2 minutes.`,
+            )
         }
-        catch
+        catch(error)
         {
-            throw new InternalServerErrorException('Failed to update email');
+            console.error('Failed to send email change OTP:', error);
+
+            await this.clearOtp(userId);
+
+            throw new HttpException('Unable to send the verification email. Please try again.',
+                HttpStatus.SERVICE_UNAVAILABLE);
         }
 
+        return {message: 'Verification code sent to your new email address.'};
 
         /*
             + deux routes distinctes pour gérer le changement d'e-mail de manière sécurisé
