@@ -13,6 +13,8 @@ import { SearchUsersDto } from '../users/dto/search-users.dto.js'
 import { UpdateProfileDto } from '../users/dto/update-profile.dto.js'
 import { ChangePasswordDto } from '../users/dto/change-password.dto.js'
 import { ChangeEmailDto } from '../users/dto/change-email.dto.js'
+import { VerifyEmailChangeDto } from './dto/verify-email-change.dto.js';
+
 
 /*Le UsersController ne gère que les actions des utilisateurs déjà connectés (protégées par un token JWT).*/
 
@@ -51,11 +53,23 @@ export class UsersController{
         return this.userServie.updatePassword(userId, dto);
     }
 
+    //kan verifier password actuel, enregistre pendingEmail et envoie OTP code
     @Patch('email')
     async changeEmail(
         @CurrentUser('userId') userId: string,
         @Body() dto: ChangeEmailDto,
-    ) {
+    )
+    {
         return this.userServie.updateEmail(userId, dto);
+    }
+
+    //kan verifier OTP code et confirme le changement d'email
+    @Patch('email/verify')
+    async verifyEmailChange(
+        @CurrentUser('userId') userId: string,
+        @Body() dto: VerifyEmailChangeDto,
+    )
+    {
+        return this.userServie.verifyEmailChange(userId, dto);
     }
 }

@@ -18,7 +18,8 @@ import { ChangeEmailDto } from './dto/change-email.dto.js'
 import { randomInt } from 'crypto';
 import { EmailService } from '../email/email.service.js';
 import { ResendOtpDto } from '../auth/dto/resend-otp.dto.js';
-// import { SearchUsersDto } from './dto/search-users.dto.js'
+import { VerifyEmailChangeDto } from './dto/verify-email-change.dto.js'
+import { BaseExceptionFilter } from '@nestjs/core';
 
 //les Donnees public sans exposer Password ,...
 export const userPublicSelect = {
@@ -466,12 +467,13 @@ export class UsersService
         const nowDate = new Date();
         const otpExpiresAt = new Date(nowDate.getTime() + 2 * 60 * 1000);
 
-        //Enregistre Lotp dans DB
+        //Enregistre L otp dans DB
         await this.prisma.user.update(
             {
                 where : { id : userId},
                 data :
                 {
+                    pendingEmail: dto.newEmail,
                     otpCode : optHash,
                     otpExpiresAt,
                     otpLastSentAt : nowDate,
@@ -513,5 +515,110 @@ export class UsersService
                     * utilisateur saisit le code reçu. 
                     Le backend vérifie si le code est correct et repasse isEmailVerified à true.
         */
+    }
+
+    // verifyEmailChange methode
+    async verifyEmailChange(
+        userId : string,            //deja connait grace JWT
+        dto : VerifyEmailChangeDto,
+    )
+    {
+        const user = await this.prisma.user.findUnique(
+            {
+                where : {id : userId},
+                select :
+                {
+                    id: true,
+                    pendingEmail: true,
+                    otpCode: true,
+                    otpExpiresAt: true,
+                    otpBlockedUntil: true,
+                    otpFailedAttempts: true,
+                },
+            }
+        );
+
+        if (
+            !user ||
+            !user.pendingEmail ||
+            !user.otpCode ||
+            !user.otpExpiresAt
+        )
+        {
+            throw new BadRequestException('No pending email change found');
+        }
+
+        if (user.pendingEmail !== dto.newEmail)
+        {
+            throw new BadRequestException('Email address does not match the pending change');
+        }
+
+        const nowDate = new Date();
+        if (user.otpExpiresAt <= nowDate)
+        {
+            await this.clearOtp(userId);
+
+            await this.prisma.user.update(
+                {
+                    where: {id : userId},
+                    data :
+                    {
+                        pendingEmail :null,
+                    }
+                }
+            )
+            throw new BadRequestException('Verification code has expired');
+        }
+
+        const isCodeValid = await bcrypt.compare(dto.otpCode, user.otpCode);
+
+        if (!isCodeValid)
+        {
+            const attempts = user.otpFailedAttempts + 1;
+            const maxAttempts = 5;
+
+            const blokeUntil = attempts >= maxAttempts
+                                ? new Date(nowDate.getTime() + 15 * 60 * 1000)
+                                : null;
+            
+            await this.updateOtpAttempts(
+                userId,
+                attempts,
+                blokeUntil,
+            )
+
+            if (attempts >= maxAttempts)
+            {
+                throw new BadRequestException('Too many incorrect attempts. Try again in 15 minutes');
+            }
+
+            throw new BadRequestException(`Invalid verification code. Attempt ${attempts}/${maxAttempts}.`);
+        }
+
+        const existingEmail = await this.findByEmail(user.pendingEmail);
+
+        if (existingEmail && existingEmail.id !== userId)
+        {
+            throw new ConflictException('Email is already taken.');
+        }
+
+        await this.prisma.user.update(
+            {
+                where: {id : userId},
+                data:
+                {
+                    email : user.pendingEmail,
+                    pendingEmail : null,
+                    otpCode : null,
+                    otpExpiresAt : null,
+                    otpLastSentAt : null,
+                    otpFailedAttempts : 0,
+                    otpBlockedUntil : null,
+                    otpResendCount : 0,
+                } 
+            }
+        );
+
+        return {message: 'Email address changed successfully.'};
     }
 }
