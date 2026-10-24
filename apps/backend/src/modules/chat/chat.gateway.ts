@@ -11,7 +11,10 @@ import {
   ConnectedSocket
 } from '@nestjs/websockets';
 import { Server } from 'socket.io';
-import * as wsjwtguard from '../../common/guards/ws-jwt.guard.js';
+import * as wsJwtGuard from '../../common/guards/ws-jwt.guard.js';
+import { JwtService } from '@nestjs/jwt';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { promiseHooks } from 'v8';
 
 @WebSocketGateway({
   namespace: '/chat', // All connections must go to ws://localhost:3000/chat
@@ -27,32 +30,39 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   // THE SESSION DICTIONARY: Maps userId -> Set of socket IDs
   private activeSessions = new Map<string, Set<string>>();
 
+  constructor( // We inject the JWT service and Prisma service for future use
+    private readonly jwtService: JwtService,
+    private readonly prisma: PrismaService
+  ) { }
+
   // STEP 1: Initialization
   afterInit(server: Server) {
     // We hire the bouncer and put him at the door
-    server.use(wsjwtguard.createWsJwtMiddleware());
+    server.use(wsJwtGuard.createWsJwtMiddleware());
     console.log('🛡️ Chat Gateway initialized and secured.');
   }
 
   // STEP 2: Connection Lifecycle
-  handleConnection(client: wsjwtguard.AuthenticatedSocket) {
+  handleConnection(client: wsJwtGuard.AuthenticatedSocket) {
     const userId = client.data.userId;
 
-    // If this is the user's first tab, create a new empty Set for them
-    const userSessions = this.activeSessions.get(userId) ?? new Set<string>();
-    this.activeSessions.set(userId, userSessions);
-
-    // Add this specific tab's socket.id to their Set
+    let userSessions = this.activeSessions.get(userId);
+    if (!userSessions) {
+      userSessions = new Set<string>();
+      this.activeSessions.set(userId, userSessions);
+    }
     userSessions.add(client.id);
 
-    console.log(`🔌 Client connected: [Socket: ${client.id}] -> [User: ${userId}]`);
-    console.log(`📊 Active tabs for ${userId}:`, Array.from(userSessions));
+    // Force the user to join a room named after their own ID
+    const personalRoom = `user_${userId}`;
+    client.join(personalRoom);
 
-    // TODO later: Emit an "online" status to the user's friends
+    console.log(`🔌 Client connected: [Socket: ${client.id}] -> [User: ${userId}]`);
+    console.log(`🔔 User [${userId}] joined their personal notification room: ${personalRoom}`);
   }
 
   // STEP 3: Disconnection Lifecycle
-  handleDisconnect(client: wsjwtguard.AuthenticatedSocket) {
+  handleDisconnect(client: wsJwtGuard.AuthenticatedSocket) {
     const userId = client.data.userId;
     const userSessions = this.activeSessions.get(userId);
 
@@ -63,57 +73,68 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       // If the Set is empty, the user closed all tabs
       if (userSessions.size === 0) {
         this.activeSessions.delete(userId);
-        console.log(`❌ User [${userId}] is now completely OFFLINE.`);
-        // TODO later: Emit an "offline" status to the user's friends
+        console.log(`📴 User [${userId}] closed all tabs. No active sessions remaining.`);
       } else {
         console.log(`📉 User [${userId}] closed a tab. Remaining tabs:`, userSessions.size);
       }
     }
   }
 
-  // STEP 4: Joining a Channel (Workspace or DM)
+  @SubscribeMessage('test')
+  handleTestAlert(
+    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
+    @MessageBody() payload: { targetUserId: string, alertMessage: string }
+  ) {
+    this.server.to(`user_${payload.targetUserId}`).emit('alert.new', {
+      type: 'SOC_ALERT',
+      message: payload.alertMessage,
+      timestamp: new Date().toISOString()
+    });
+  }
+
   @SubscribeMessage('join_channel')
   handleJoinChannel(
-    @ConnectedSocket() client: wsjwtguard.AuthenticatedSocket,
+    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
     @MessageBody() payload: { channelId: string }
   ) {
     if (!payload.channelId) return;
 
-    // 1. Erect the invisible wall: Force the socket to subscribe to this room
     client.join(payload.channelId);
-    
-    console.log(`🚪 User [${client.data.userId}] joined channel: ${payload.channelId}`);
-    
-    // 2. Notify others in the room that a user entered
-    client.to(payload.channelId).emit('user_joined', { 
+
+    client.to(payload.channelId).emit('user_joined', {
       userId: client.data.userId,
-      channelId: payload.channelId 
+      channelId: payload.channelId
     });
   }
 
-  // STEP 5: Routing a Message to a Specific Channel
   @SubscribeMessage('send_message')
-  handleSendMessage(
-    @ConnectedSocket() client: wsjwtguard.AuthenticatedSocket,
+  async handleSendMessage(
+    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
     @MessageBody() payload: { channelId: string; content: string }
-  ) {
+  ): Promise<void> {
     if (!payload.channelId || !payload.content) return;
 
-    console.log(`📩 Message from [${client.data.userId}] to [${payload.channelId}]: ${payload.content}`);
+    try {
+      // Saves directly to the Channel-based Message table
+      const savedMessage = await this.prisma.message.create({
+        data: {
+          senderId: client.data.userId,
+          channelId: payload.channelId,
+          content: payload.content,
+        },
+        include: {
+          sender: {
+            select: { id: true, username: true, avatarUrl: true }
+          }
+        }
+      });
 
-    // 1. Construct the standardized message format
-    const messageData = {
-      senderId: client.data.userId,
-      channelId: payload.channelId,
-      content: payload.content,
-      timestamp: new Date().toISOString(),
-    };
+      // Broadcasts strictly to the channel room, syncing all tabs
+      this.server.to(payload.channelId).emit('new_message', savedMessage);
 
-    // 2. Broadcast strictly to the room. 
-    // We use this.server.to() instead of client.to() so the send er's OTHER browser tabs also receive the update.
-    this.server.to(payload.channelId).emit('new_message', messageData);
-    
-    // TODO Next Step: We must await a Prisma call here to save this to PostgreSQL before broadcasting.
-
+    } catch (error) {
+      console.error('❌ Failed to save message:', error);
+      client.emit('error', { message: 'Message failed to send. Please try again.' });
+    }
   }
 }

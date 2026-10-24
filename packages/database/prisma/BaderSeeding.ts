@@ -34,7 +34,7 @@ async function main() {
     create: {
       id: SEED_IDS.ANALYST_USER_ID,
       email: 'analyst@defendsoc.com',
-      username: 'tier1_analyst',
+      username: 'bader_analyst',
       avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=analyst',
       isEmailVerified: true,
     },
