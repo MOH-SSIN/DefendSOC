@@ -1,36 +1,64 @@
 import { Controller, Post, Body, Inject } from '@nestjs/common';
 import { ChatGateway } from '../chat/chat.gateway.js';
-// import { PrismaService } from '../prisma/prisma.service'; // You will need this soon!
+import { FriendshipsService } from './friendships.service.js';
+import { RespondFriendRequestDto } from './dto/respond-friend-request.dto.js';
+import { SendFriendRequestDto } from './dto/send-friend-request.dto.js';
 
 @Controller('friends')
 export class FriendshipsController {
   constructor(
-    // 1. We inject your WebSocket Gateway directly into the HTTP Controller!
+    private readonly friendshipsService: FriendshipsService,
     @Inject(ChatGateway)
     private readonly chatGateway: ChatGateway,
-    
-    // private readonly prisma: PrismaService
-  ) {}
+  ) { }
 
   @Post('request')
-  async sendFriendRequest(@Body() payload: { senderId: string; receiverId: string }) {
-    
-    // STEP 1: Save to Database (Prisma)
-    // await this.prisma.friendship.create({ data: { ... } });
-    console.log(`💾 Saved Friend Request from ${payload.senderId} to ${payload.receiverId} in DB`);
+  async sendFriendRequest(
+    @Body() payload: SendFriendRequestDto
+  ): Promise<{ success: boolean; message: string }> {
+    // STEP 1: Call the Service (This actually triggers your sanity checks!)
+    await this.friendshipsService.sendFriendRequest(
+      payload.senderId,
+      payload.receiverId,
+      payload.message
+    );
 
-    // STEP 2: The Live Alert Dispatch (Using the Personal Room we just built!)
-    const receiverRoom = `user_${payload.receiverId}`;
-    
-    this.chatGateway.server.to(receiverRoom).emit('alert.new', {
-      type: 'FRIEND_REQUEST',
-      message: `You have a new friend request from ${payload.senderId}!`,
-      timestamp: new Date().toISOString(),
+    // STEP 2: Notify the Receiver via WebSocket
+    const personalRoom = `user_${payload.receiverId}`;
+    this.chatGateway.server.to(personalRoom).emit('new.alert', {
+      senderId: payload.senderId,
+      message: payload.message || null,
+      type: 'friend_request',
     });
 
-    console.log(`🔔 Live alert dispatched to ${receiverRoom}`);
+    return {
+      success: true,
+      message: 'Friend request sent and user notified!'
+    };
+  }
+  @Post('respond')
+  async respondToFriendRequest(
+    @Body() payload: RespondFriendRequestDto
+  ): Promise<{ success: boolean; message: string; channelId?: string }> {
 
-    // STEP 3: Return success to the sender's HTTP request
-    return { success: true, message: 'Friend request sent and user notified!' };
+    const response = await this.friendshipsService.respondToFriendRequest(
+      payload.senderId,
+      payload.receiverId,
+      payload.status
+    );
+
+    const personalRoom = `user_${payload.senderId}`;
+    this.chatGateway.server.to(personalRoom).emit('new.alert', {
+      receiverId: payload.receiverId,
+      status: payload.status,
+      type: 'friend_response',
+      channelId: response?.channelId
+    });
+
+    return {
+      success: true,
+      message: `Friend requests ${payload.status.toLowerCase()} and user notified!`,
+      channelId: response?.channelId // Returns the new channel ID to the receiver's frontend
+    };
   }
 }

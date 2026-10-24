@@ -4,22 +4,19 @@ import {
   OnGatewayInit,
   OnGatewayConnection,
   OnGatewayDisconnect,
-} from '@nestjs/websockets';
-import {
   SubscribeMessage,
   MessageBody,
   ConnectedSocket
 } from '@nestjs/websockets';
 import { Server } from 'socket.io';
-import * as wsJwtGuard from '../../common/guards/ws-jwt.guard.js';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { promiseHooks } from 'v8';
+import * as wsJwtGuard from '../../common/guards/ws-jwt.guard.js';
 
 @WebSocketGateway({
-  namespace: '/chat', // All connections must go to ws://localhost:3000/chat
+  namespace: '/chat',
   cors: {
-    origin: '*', // We will lock this down to the Vite frontend URL later
+    origin: '*',
     credentials: true,
   },
 })
@@ -27,25 +24,24 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   @WebSocketServer()
   server: Server;
 
-  // THE SESSION DICTIONARY: Maps userId -> Set of socket IDs
+  // Maps userId -> Set of socket IDs
   private activeSessions = new Map<string, Set<string>>();
 
-  constructor( // We inject the JWT service and Prisma service for future use
+  constructor(
     private readonly jwtService: JwtService,
     private readonly prisma: PrismaService
   ) { }
 
-  // STEP 1: Initialization
   afterInit(server: Server) {
-    // We hire the bouncer and put him at the door
-    server.use(wsJwtGuard.createWsJwtMiddleware());
+    server.use(wsJwtGuard.createWsJwtMiddleware(this.jwtService));
     console.log('🛡️ Chat Gateway initialized and secured.');
   }
 
   // STEP 2: Connection Lifecycle
-  handleConnection(client: wsJwtGuard.AuthenticatedSocket) {
+  async handleConnection(client: wsJwtGuard.AuthenticatedSocket) {
     const userId = client.data.userId;
 
+    // 1. Map the multi-tab session
     let userSessions = this.activeSessions.get(userId);
     if (!userSessions) {
       userSessions = new Set<string>();
@@ -53,43 +49,45 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     }
     userSessions.add(client.id);
 
-    // Force the user to join a room named after their own ID
+    // 2. Join the Personal Notification Room
     const personalRoom = `user_${userId}`;
     client.join(personalRoom);
 
-    console.log(`🔌 Client connected: [Socket: ${client.id}] -> [User: ${userId}]`);
-    console.log(`🔔 User [${userId}] joined their personal notification room: ${personalRoom}`);
+    // ==========================================
+    // 3. THE DATABASE QUERY: Synchronize Rooms
+    // ==========================================
+    try {
+      // Query PostgreSQL to find every channel this user has access to
+      const memberships = await this.prisma.channelMember.findMany({
+        where: { userId: userId },
+        select: { channelId: true },
+      });
+
+      // Loop through the database results and join the Socket.io rooms
+      for (const membership of memberships) {
+        client.join(membership.channelId);
+        console.log(`📂 User [${userId}] auto-joined channel [${membership.channelId}]`);
+      }
+
+      console.log(`🔌 Client connected: [Socket: ${client.id}] -> [User: ${userId}]`);
+      console.log(`📂 User [${userId}] auto-joined ${memberships.length} active channels.`);
+
+    } catch (error) {
+      console.error(`❌ Failed to sync channels for user [${userId}]`, error);
+    }
   }
 
-  // STEP 3: Disconnection Lifecycle
   handleDisconnect(client: wsJwtGuard.AuthenticatedSocket) {
     const userId = client.data.userId;
     const userSessions = this.activeSessions.get(userId);
 
     if (userSessions) {
-      // Remove this specific tab's socket.id
       userSessions.delete(client.id);
-
-      // If the Set is empty, the user closed all tabs
       if (userSessions.size === 0) {
         this.activeSessions.delete(userId);
-        console.log(`📴 User [${userId}] closed all tabs. No active sessions remaining.`);
-      } else {
-        console.log(`📉 User [${userId}] closed a tab. Remaining tabs:`, userSessions.size);
+        console.log(`📴 User [${userId}] closed all tabs. Offline.`);
       }
     }
-  }
-
-  @SubscribeMessage('test')
-  handleTestAlert(
-    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
-    @MessageBody() payload: { targetUserId: string, alertMessage: string }
-  ) {
-    this.server.to(`user_${payload.targetUserId}`).emit('alert.new', {
-      type: 'SOC_ALERT',
-      message: payload.alertMessage,
-      timestamp: new Date().toISOString()
-    });
   }
 
   @SubscribeMessage('join_channel')
@@ -101,7 +99,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
     client.join(payload.channelId);
 
-    client.to(payload.channelId).emit('user_joined', {
+    client.to(payload.channelId).emit('user.joined', {
       userId: client.data.userId,
       channelId: payload.channelId
     });
@@ -130,7 +128,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       });
 
       // Broadcasts strictly to the channel room, syncing all tabs
-      this.server.to(payload.channelId).emit('new_message', savedMessage);
+      this.server.to(payload.channelId).emit('new.message', savedMessage);
 
     } catch (error) {
       console.error('❌ Failed to save message:', error);

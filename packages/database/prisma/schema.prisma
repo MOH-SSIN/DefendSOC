@@ -215,6 +215,7 @@ model Friendship {
   status     FriendshipStatus @default(PENDING)
   createdAt  DateTime         @default(now()) @map("created_at")
   updatedAt  DateTime         @updatedAt @map("updated_at")
+  message    String?          @db.Text // Optional message
 
   sender   User @relation("SentFriendships", fields: [senderId], references: [id], onDelete: Cascade)
   receiver User @relation("ReceivedFriendships", fields: [receiverId], references: [id], onDelete: Cascade)
@@ -229,6 +230,7 @@ model Channel {
   workspaceId String?     @map("workspace_id") // Nullable: DMs don't belong to a workspace
   name        String? // Nullable: DMs don't have titles, only Workspace channels do
   type        ChannelType
+  isPrivate   Boolean     @default(false) @map("is_private")
   createdAt   DateTime    @default(now()) @map("created_at")
   updatedAt   DateTime    @updatedAt @map("updated_at")
 
