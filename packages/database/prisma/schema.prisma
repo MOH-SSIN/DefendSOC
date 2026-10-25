@@ -47,6 +47,7 @@ enum ChannelType {
 
 enum NotificationType {
   WORKSPACE_INVITE
+  WORKSPACE_INVITE_RESPONSE
   FRIEND_REQUEST
   SOC_ALERT
   CHAT_MENTION
