@@ -1,4 +1,5 @@
 import { Controller, Get, Patch, Delete, Body, Param, HttpCode, HttpStatus, ParseUUIDPipe, UseGuards } from '@nestjs/common';
+import { Req } from '@nestjs/common';
 import { WorkspaceMembersService } from './workspace-members.service.js';
 import { WorkspaceRolesGuard } from '../../common/guards/workspace-roles.guard.js';
 import { MockAuthGuard } from '../../common/guards/mock-auth.guard.js';
@@ -16,8 +17,13 @@ export class WorkspaceMembersController {
     @HttpCode(HttpStatus.OK)
     async findAll(
         @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+        @Req() request: any,
     ) {
-        return this.workspaceMembersService.findAll(workspaceId);
+        console.log('Requester role:', request.workspaceMember.role);
+        return this.workspaceMembersService.findAll(
+            workspaceId,
+            request.workspaceMember.role,
+        );
     }
 
     @Patch(':userId')
