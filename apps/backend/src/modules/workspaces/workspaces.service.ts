@@ -111,6 +111,12 @@ export class WorkspacesService {
     }
 
     async update(workspaceId: string, dto: UpdateWorkspaceDto) {
+
+        if (dto.name === undefined && dto.description === undefined) {
+            throw new BadRequestException(
+                'At least one field (name or description) must be provided.',
+            );
+        }
         const existingWorkspace = await this.prisma.workspace.findUnique({
             where: { id: workspaceId },
             select: { name: true },

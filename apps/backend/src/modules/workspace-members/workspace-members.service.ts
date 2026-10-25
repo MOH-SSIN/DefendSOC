@@ -72,6 +72,11 @@ export class WorkspaceMembersService {
             );
         }
 
+        if (dto.role === undefined && dto.status === undefined) {
+            throw new BadRequestException(
+                'At least one field (role or status) must be provided.',
+            );
+        }
         await this.validateMembershipExists(workspaceId, targetUserId);
 
         const updatedMember = await this.prisma.workspaceMember.update({

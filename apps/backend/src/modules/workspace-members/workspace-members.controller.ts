@@ -23,13 +23,13 @@ export class WorkspaceMembersController {
     @Patch(':userId')
     @Roles('ADMIN')
     async updateMember(
-        @Param('workspaceId') worksapceId: string,
-        @Param('userId') userId: string,
+        @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+        @Param('userId', ParseUUIDPipe) userId: string,
         @Body() dto: UpdateMemberDto,
         @CurrentUser('userId') currentUserId: string,
     ) {
         return this.workspaceMembersService.updateMember(
-            worksapceId,
+            workspaceId,
             userId,
             dto,
             currentUserId,
@@ -39,12 +39,12 @@ export class WorkspaceMembersController {
     @Delete(':userId')
     @Roles('ADMIN')
     async removeMember(
-        @Param('workspaceId') worksapceId: string,
-        @Param('userId') userId: string,
+        @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+        @Param('userId', ParseUUIDPipe) userId: string,
         @CurrentUser('userId') currentUserId: string,
     ) {
         return this.workspaceMembersService.removeMember(
-            worksapceId,
+            workspaceId,
             userId,
             currentUserId,
         );
