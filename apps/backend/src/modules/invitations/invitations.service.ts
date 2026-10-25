@@ -237,7 +237,7 @@ export class InvitationsService {
                 {
                     userId: updatedInvitation.workspace.ownerId,
                     workspaceId: updatedInvitation.workspaceId,
-                    type: 'WORKSPACE_INVITE',
+                    type: 'WORKSPACE_INVITE_RESPONSE',
                     title: 'Invitation accepted',
                     message: `${updatedInvitation.invitedUser.username} accepted the invitation and joined ${updatedInvitation.workspace.name}.`,
                 },
@@ -296,7 +296,7 @@ export class InvitationsService {
                 {
                     userId: updatedInvitation.workspace.ownerId,
                     workspaceId: updatedInvitation.workspace.id,
-                    type: 'WORKSPACE_INVITE',
+                    type: 'WORKSPACE_INVITE_RESPONSE',
                     title: 'Invitation rejected',
                     message: `${updatedInvitation.invitedUser.username} rejected the invitation to ${updatedInvitation.workspace.name}.`,
                 },
