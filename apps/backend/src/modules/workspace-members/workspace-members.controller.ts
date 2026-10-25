@@ -19,7 +19,6 @@ export class WorkspaceMembersController {
         @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
         @Req() request: any,
     ) {
-        console.log('Requester role:', request.workspaceMember.role);
         return this.workspaceMembersService.findAll(
             workspaceId,
             request.workspaceMember.role,
