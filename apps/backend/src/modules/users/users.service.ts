@@ -548,12 +548,18 @@ export class UsersService
             throw new BadRequestException('No pending email change found');
         }
 
+        const nowDate = new Date();
+        if (user.otpBlockedUntil && user.otpBlockedUntil > nowDate)
+            {
+            throw new BadRequestException('Too many attempts. Please try again later.');
+        }
+
+
         if (user.pendingEmail !== dto.newEmail)
         {
             throw new BadRequestException('Email address does not match the pending change');
         }
 
-        const nowDate = new Date();
         if (user.otpExpiresAt <= nowDate)
         {
             await this.clearOtp(userId);
