@@ -5,14 +5,14 @@ all: up
 # 1. Environment Setup Commands
 up:
 	@echo "📁 Ensuring persistent data directory exists..."
-	mkdir -p $(HOME)/Desktop/Data
+	mkdir -p ${HOME}/Desktop/Data
 	@echo "🚀 Booting up the DefendSOC environment..."
 	HOME=${HOME} docker compose up --build -d
 
 # 2. Database Management Commands
 up-Database:
 	@echo "📁 Ensuring persistent data directory exists..."
-	mkdir -p $(HOME)/Desktop/Data
+	mkdir -p ${HOME}/Desktop/Data
 	@echo "🚀 Booting up the PostgreSQL database..."
 	HOME=${HOME} docker compose up -d database
 

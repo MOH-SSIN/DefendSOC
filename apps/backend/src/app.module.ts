@@ -6,6 +6,8 @@ import { AuthModule } from "./modules/auth/auth.module.js";
 import { WorkspacesModule } from './modules/workspaces/workspaces.module.js';
 import { EmailModule } from './modules/email/email.module.js'
 import { UsersModule } from './modules/users/users.module.js';
+import { WorkspaceMembersModule } from './modules/workspace-members/workspace-members.module.js';
+import { InvitationsModule } from './modules/invitations/invitations.module.js';
 
 @Module({
   imports: [
@@ -18,6 +20,8 @@ import { UsersModule } from './modules/users/users.module.js';
     WorkspacesModule,
     UsersModule,
     EmailModule,
+    WorkspaceMembersModule,
+    InvitationsModule,
   ],
   controllers: [AppController],
   providers: [],
