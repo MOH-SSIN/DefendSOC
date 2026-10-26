@@ -1,17 +1,16 @@
-import { IsEnum, IsOptional } from "class-validator";
-import { WorkspaceMemberStatus } from "database";
-
-export enum UpdatedRoles {
-  ANALYST = 'ANALYST',
-  VIEWER = 'VIEWER',
-}
+import { IsEnum, IsIn, ValidateIf } from 'class-validator';
+import { WorkspaceMemberStatus, WorkspaceRole } from 'database';
 
 export class UpdateMemberDto {
-    @IsOptional()
-    @IsEnum(UpdatedRoles)
-    role?: UpdatedRoles
+    @ValidateIf((_object, value) => value !== undefined)
+    @IsIn(['ANALYST', 'VIEWER'], {
+        message: 'Role must be ANALYST or VIEWER.',
+    })
+    role?: WorkspaceRole;
 
-    @IsOptional()
-    @IsEnum(WorkspaceMemberStatus)
-    status?: WorkspaceMemberStatus
+    @ValidateIf((_object, value) => value !== undefined)
+    @IsEnum(WorkspaceMemberStatus, {
+        message: 'Status must be ACTIVE or DISABLED.',
+    })
+    status?: WorkspaceMemberStatus;
 }

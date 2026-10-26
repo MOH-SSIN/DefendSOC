@@ -3,7 +3,7 @@ import { WorkspacesService } from './workspaces.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
-import { Roles } from '../../common/decorators/roles.decorator.js'; // 👈 Fixed casing
+import { Roles } from '../../common/decorators/roles.decorator.js';
 import { MockAuthGuard } from '../../common/guards/mock-auth.guard.js';
 import { WorkspaceRolesGuard } from '../../common/guards/workspace-roles.guard.js';
 

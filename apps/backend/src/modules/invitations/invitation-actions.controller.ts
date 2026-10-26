@@ -1,4 +1,4 @@
-import { Controller, HttpCode, HttpStatus, Param, Post, UseGuards } from '@nestjs/common';
+import { Controller, HttpCode, HttpStatus, Param, Post, UseGuards, ParseUUIDPipe } from '@nestjs/common';
 import { MockAuthGuard } from '../../common/guards/mock-auth.guard.js';
 import { InvitationsService } from './invitations.service.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
@@ -11,7 +11,7 @@ export class InvitationActionsController {
     @Post(':id/accept')
     @HttpCode(HttpStatus.OK)
     async acceptInvitation(
-        @Param('id') invitationId: string,
+        @Param('id', ParseUUIDPipe) invitationId: string,
         @CurrentUser('userId') userId: string,
     ) {
         return this.invitationService.acceptInvitation(invitationId, userId);
@@ -20,7 +20,7 @@ export class InvitationActionsController {
     @Post(':id/reject')
     @HttpCode(HttpStatus.OK)
     async rejectInvitation(
-        @Param('id') invitationId: string,
+        @Param('id', ParseUUIDPipe) invitationId: string,
         @CurrentUser('userId') userId: string,
     ) {
         return this.invitationService.rejectInvitation(invitationId, userId);
