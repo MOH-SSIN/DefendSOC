@@ -1,12 +1,12 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, UseGuards, ParseUUIDPipe } from '@nestjs/common';
-import { MockAuthGuard } from '../../common/guards/mock-auth.guard.js';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { WorkspaceRolesGuard } from '../../common/guards/workspace-roles.guard.js';
 import { InvitationsService } from './invitations.service.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { CreateInvitationDto } from './dto/create-invitation.dto.js';
 
 @Controller('workspaces/:workspaceId/invitations')
-@UseGuards(MockAuthGuard, WorkspaceRolesGuard)
+@UseGuards(JwtAuthGuard, WorkspaceRolesGuard)
 export class WorkspaceInvitationsController {
     constructor (private readonly invitationService: InvitationsService) {}
 
