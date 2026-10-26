@@ -13,6 +13,7 @@ export type SocketMiddleware = (client: Socket, next: (err?: Error) => void) => 
 export const createWsJwtMiddleware = (jwtService: JwtService): SocketMiddleware => {
   return (client: Socket, next) => {
     try {
+      const fakeUserId = client.handshake.query?.userId as string;
       // 1. Extract the token. 
       // Professional frontends send it in the 'auth' object, but we also check headers as a fallback.
       // const token = 
@@ -35,7 +36,7 @@ export const createWsJwtMiddleware = (jwtService: JwtService): SocketMiddleware 
       //   return next(new Error('Unauthorized: Malformed JWT payload'));
       // }
 
-      const actualUserId = client.data.userId;
+      const actualUserId = fakeUserId;
 
       client.data.userId = actualUserId;
       

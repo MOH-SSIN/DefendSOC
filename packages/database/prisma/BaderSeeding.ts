@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 export const SEED_IDS = {
   BADER_USER_ID: '11111111-1111-4111-8111-111111111111',
   ANALYST_USER_ID: '22222222-2222-4222-8222-222222222222',
-  EXTERNAL_FRIEND_ID: '33333333-3333-4333-8333-333333333333',
+  CHANNEL_ID: '33333333-3333-4333-8333-333333333333',
 };
 
 async function main() {
@@ -36,6 +36,64 @@ async function main() {
       isEmailVerified: true,
     },
   });
+
+  // ==========================================
+  // SEED THE DIRECT MESSAGE CHANNEL & HISTORY
+  // ==========================================
+  const DM_CHANNEL_ID = 'e87cd091-9b79-4089-b3c0-36d56f1f891c';
+
+  // 1. Create the permanent DM Channel
+  await prisma.channel.upsert({
+    where: { id: DM_CHANNEL_ID },
+    update: {},
+    create: {
+      id: DM_CHANNEL_ID,
+      name: `dm_${SEED_IDS.BADER_USER_ID}_${SEED_IDS.ANALYST_USER_ID}`,
+      type: 'DIRECT',
+      isPrivate: true,
+      workspaceId: null, // Global DM outside of any workspace
+    },
+  });
+
+  // 2. Add Bader and the Analyst to the Channel
+  await prisma.channelMember.upsert({
+    where: { channelId_userId: { channelId: DM_CHANNEL_ID, userId: SEED_IDS.BADER_USER_ID } },
+    update: {},
+    create: { channelId: DM_CHANNEL_ID, userId: SEED_IDS.BADER_USER_ID },
+  });
+
+  await prisma.channelMember.upsert({
+    where: { channelId_userId: { channelId: DM_CHANNEL_ID, userId: SEED_IDS.ANALYST_USER_ID } },
+    update: {},
+    create: { channelId: DM_CHANNEL_ID, userId: SEED_IDS.ANALYST_USER_ID },
+  });
+
+  // 3. Inject the Mock Conversation History
+  // We offset the times so they appear in correct chronological order
+  await prisma.message.createMany({
+    data: [
+      {
+        channelId: DM_CHANNEL_ID,
+        senderId: SEED_IDS.BADER_USER_ID,
+        content: 'Hey Alex, did you check the firewall logs for the new incident?',
+        createdAt: new Date(Date.now() - 1000 * 60 * 10), // 10 minutes ago
+      },
+      {
+        channelId: DM_CHANNEL_ID,
+        senderId: SEED_IDS.ANALYST_USER_ID,
+        content: 'Yes, looking at them now. Seeing multiple dropped SSH connections.',
+        createdAt: new Date(Date.now() - 1000 * 60 * 8), // 8 minutes ago
+      },
+      {
+        channelId: DM_CHANNEL_ID,
+        senderId: SEED_IDS.BADER_USER_ID,
+        content: 'Good catch. Let me know if we need to escalate the alert.',
+        createdAt: new Date(Date.now() - 1000 * 60 * 2), // 2 minutes ago
+      }
+    ],
+  });
+
+  console.log(`💬 Seeded DM Channel [${DM_CHANNEL_ID}] with 3 historical messages.`);
 
   console.table(SEED_IDS);
   console.log('✅ Seed complete! Use these IDs for testing:');

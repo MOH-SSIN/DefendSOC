@@ -12,6 +12,10 @@ import { Server } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import * as wsJwtGuard from '../../common/guards/ws-jwt.guard.js';
+import { SendMessageInChannelDto } from './dto/send-message_in_channel.dto.js';
+import { ChatService } from './chat.service.js';
+import { UsePipes, ValidationPipe } from '@nestjs/common';
+
 
 @WebSocketGateway({
   namespace: '/chat',
@@ -29,7 +33,8 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
   constructor(
     private readonly jwtService: JwtService,
-    private readonly prisma: PrismaService
+    private readonly prisma: PrismaService,
+    private readonly chatService: ChatService,
   ) { }
 
   afterInit(server: Server) {
@@ -90,49 +95,56 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     }
   }
 
-  @SubscribeMessage('join_channel')
-  handleJoinChannel(
-    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
-    @MessageBody() payload: { channelId: string }
-  ) {
-    if (!payload.channelId) return;
-
-    client.join(payload.channelId);
-
-    client.to(payload.channelId).emit('user.joined', {
-      userId: client.data.userId,
-      channelId: payload.channelId
-    });
-  }
-
+  @UsePipes(new ValidationPipe({ transform: true }))
   @SubscribeMessage('send_message')
   async handleSendMessage(
     @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
-    @MessageBody() payload: { channelId: string; content: string }
-  ): Promise<void> {
-    if (!payload.channelId || !payload.content) return;
-
+    @MessageBody() payload: SendMessageInChannelDto
+  ) {
     try {
-      // Saves directly to the Channel-based Message table
-      const savedMessage = await this.prisma.message.create({
-        data: {
-          senderId: client.data.userId,
+      // 1. Verify channel membership
+      const membership = await this.prisma.channelMember.findFirst({
+        where: {
           channelId: payload.channelId,
-          content: payload.content,
+          userId: client.data.userId
+        },
+      });
+
+      if (!membership) {
+        client.emit('new.error', {
+          status: 'FORBIDDEN',
+          message: 'You are not an active member of this channel.'
+        });
+        return { success: false, error: 'Forbidden: Not a member' };
+      }
+
+      // 2. Persist message in PostgreSQL
+      const newMessage = await this.prisma.message.create({
+        data: {
+          channelId: payload.channelId,
+          senderId: client.data.userId,
+          content: payload.content.trim(),
         },
         include: {
           sender: {
-            select: { id: true, username: true, avatarUrl: true }
-          }
-        }
+            select: { id: true, username: true, avatarUrl: true },
+          },
+        },
       });
 
-      // Broadcasts strictly to the channel room, syncing all tabs
-      this.server.to(payload.channelId).emit('new.message', savedMessage);
+      // 3. Broadcast strictly to the channel room
+      this.server.to(payload.channelId).emit('new.message', newMessage);
+
+      // 4. Return acknowledgment back to the sender
+      return { success: true, messageId: newMessage.id };
 
     } catch (error) {
-      console.error('❌ Failed to save message:', error);
-      client.emit('error', { message: 'Message failed to send. Please try again.' });
+      console.error('❌ Error sending message:', error);
+      client.emit('new.error', {
+        status: 'INTERNAL_ERROR',
+        message: 'Could not send message. Please verify channel ID.'
+      });
+      return { success: false, error: 'Internal server error' };
     }
   }
 }

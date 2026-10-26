@@ -51,28 +51,22 @@ services:
 
   frontend:
     build:
-      context: . # The build context must be the root to access the whole monorepo
+      context: . 
       dockerfile: apps/frontend/Dockerfile
     container_name: defendsoc-frontend
     restart: unless-stopped
-    ports:
-      - "3177:3001"
     depends_on:
-      backend:
-        condition: service_healthy # Forces the frontend to wait until the backend is fully ready
-    environment:
-      # Connects to the database using Docker's internal network alias (@database:5432)
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}?schema=public
-      JWT_SECRET: ${JWT_SECRET}
-      VITE_FRONTEND_URL: ${VITE_FRONTEND_URL}
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-5173}:443"
 
-  # nginx:
-  #   image: nginx:alpine
-  #   container_name: defendsoc-gateway
-  #   ports:
-  #     - "80:80" # This is the ONLY port exposed to the outside world now!
-  #   volumes:
-  #     - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-  #   depends_on:
-  #     - backend
+  nginx:
+    image: nginx:alpine
+    container_name: defendsoc-gateway
+    ports:
+      - "443:443" # This is the ONLY port exposed to the outside world now!
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - frontend
 

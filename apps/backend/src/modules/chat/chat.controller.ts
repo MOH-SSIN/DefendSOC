@@ -1,31 +1,27 @@
-import { Body, Controller, Post } from '@nestjs/common';
-import { GetChannelMessagesDto } from './dto/send-message.dto.js';
-import { FriendshipsService } from '../friendships/friendships.service.js';
+import { Controller, Get, Param, Query, Headers, BadRequestException, Body, Post, ParseUUIDPipe } from '@nestjs/common';
 import { ChatService } from './chat.service.js';
+import { GetMessagesQueryDto } from './dto/get-channel-messages.dto.js';
 
-@Controller('chat')
+@Controller('/chat')
 export class ChatController {
-    constructor(
-        private readonly chatService: ChatService
-    ) { }
+    constructor(private readonly chatService: ChatService) { }
 
-    @Post('channel/:id/messages')
-    async getChannelMessages(
-        @Body() payload: GetChannelMessagesDto
-    ): Promise<{ success: boolean; message: string }> {
-        // 3. Here you would typically save the message to the database
-        console.log(`💬 Message from ${payload.senderId} to ${payload.channelId}: "${payload.limit}"`);
+    @Get('channels/:id/get-messages')
+    async getMessages(
+        // ParseUUIDPipe instantly blocks fake IDs like /channels/hacked/messages
+        @Param('id', ParseUUIDPipe) channelId: string,
+        @Headers('userId') userId: string,
+        @Query() query: GetMessagesQueryDto, // Applies the DTO to the URL Query string[cite: 9]
+    ) {
+        if (!userId) {
+            throw new BadRequestException('Testing Mode: Missing userId header');
+        }
 
-        const channelMessages = await this.chatService.getChannelMessages(
-            payload.channelId,
-            payload.senderId,
-            payload.limit
-        );
+        // Since the DTO handles conversion and defaults, we can safely fallback to 50 here
+        const finalLimit = query.limit || 50;
 
-        return {
-            success: true,
-            message: `Retrieved ${channelMessages.length} messages from channel ${payload.channelId}`,
-        };
+        return await this.chatService.getChannelMessages(channelId, userId, finalLimit);
     }
+
 
 }

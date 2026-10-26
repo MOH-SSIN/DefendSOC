@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 @Injectable()
@@ -24,6 +24,10 @@ export class FriendshipsService {
         if (!existingFriendship) {
             throw new BadRequestException('No friendship found between these users.');
         }
+        // check if the friendship is already accepted
+        if (existingFriendship.status === 'ACCEPTED') {
+            throw new BadRequestException('Friendship has already been accepted.');
+        }
     }
 
     // ================ FRIENDSHIP REQUESTS =================
@@ -33,6 +37,15 @@ export class FriendshipsService {
             throw new BadRequestException('Both senderId and receiverId are required, and they must be different.');
         }
         await this.verifyUsersExist(senderId, receiverId);
+        const existingRequest = await this.prisma.friendship.findUnique({
+            where: {
+                senderId_receiverId: { senderId: senderId, receiverId: receiverId }
+            }
+        });
+
+        if (existingRequest) {
+            throw new ConflictException('A friend request already exists between these users.');
+        }
         // 3. Create the Database Record
         const newFriendship = await this.prisma.friendship.create({
             data: {
@@ -41,6 +54,7 @@ export class FriendshipsService {
                 message: message || null,
             }
         });
+
 
         console.log(`💾 Friendship request saved in DB: ${newFriendship.id}`);
         return newFriendship;
