@@ -1,0 +1,346 @@
+.
+└── dist
+│ └── prisma
+│ │ └── prisma.service.js.map
+│ │ └── prisma.module.js
+│ │ └── prisma.service.js
+│ │ └── prisma.service.d.ts
+│ │ └── prisma.module.js.map
+│ │ └── prisma.module.d.ts
+│ └── app.module.js.map
+│ └── app.controller.js.map
+│ └── app.controller.d.ts
+│ └── app.controller.js
+│ └── main.js
+│ └── app.module.js
+│ └── modules
+│ │ └── workspaces
+│ │ │ └── workspaces.controller.js.map
+│ │ │ └── dto
+│ │ │ │ └── update-workspace.dto.js.map
+│ │ │ │ └── update-workspace.dto.js
+│ │ │ │ └── create-workspace.dto.js.map
+│ │ │ │ └── update-workspace.dto.d.ts
+│ │ │ │ └── create-workspace.dto.d.ts
+│ │ │ │ └── create-workspace.dto.js
+│ │ │ └── workspaces.controller.d.ts
+│ │ │ └── workspaces.controller.js
+│ │ │ └── workspaces.service.js
+│ │ │ └── workspaces.module.js
+│ │ │ └── workspaces.module.js.map
+│ │ │ └── workspaces.module.d.ts
+│ │ │ └── workspaces.service.js.map
+│ │ │ └── workspaces.service.d.ts
+│ │ └── chat
+│ │ │ └── chat.module.js.map
+│ │ │ └── chat.gateway.d.ts
+│ │ │ └── dto
+│ │ │ │ └── create-channel.dto.js.map
+│ │ │ │ └── create-channel.dto.d.ts
+│ │ │ │ └── create-channel.dto.js
+│ │ │ │ └── send-message.dto.js.map
+│ │ │ │ └── send-message.dto.d.ts
+│ │ │ │ └── send-message.dto.js
+│ │ │ └── chat.controller.js
+│ │ │ └── chat.service.js.map
+│ │ │ └── chat.controller.js.map
+│ │ │ └── chat.gateway.js.map
+│ │ │ └── chat.gateway.js
+│ │ │ └── chat.module.d.ts
+│ │ │ └── chat.module.js
+│ │ │ └── chat.controller.d.ts
+│ │ │ └── chat.service.d.ts
+│ │ │ └── chat.service.js
+│ │ └── users
+│ │ │ └── users.service.d.ts
+│ │ │ └── users.module.js
+│ │ │ └── users.service.js
+│ │ │ └── dto
+│ │ │ │ └── change-password.dto.js.map
+│ │ │ │ └── update-profile.dto.d.ts
+│ │ │ │ └── change-password.dto.js
+│ │ │ │ └── update-profile.dto.js.map
+│ │ │ │ └── update-profile.dto.js
+│ │ │ │ └── change-password.dto.d.ts
+│ │ │ └── users.controller.js.map
+│ │ │ └── users.module.js.map
+│ │ │ └── users.service.js.map
+│ │ │ └── users.controller.js
+│ │ │ └── users.module.d.ts
+│ │ │ └── users.controller.d.ts
+│ │ └── invitations
+│ │ │ └── invitations.controller.js
+│ │ │ └── dto
+│ │ │ │ └── respond-invitation.dto.js.map
+│ │ │ │ └── send-invitation.dto.d.ts
+│ │ │ │ └── send-invitation.dto.js.map
+│ │ │ │ └── respond-invitation.dto.js
+│ │ │ │ └── respond-invitation.dto.d.ts
+│ │ │ │ └── send-invitation.dto.js
+│ │ │ └── invitations.controller.d.ts
+│ │ │ └── invitations.service.js.map
+│ │ │ └── invitations.controller.js.map
+│ │ │ └── invitations.module.js
+│ │ │ └── invitations.service.js
+│ │ │ └── invitations.module.js.map
+│ │ │ └── invitations.service.d.ts
+│ │ │ └── invitations.module.d.ts
+│ │ └── friendships
+│ │ │ └── friendships.module.js.map
+│ │ │ └── dto
+│ │ │ │ └── friend-request.dto.js
+│ │ │ │ └── friend-request.dto.js.map
+│ │ │ │ └── friend-request.dto.d.ts
+│ │ │ └── friendships.service.js.map
+│ │ │ └── friendships.service.d.ts
+│ │ │ └── friendships.module.d.ts
+│ │ │ └── friendships.controller.js.map
+│ │ │ └── friendships.controller.js
+│ │ │ └── friendships.module.js
+│ │ │ └── friendships.service.js
+│ │ │ └── friendships.controller.d.ts
+│ │ └── auth
+│ │ │ └── auth.service.d.ts
+│ │ │ └── auth.service.js
+│ │ │ └── dto
+│ │ │ │ └── verify-2fa.dto.js.map
+│ │ │ │ └── signup.dto.js
+│ │ │ │ └── signup.dto.d.ts
+│ │ │ │ └── verify-2fa.dto.d.ts
+│ │ │ │ └── login.dto.d.ts
+│ │ │ │ └── signup.dto.js.map
+│ │ │ │ └── login.dto.js
+│ │ │ │ └── login.dto.js.map
+│ │ │ │ └── verify-2fa.dto.js
+│ │ │ └── strategies
+│ │ │ │ └── jwt.strategy.d.ts
+│ │ │ │ └── jwt.strategy.js.map
+│ │ │ │ └── jwt.strategy.js
+│ │ │ └── auth.controller.d.ts
+│ │ │ └── auth.module.js
+│ │ │ └── auth.controller.js.map
+│ │ │ └── auth.module.js.map
+│ │ │ └── auth.service.js.map
+│ │ │ └── auth.controller.js
+│ │ │ └── auth.module.d.ts
+│ │ └── notifications
+│ │ │ └── notifications.service.d.ts
+│ │ │ └── notifications.controller.d.ts
+│ │ │ └── notifications.gateway.js
+│ │ │ └── notifications.gateway.js.map
+│ │ │ └── notifications.gateway.d.ts
+│ │ │ └── notifications.controller.js.map
+│ │ │ └── notifications.module.d.ts
+│ │ │ └── notifications.service.js.map
+│ │ │ └── notifications.controller.js
+│ │ │ └── notifications.service.js
+│ │ │ └── notifications.module.js.map
+│ │ │ └── notifications.module.js
+│ │ └── workspace-members
+│ │ │ └── workspace-members.service.d.ts
+│ │ │ └── workspace-members.module.js
+│ │ │ └── dto
+│ │ │ │ └── update-member-role.dto.d.ts
+│ │ │ │ └── update-member-role.dto.js.map
+│ │ │ │ └── update-member-role.dto.js
+│ │ │ └── workspace-members.controller.d.ts
+│ │ │ └── workspace-members.module.d.ts
+│ │ │ └── workspace-members.service.js
+│ │ │ └── workspace-members.controller.js.map
+│ │ │ └── workspace-members.controller.js
+│ │ │ └── workspace-members.module.js.map
+│ │ │ └── workspace-members.service.js.map
+│ └── main.d.ts
+│ └── common
+│ │ └── decorators
+│ │ │ └── public.decorator.js.map
+│ │ │ └── current-user.decorator.d.ts
+│ │ │ └── roles.decorator.js
+│ │ │ └── public.decorator.js
+│ │ │ └── roles.decorator.js.map
+│ │ │ └── public.decorator.d.ts
+│ │ │ └── roles.decorator.d.ts
+│ │ │ └── current-user.decorator.js
+│ │ │ └── current-user.decorator.js.map
+│ │ └── pipes
+│ │ │ └── parse-uuid.pipe.js
+│ │ │ └── parse-uuid.pipe.d.ts
+│ │ │ └── parse-uuid.pipe.js.map
+│ │ └── interceptors
+│ │ │ └── transform.interceptor.d.ts
+│ │ │ └── transform.interceptor.js
+│ │ │ └── logging.interceptor.js
+│ │ │ └── transform.interceptor.js.map
+│ │ │ └── logging.interceptor.js.map
+│ │ │ └── logging.interceptor.d.ts
+│ │ └── guards
+│ │ │ └── mock-auth.guard.js.map
+│ │ │ └── mock-auth.guard.d.ts
+│ │ │ └── jwt-auth.guard.js
+│ │ │ └── jwt-auth.guard.d.ts
+│ │ │ └── ws-jwt.guard.js
+│ │ │ └── workspace-roles.guard.d.ts
+│ │ │ └── ws-jwt.guard.js.map
+│ │ │ └── ws-jwt.guard.d.ts
+│ │ │ └── jwt-auth.guard.js.map
+│ │ │ └── mock-auth.guard.js
+│ │ │ └── workspace-roles.guard.js.map
+│ │ │ └── workspace-roles.guard.js
+│ │ └── filters
+│ │ │ └── prisma-client-exception.filter.d.ts
+│ │ │ └── all-exceptions.filter.js
+│ │ │ └── all-exceptions.filter.d.ts
+│ │ │ └── prisma-client-exception.filter.js
+│ │ │ └── all-exceptions.filter.js.map
+│ │ │ └── prisma-client-exception.filter.js.map
+│ │ └── constants
+│ │ │ └── regex.constant.js
+│ │ │ └── events.constant.js
+│ │ │ └── regex.constant.js.map
+│ │ │ └── events.constant.d.ts
+│ │ │ └── regex.constant.d.ts
+│ │ │ └── events.constant.js.map
+│ └── app.module.d.ts
+│ └── main.js.map
+└── tsconfig.build.tsbuildinfo
+└── oxlint.json
+└── info-tree.log
+└── vitest.config.ts
+└── src
+│ └── prisma
+│ │ └── prisma.service.ts
+│ │ └── prisma.module.ts
+│ └── app.controller.ts
+│ └── modules
+│ │ └── workspaces
+│ │ │ └── workspaces.module.ts
+│ │ │ └── workspaces.service.ts
+│ │ │ └── dto
+│ │ │ │ └── update-workspace.dto.ts
+│ │ │ │ └── create-workspace.dto.ts
+│ │ │ └── workspaces.controller.ts
+│ │ └── chat
+│ │ │ └── chat.gateway.ts
+│ │ │ └── dto
+│ │ │ │ └── send-message.dto.ts
+│ │ │ │ └── create-channel.dto.ts
+│ │ │ └── chat.module.ts
+│ │ │ └── chat.service.ts
+│ │ │ └── chat.controller.ts
+│ │ └── users
+│ │ │ └── dto
+│ │ │ │ └── update-profile.dto.ts
+│ │ │ │ └── change-password.dto.ts
+│ │ │ └── users.service.ts
+│ │ │ └── users.controller.ts
+│ │ │ └── users.module.ts
+│ │ └── invitations
+│ │ │ └── invitations.service.ts
+│ │ │ └── dto
+│ │ │ │ └── respond-invitation.dto.ts
+│ │ │ │ └── send-invitation.dto.ts
+│ │ │ └── invitations.controller.ts
+│ │ │ └── invitations.module.ts
+│ │ └── friendships
+│ │ │ └── friendships.service.ts
+│ │ │ └── dto
+│ │ │ │ └── friend-request.dto.ts
+│ │ │ └── friendships.controller.ts
+│ │ │ └── friendships.module.ts
+│ │ └── auth
+│ │ │ └── dto
+│ │ │ │ └── login.dto.ts
+│ │ │ │ └── verify-2fa.dto.ts
+│ │ │ │ └── signup.dto.ts
+│ │ │ └── strategies
+│ │ │ │ └── jwt.strategy.ts
+│ │ │ └── auth.service.ts
+│ │ │ └── auth.module.ts
+│ │ │ └── auth.controller.ts
+│ │ └── notifications
+│ │ │ └── notifications.controller.ts
+│ │ │ └── notifications.service.ts
+│ │ │ └── notifications.module.ts
+│ │ │ └── notifications.gateway.ts
+│ │ └── workspace-members
+│ │ │ └── workspace-members.service.ts
+│ │ │ └── workspace-members.controller.ts
+│ │ │ └── dto
+│ │ │ │ └── update-member-role.dto.ts
+│ │ │ └── workspace-members.module.ts
+│ └── main.ts
+│ └── common
+│ │ └── decorators
+│ │ │ └── current-user.decorator.ts
+│ │ │ └── roles.decorator.ts
+│ │ │ └── public.decorator.ts
+│ │ └── pipes
+│ │ │ └── parse-uuid.pipe.ts
+│ │ └── interceptors
+│ │ │ └── logging.interceptor.ts
+│ │ │ └── transform.interceptor.ts
+│ │ └── guards
+│ │ │ └── workspace-roles.guard.ts
+│ │ │ └── mock-auth.guard.ts
+│ │ │ └── ws-jwt.guard.ts
+│ │ │ └── jwt-auth.guard.ts
+│ │ └── filters
+│ │ │ └── prisma-client-exception.filter.ts
+│ │ │ └── all-exceptions.filter.ts
+│ │ └── constants
+│ │ │ └── regex.constant.ts
+│ │ │ └── events.constant.ts
+│ └── app.module.ts
+└── .prettierrc
+└── package.json
+└── node_modules
+│ └── vitest
+│ └── rxjs
+│ └── supertest
+│ └── vite-tsconfig-paths
+│ └── typescript
+│ └── @nestjs
+│ │ └── cli
+│ │ └── testing
+│ │ └── core
+│ │ └── mau
+│ │ └── schematics
+│ │ └── mapped-types
+│ │ └── common
+│ │ └── passport
+│ │ └── platform-express
+│ │ └── config
+│ │ └── jwt
+│ └── class-validator
+│ └── database
+│ └── .bin
+│ │ └── vitest
+│ │ └── nest
+│ │ └── vite
+│ │ └── mau
+│ │ └── tsc
+│ │ └── prettier
+│ │ └── tsserver
+│ │ └── oxlint
+│ └── bcrypt
+│ └── reflect-metadata
+│ └── source-map-support
+│ └── prettier
+│ └── passport
+│ └── passport-jwt
+│ └── @types
+│ │ └── supertest
+│ │ └── bcrypt
+│ │ └── passport-jwt
+│ │ └── node
+│ │ └── express
+│ └── class-transformer
+│ └── oxlint
+│ └── @vitest
+│ │ └── coverage-v8
+└── README.md
+└── vitest.config.e2e.ts
+└── tsconfig.build.json
+└── tsconfig.json
+└── nest-cli.json
+└── Dockerfile
