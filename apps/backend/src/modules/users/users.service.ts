@@ -19,7 +19,7 @@ import { randomInt } from 'crypto';
 import { EmailService } from '../email/email.service.js';
 import { ResendOtpDto } from '../auth/dto/resend-otp.dto.js';
 import { VerifyEmailChangeDto } from './dto/verify-email-change.dto.js'
-import { BaseExceptionFilter } from '@nestjs/core';
+import { Cron, CronExpression } from '@nestjs/schedule';
 
 //les Donnees public sans exposer Password ,...
 export const userPublicSelect = {
@@ -147,6 +147,25 @@ export class UsersService
         return revokedToken !== null;
     }
 
+    async deleteExpiredRevokedTokens()//void
+    {
+        await this.prisma.revokedToken.deleteMany(
+        {
+            where:
+            {
+                expiresAt:
+                {
+                    lte: new Date(),
+                },
+            },
+        });
+    }
+
+    @Cron(CronExpression.EVERY_HOUR)
+    async cleanExpiredTokens()
+    {
+        return this.deleteExpiredRevokedTokens();
+    }
     //==================================================//
     //           GESTION DE L'OTP (EMAIL)               //
     //==================================================//
