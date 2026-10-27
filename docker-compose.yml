@@ -30,20 +30,48 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
-      disable: false
-  
+
   backend:
     build:
-      context: . # The build context must be the root to access the whole monorepo
+      context: .
       dockerfile: apps/backend/Dockerfile
     container_name: defendsoc-backend
     restart: unless-stopped
+    expose:
+      - "3166"
     depends_on:
       database:
-        condition: service_healthy # Forces the backend to wait until Postgres is fully ready
-    ports:
-      - "${BACKEND_PORT:-3000}:3000"
+        condition: service_healthy
     environment:
-      # Connects to the database using Docker's internal network alias (@database:5432)
+      NODE_ENV: production
+      BACKEND_PORT: 3166
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}?schema=public
       JWT_SECRET: ${JWT_SECRET}
+      EMAIL_HOST: ${EMAIL_HOST}
+      EMAIL_PORT: ${EMAIL_PORT}
+      EMAIL_USER: ${EMAIL_USER}
+      EMAIL_APP_PASSWORD: ${EMAIL_APP_PASSWORD}
+
+  frontend:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    container_name: defendsoc-frontend
+    restart: unless-stopped
+    expose:
+      - "80"
+    depends_on:
+      - backend
+
+  nginx:
+    build:
+      context: .
+      dockerfile: apps/nginx/Dockerfile
+    container_name: defendsoc-gateway
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - backend
+      - frontend

@@ -1,3 +1,5 @@
+import { Controller, Get, Query } from '@nestjs/common';
+import { UsersService } from './users.service.js';
 import {
     Controller,
     UseGuards,
@@ -71,5 +73,11 @@ export class UsersController{
     )
     {
         return this.userServie.verifyEmailChange(userId, dto);
+    }
+
+    @Get('search')
+    async search(@Query('query') query: string) {
+      console.log(`🔍 Searching for users matching: ${query}`);
+      return await this.usersService.searchUsers(query);
     }
 }
