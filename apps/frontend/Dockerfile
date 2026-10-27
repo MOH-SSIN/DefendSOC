@@ -1,28 +1,34 @@
-# --- Builder Stage (The Factory) ---
-FROM node:20-alpine AS builder
+# --- Stage 1: Builder ---
+FROM node:22-alpine AS builder
 
-RUN npm install -g pnpm
+RUN npm install -g pnpm && apk add --no-cache openssl
 
 WORKDIR /app
 
-# Copy workspace config and package files
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY apps/frontend ./apps/frontend
 COPY packages/database ./packages/database
 
-# Install dependencies and build the React app
 RUN pnpm install --frozen-lockfile
+# Generate Prisma types first in case frontend imports shared types from 'database'
+RUN pnpm --filter database run generate
 RUN pnpm --filter frontend run build
 
-# --- Runner Stage (The Web Server) ---
+# --- Stage 2: Runner ---
 FROM nginx:alpine
 
-# Copy the compiled React UI from the builder stage
 COPY --from=builder /app/apps/frontend/dist /usr/share/nginx/html
 
-# Copy a custom Nginx config if needed (optional, but good for React Router)
-# COPY apps/frontend/nginx.conf /etc/nginx/conf.d/default.conf
+# Inline SPA routing config so React Router never throws 404 on refresh
+RUN printf 'server {\n\
+    listen 80;\n\
+    location / {\n\
+        root /usr/share/nginx/html;\n\
+        index index.html index.htm;\n\
+        try_files $uri $uri/ /index.html;\n\
+    }\n\
+}\n' > /etc/nginx/conf.d/default.conf
 
-EXPOSE 443
+EXPOSE 80
 
 CMD ["nginx", "-g", "daemon off;"]
