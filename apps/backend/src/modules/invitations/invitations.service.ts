@@ -1,10 +1,14 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateInvitationDto } from './dto/create-invitation.dto.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 @Injectable()
 export class InvitationsService {
-    constructor ( private readonly prisma: PrismaService) {}
+    constructor (
+            private readonly prisma: PrismaService,
+            private readonly notificationsService: NotificationsService,
+        ) {}
 
 
     private async validateAndGetPendingInvitation(invitationId: string, userId: string) {
@@ -75,9 +79,23 @@ export class InvitationsService {
                     'An invitation is already pending for this user in this workspace.',
                 );
             }
+        }
 
-            if (existingInvitation.status === 'REJECTED') {
-                const updatedInvitation = await this.prisma.invitation.update({
+        const workspace = await this.prisma.workspace.findUnique({
+            where: { id: workspaceId },
+            select: { name: true },
+        });
+
+        if (!workspace) {
+            throw new NotFoundException('Workspace not found.');
+        }
+        
+        return this.prisma.$transaction(async (tx) => {
+            let invitation;
+            let responseMessage: string;
+
+            if (existingInvitation) {
+                invitation = await tx.invitation.update({
                     where: { id: existingInvitation.id },
                     data: {
                         role: role,
@@ -90,32 +108,40 @@ export class InvitationsService {
                         },
                     },
                 });
-                return {
-                    message: 'Invitation re-sent successfully.',
-                    invitation: updatedInvitation,
-                };
+                responseMessage = 'Invitation re-sent successfully.';
+            } else {
+                invitation = await tx.invitation.create({
+                    data: {
+                        workspaceId,
+                        invitedUserId,
+                        role,
+                        message,
+                        status: 'PENDING',
+                    },
+                    include: {
+                        invitedUser: {
+                            select: { id: true, username: true, email: true },
+                        },
+                    },
+                });
+                responseMessage = 'Invitation sent successfully.';
             }
-        }
-
-        const newInvitation = await this.prisma.invitation.create({
-            data: {
-                workspaceId,
-                invitedUserId,
-                role,
-                message,
-                status: 'PENDING',
-            },
-            include: {
-                invitedUser: {
-                    select: { id: true, username: true, email: true },
+            await this.notificationsService.createNotification(
+                {
+                    userId: invitedUserId,
+                    workspaceId: null,
+                    type: 'WORKSPACE_INVITE',
+                    title: 'Workspace invitation',
+                    message: `You have been invited to ${workspace.name}.`,
                 },
-            },
-        });
+                tx,
+            );
 
-        return {
-            message: 'Invitation sent successfully.',
-            invitation: newInvitation,
-        };
+            return {
+                message: responseMessage,
+                invitation: invitation,
+            };
+        });
     }
 
     async getMyPendingInvitations(userId: string) {
@@ -161,48 +187,126 @@ export class InvitationsService {
     }
 
     async acceptInvitation(invitationId: string, userId: string) {
+        await this.validateAndGetPendingInvitation(invitationId, userId);
 
-        const invitation = await this.validateAndGetPendingInvitation(invitationId, userId);
-
-        return await this.prisma.$transaction(async (tx) => {
-
-            const updatedInvitation = await tx.invitation.update({
-                where: { id: invitationId },
-                data: { status: 'ACCEPTED' },
-            });
-
-            const workspaceMember = await tx.workspaceMember.create({
+        return this.prisma.$transaction(async (tx) => {
+            const result = await tx.invitation.updateMany({
+                where: {
+                    id: invitationId,
+                    invitedUserId: userId,
+                    status: 'PENDING',
+                },
                 data: {
-                    workspaceId: invitation.workspaceId,
-                    userId: userId,
-                    role: invitation.role,
+                    status: 'ACCEPTED',
                 },
             });
+
+            if (result.count !== 1) {
+                throw new BadRequestException(
+                    'This invitation is no longer pending.',
+                );
+            }
+
+            const updatedInvitation = await tx.invitation.findUniqueOrThrow({
+                where: { id: invitationId },
+                include: {
+                    invitedUser: {
+                        select: {
+                            username: true,
+                        },
+                    },
+                    workspace: {
+                        select: {
+                            id: true,
+                            name: true,
+                            ownerId: true,
+                        },
+                    },
+                },
+            });
+
+            const membership = await tx.workspaceMember.create({
+                data: {
+                    workspaceId: updatedInvitation.workspaceId,
+                    userId,
+                    role: updatedInvitation.role,
+                },
+            });
+
+            await this.notificationsService.createNotification(
+                {
+                    userId: updatedInvitation.workspace.ownerId,
+                    workspaceId: updatedInvitation.workspaceId,
+                    type: 'WORKSPACE_INVITE_RESPONSE',
+                    title: 'Invitation accepted',
+                    message: `${updatedInvitation.invitedUser.username} accepted the invitation and joined ${updatedInvitation.workspace.name}.`,
+                },
+                tx,
+            );
 
             return {
                 message: 'Invitation accepted successfully. Welcome to the workspace!',
                 invitation: updatedInvitation,
-                membership: workspaceMember,
+                membership,
             };
         });
     }
 
-    async rejectInvitation(invitationId: string, userId:string) {
+    async rejectInvitation(invitationId: string, userId: string) {
+        await this.validateAndGetPendingInvitation(invitationId, userId);
 
-        const invitation = await this.validateAndGetPendingInvitation(invitationId, userId);
 
-        if (invitation.invitedUserId !== userId) {
-            throw new ForbiddenException('You are not authorized to reject this invitation.');
-        }
+        return this.prisma.$transaction(async (tx) => {
+            const result = await tx.invitation.updateMany({
+                where: {
+                    id: invitationId,
+                    invitedUserId: userId,
+                    status: 'PENDING',
+                },
+                data: {
+                    status: 'REJECTED',
+                },
+            });
+    
+            if (result.count !== 1) {
+                throw new BadRequestException(
+                    'This invitation is no longer pending.',
+                );
+            }
+    
+            const updatedInvitation = await tx.invitation.findUniqueOrThrow({
+                where: { id: invitationId },
+                include: {
+                    invitedUser: {
+                        select: {
+                            username: true,
+                        },
+                    },
+                    workspace: {
+                        select: {
+                            id: true,
+                            name: true,
+                            ownerId: true,
+                        },
+                    },
+                },
+            });
 
-        const updatedInvitation = await this.prisma.invitation.update({
-            where: { id: invitationId },
-            data: { status: 'REJECTED' },
+            await this.notificationsService.createNotification(
+                {
+                    userId: updatedInvitation.workspace.ownerId,
+                    workspaceId: updatedInvitation.workspace.id,
+                    type: 'WORKSPACE_INVITE_RESPONSE',
+                    title: 'Invitation rejected',
+                    message: `${updatedInvitation.invitedUser.username} rejected the invitation to ${updatedInvitation.workspace.name}.`,
+                },
+                tx,
+            );
+    
+            return {
+                message: 'Invitation rejected successfully.',
+                invitation: updatedInvitation,
+            };
         });
-
-        return {
-            message: 'Invitation rejected successfully.',
-            invitation: updatedInvitation,
-        };
     }
 }

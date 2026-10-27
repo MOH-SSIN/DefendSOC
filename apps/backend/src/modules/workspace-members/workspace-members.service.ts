@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { UpdateMemberDto } from './dto/update-member.dto.js';
+import { WorkspaceRole } from 'database';
 
 @Injectable()
 export class WorkspaceMembersService {
@@ -25,7 +26,7 @@ export class WorkspaceMembersService {
         return membership;
     }
 
-    async findAll(workspaceId: string) {
+    async findAll(workspaceId: string, requesterRole: WorkspaceRole) {
         const workspace = await this.prisma.workspace.findUnique({
             where: { id: workspaceId},
         });
@@ -34,7 +35,12 @@ export class WorkspaceMembersService {
         }
 
         const members = await this.prisma.workspaceMember.findMany({
-            where: {workspaceId},
+            where: {
+                workspaceId,
+                ...(requesterRole === 'ANALYST'
+                    ? { status: 'ACTIVE' }
+                    : {}),
+            },
             select: {
                 id: true,
                 role: true,
@@ -69,6 +75,12 @@ export class WorkspaceMembersService {
         if (targetUserId === currentUserId) {
             throw new BadRequestException(
                 'You cannot modify your own role or status in the workspace.',
+            );
+        }
+
+        if (dto.role === undefined && dto.status === undefined) {
+            throw new BadRequestException(
+                'At least one field (role or status) must be provided.',
             );
         }
 
