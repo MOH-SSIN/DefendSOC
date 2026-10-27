@@ -1,5 +1,3 @@
-import { Controller, Get, Query } from '@nestjs/common';
-import { UsersService } from './users.service.js';
 import {
     Controller,
     UseGuards,
@@ -24,17 +22,17 @@ import { VerifyEmailChangeDto } from './dto/verify-email-change.dto.js';
 @UseGuards(JwtAuthGuard)
 export class UsersController{
 
-    constructor (private readonly userServie : UsersService) {}
+    constructor (private readonly userService : UsersService) {}
 
     @Get('me')
     async getMe(@CurrentUser('userId') userId: string)
     {
-        return this.userServie.findById(userId);
+        return this.userService.findById(userId);
     }
 
     @Get()
     async findAll(@Query() searchDto: SearchUsersDto) {
-        return this.userServie.findAll(searchDto.search);
+        return this.userService.findAll(searchDto.search);
     }
 
     @Patch('profile')
@@ -43,7 +41,7 @@ export class UsersController{
         @Body() dto: UpdateProfileDto,
         )
     {
-        return this.userServie.updateProfile(userId, dto);
+        return this.userService.updateProfile(userId, dto);
     }
 
     @Patch('password')
@@ -52,7 +50,7 @@ export class UsersController{
         @Body() dto: ChangePasswordDto,
     )
     {
-        return this.userServie.updatePassword(userId, dto);
+        return this.userService.updatePassword(userId, dto);
     }
 
     //kan verifier password actuel, enregistre pendingEmail et envoie OTP code
@@ -62,7 +60,7 @@ export class UsersController{
         @Body() dto: ChangeEmailDto,
     )
     {
-        return this.userServie.updateEmail(userId, dto);
+        return this.userService.updateEmail(userId, dto);
     }
 
     //kan verifier OTP code et confirme le changement d'email
@@ -72,12 +70,12 @@ export class UsersController{
         @Body() dto: VerifyEmailChangeDto,
     )
     {
-        return this.userServie.verifyEmailChange(userId, dto);
+        return this.userService.verifyEmailChange(userId, dto);
     }
 
     @Get('search')
     async search(@Query('query') query: string) {
       console.log(`🔍 Searching for users matching: ${query}`);
-      return await this.usersService.searchUsers(query);
+      return await this.userService.searchUsers(query);
     }
 }

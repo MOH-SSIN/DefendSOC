@@ -9,7 +9,6 @@ import { EmailModule } from './modules/email/email.module.js'
 import { UsersModule } from './modules/users/users.module.js';
 import { WorkspaceMembersModule } from './modules/workspace-members/workspace-members.module.js';
 import { InvitationsModule } from './modules/invitations/invitations.module.js';
-import { UsersModule } from './modules/users/users.module.js';
 import { FriendshipsModule } from './modules/friendships/friendships.module.js';
 
 @Module({
@@ -23,7 +22,6 @@ import { FriendshipsModule } from './modules/friendships/friendships.module.js';
     WorkspacesModule,
     ChatModule,
     FriendshipsModule,
-    UsersModule,
     UsersModule,
     EmailModule,
     WorkspaceMembersModule,
