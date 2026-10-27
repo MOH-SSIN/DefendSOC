@@ -6,7 +6,9 @@ import {
     HttpStatus,
     Request,
     UseGuards,
+    Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { SignupDto } from './dto/signup.dto.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -32,9 +34,23 @@ export class AuthController
     //ROUTE: POST /api/v1/auth/login
     @Post('login')
     @HttpCode(HttpStatus.OK)
-    async login(@Body() dto: LoginDto)
+    async login(
+        @Body() dto: LoginDto,
+        @Res({passthrough: true}) res: Response,
+    )
     {
-        return await this.authService.login(dto);
+        const result = await this.authService.login(dto);
+
+        res.cookie('access_token',
+                    result.accessToken,
+                {
+                    httpOnly: true,
+                    secure: false,
+                    sameSite:'lax',
+                    path : '/',
+                })
+        
+        return result;
     }
 
     @Post('verify-email-otp')
@@ -66,12 +82,30 @@ export class AuthController
 
     @UseGuards(JwtAuthGuard)
     @Post('logout')
-    logout(@Request() req : any)
+    logout(
+        @Request() req : any,
+        @Res({ passthrough: true }) res: Response
+    )
     {
-        return this.authService.logout(
+        const result =  this.authService.logout(
             req.user.userId,
             req.user.jti,
             req.user.exp,
             );
+        
+        res.clearCookie('access_token', {
+        httpOnly: true,
+        secure: false,
+        sameSite: 'lax',
+        path: '/',
+        });
+
+        return result;
     }
 }
+
+/*
+    Attention : pour team dyali !!! secure: false
+    convient à ton environnement HTTP local. En production avec HTTPS
+    il faudra utiliser secure: true
+*/

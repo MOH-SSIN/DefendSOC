@@ -4,6 +4,7 @@ import { ExtractJwt, Strategy } from "passport-jwt";
 import { UsersService } from "../../users/users.service.js";
 import { JwtPayloadDecoded } from '../../../common/interfaces/index.js';
 import { ConfigService } from '@nestjs/config';
+import type { Request } from 'express';
 
 //hade fichier(qui represente le stategy) indique a Passport comment lire et valider le token :
 @Injectable()
@@ -16,8 +17,12 @@ export class  JwtStrategy extends PassportStrategy(Strategy)
     {
         super(
         {
-            jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-            ignoreExpiration: false, // Refuse les tokens expiré
+            jwtFromRequest: ExtractJwt.fromExtractors(
+                [
+                    (request : Request) => request?.cookies?.access_token ?? null,
+                ]
+            ),
+            ignoreExpiration: false,
             secretOrKey: configService.getOrThrow<string>('JWT_SECRET')
         });
     }
@@ -46,3 +51,8 @@ export class  JwtStrategy extends PassportStrategy(Strategy)
         };
     }
 }
+
+/*
+    Pour l'instant, le changement concerne uniquement la lecture du JWT.
+    Nous traiterons ensuite le logout pour révoquer le token et effacer le cookie.
+*/

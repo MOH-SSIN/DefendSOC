@@ -166,6 +166,7 @@ export class UsersService
     {
         return this.deleteExpiredRevokedTokens();
     }
+    
     //==================================================//
     //           GESTION DE L'OTP (EMAIL)               //
     //==================================================//
