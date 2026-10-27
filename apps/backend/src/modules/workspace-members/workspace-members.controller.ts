@@ -2,13 +2,13 @@ import { Controller, Get, Patch, Delete, Body, Param, HttpCode, HttpStatus, Pars
 import { Req } from '@nestjs/common';
 import { WorkspaceMembersService } from './workspace-members.service.js';
 import { WorkspaceRolesGuard } from '../../common/guards/workspace-roles.guard.js';
-import { MockAuthGuard } from '../../common/guards/mock-auth.guard.js';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js'
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UpdateMemberDto } from './dto/update-member.dto.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 
 @Controller('workspaces/:workspaceId/members')
-@UseGuards(MockAuthGuard, WorkspaceRolesGuard)
+@UseGuards(JwtAuthGuard, WorkspaceRolesGuard)
 export class WorkspaceMembersController {
     constructor (private readonly workspaceMembersService: WorkspaceMembersService) {}
 
