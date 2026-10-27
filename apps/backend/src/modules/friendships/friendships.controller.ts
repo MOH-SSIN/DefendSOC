@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Inject } from '@nestjs/common';
+import { Controller, Post, Body, Inject, Get, Req } from '@nestjs/common';
 import { ChatGateway } from '../chat/chat.gateway.js';
 import { FriendshipsService } from './friendships.service.js';
 import { RespondFriendRequestDto } from './dto/respond-friend-request.dto.js';
@@ -9,8 +9,22 @@ export class FriendshipsController {
   constructor(
     private readonly friendshipsService: FriendshipsService,
     @Inject(ChatGateway)
-    private readonly chatGateway: ChatGateway,
+    private readonly chatGateway: ChatGateway
   ) { }
+
+  @Get('requests/accepted')
+  async getAllAcceptedFriendships(@Req() req: any) {
+    // Extracts the verified userId from the JWT payload
+    const userId = req.user.userId || req.user.id || req.user.sub;
+    return await this.friendshipsService.getAllAcceptedFriendships(userId);
+  }
+
+  @Get('requests/pending')
+  async getAllPendingFriendships(@Req() req: any) {
+    const userId = req.user.userId || req.user.id || req.user.sub;
+    return await this.friendshipsService.getAllPendingFriendships(userId);
+  }
+
 
   @Post('request')
   async sendFriendRequest(

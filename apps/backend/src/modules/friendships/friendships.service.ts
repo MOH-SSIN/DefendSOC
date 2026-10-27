@@ -1,9 +1,12 @@
 import { Injectable, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { ChatGateway } from '../chat/chat.gateway.js';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 
+// @CurrentUser()
 @Injectable()
 export class FriendshipsService {
-    constructor(private readonly prisma: PrismaService) { }
+    constructor(private readonly prisma: PrismaService, private readonly chatGateway: ChatGateway) { }
     private async verifyUsersExist(senderId: string, receiverId: string): Promise<void> {
         const [sender, receiver] = await Promise.all([
             this.prisma.user.findUnique({ where: { id: senderId }, select: { id: true } }),
@@ -30,7 +33,7 @@ export class FriendshipsService {
         }
     }
 
-    // ================ FRIENDSHIP REQUESTS =================
+    // ================ SEND FRIENDSHIP REQUESTS =================
     async sendFriendRequest(senderId: string, receiverId: string, message?: string) {
         // 1. Sanity Check
         if (!senderId || !receiverId || senderId === receiverId) {
@@ -59,7 +62,7 @@ export class FriendshipsService {
         console.log(`💾 Friendship request saved in DB: ${newFriendship.id}`);
         return newFriendship;
     }
-    // ================ FRIENDSHIP RESPONSES =================
+    // ================ SEND FRIENDSHIP RESPONSES =================
     async respondToFriendRequest(senderId: string, receiverId: string, status: 'ACCEPTED' | 'REJECTED') {
         // 1. Sanity Check (request validation)
         if (!senderId || !receiverId || senderId === receiverId || !['ACCEPTED', 'REJECTED'].includes(status)) {
@@ -113,6 +116,40 @@ export class FriendshipsService {
                 channelId: newChannel.id
             };
         }
+    }
+
+    // ================ FETCH FRIENDSHIP DATA =================
+    async getAllAcceptedFriendships(userId: string) {
+        const friendships = await this.prisma.friendship.findMany({
+            where: {
+                OR: [
+                    { senderId: userId },
+                    { receiverId: userId }
+                ],
+                status: 'ACCEPTED'
+            },
+            include: {
+                sender: { select: { id: true, username: true, avatarUrl: true } },
+                receiver: { select: { id: true, username: true, avatarUrl: true } }
+            }
+        });
+
+        return friendships;
+    }
+
+    // ================ FETCH PENDING FRIENDSHIP REQUESTS =================
+    async getAllPendingFriendships(userId: string) {
+        const pendingRequests = await this.prisma.friendship.findMany({
+            where: {
+                receiverId: userId,
+                status: 'PENDING'
+            },
+            include: {
+                sender: { select: { id: true, username: true, avatarUrl: true } }
+            }
+        });
+
+        return pendingRequests;
     }
 }
 

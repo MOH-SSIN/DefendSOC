@@ -14,9 +14,10 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import * as wsJwtGuard from '../../common/guards/ws-jwt.guard.js';
 import { SendMessageInChannelDto } from './dto/send-message_in_channel.dto.js';
 import { ChatService } from './chat.service.js';
-import { UsePipes, ValidationPipe } from '@nestjs/common';
+import { UseFilters, UsePipes, ValidationPipe } from '@nestjs/common';
+import { WsAllExceptionsFilter } from '../../common/filters/all-exceptions.filter.js';
 
-
+@UseFilters(new WsAllExceptionsFilter())
 @WebSocketGateway({
   namespace: '/chat',
   cors: {
@@ -102,6 +103,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     @MessageBody() payload: SendMessageInChannelDto
   ) {
     try {
+      console.log(`✉️ User [${client.data.userId}] is sending a message to channel [${payload.channelId}]`);
       // 1. Verify channel membership
       const membership = await this.prisma.channelMember.findFirst({
         where: {
@@ -116,6 +118,15 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
           message: 'You are not an active member of this channel.'
         });
         return { success: false, error: 'Forbidden: Not a member' };
+      }
+
+      // check if the user is allowed to send messages (like not broken, not banned)
+      if (membership.isMuted) {
+        client.emit('new.error', {
+          status: 'FORBIDDEN',
+          message: 'You are muted in this channel and cannot send messages.'
+        });
+        return { success: false, error: 'Forbidden: Muted' };
       }
 
       // 2. Persist message in PostgreSQL
@@ -139,7 +150,6 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       return { success: true, messageId: newMessage.id };
 
     } catch (error) {
-      console.error('❌ Error sending message:', error);
       client.emit('new.error', {
         status: 'INTERNAL_ERROR',
         message: 'Could not send message. Please verify channel ID.'

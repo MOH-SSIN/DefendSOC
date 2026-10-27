@@ -23,5 +23,4 @@ export class ChatController {
         return await this.chatService.getChannelMessages(channelId, userId, finalLimit);
     }
 
-
 }

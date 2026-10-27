@@ -246,6 +246,8 @@ model ChannelMember {
   channelId String   @map("channel_id")
   userId    String   @map("user_id")
   joinedAt  DateTime @default(now()) @map("joined_at")
+  isMuted   Boolean  @default(false) @map("is_muted")
+  isBanned  Boolean  @default(false) @map("is_banned")
 
   channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
