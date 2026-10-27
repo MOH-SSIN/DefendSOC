@@ -38,7 +38,7 @@ export class UsersService
 {
     constructor(
         private readonly prisma: PrismaService,
-        private readonly emailService: EmailService, 
+        private readonly emailService: EmailService,
     ) {}
 
     //==================================================//
@@ -131,6 +131,20 @@ export class UsersService
         }
 
         return user;
+    }
+
+    //==================================================//
+    //                  REVOKEDTOKEN                    //
+    //==================================================//
+
+    async isTokenRevoked(jti: string): Promise<boolean>
+    {
+        const revokedToken = await this.prisma.revokedToken.findUnique(
+            {
+                where: { jti },
+            });
+
+        return revokedToken !== null;
     }
 
     //==================================================//

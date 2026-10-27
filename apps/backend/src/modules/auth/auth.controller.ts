@@ -3,7 +3,9 @@ import {
     Post,
     Body,
     HttpCode,
-    HttpStatus
+    HttpStatus,
+    Request,
+    UseGuards,
 } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { SignupDto } from './dto/signup.dto.js';
@@ -12,6 +14,7 @@ import { VerifyEmailDto } from './dto/verify-email.dto.js';
 import { ResendOtpDto } from './dto/resend-otp.dto.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js'
 import { ResetPasswordDto } from './dto/reset-password.dto.js'
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 
 @Controller('auth')
 export class AuthController
@@ -59,5 +62,16 @@ export class AuthController
     @HttpCode(HttpStatus.OK)
     resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto);
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Post('logout')
+    logout(@Request() req : any)
+    {
+        return this.authService.logout(
+            req.user.userId,
+            req.user.jti,
+            req.user.exp,
+            );
     }
 }

@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { PassportStrategy } from "@nestjs/passport";
 import { ExtractJwt, Strategy } from "passport-jwt";
 import { UsersService } from "../../users/users.service.js";
-import { JwtPayload } from '../../../common/interfaces/index.js';
+import { JwtPayloadDecoded } from '../../../common/interfaces/index.js';
 import { ConfigService } from '@nestjs/config';
 
 //hade fichier(qui represente le stategy) indique a Passport comment lire et valider le token :
@@ -23,17 +23,26 @@ export class  JwtStrategy extends PassportStrategy(Strategy)
     }
 
     //voila une fois token valide cette methode appelee auto
-    async validate(payload: JwtPayload)
+    async validate(payload: JwtPayloadDecoded)
     {
         const user = await this.usersService.findById(payload.sub);
 
         if (!user)
             throw new UnauthorizedException('Utilisateur non trouvé ou token invalide');
+
+        const isRevoked = await this.usersService.isTokenRevoked(payload.jti);
+
+        if (isRevoked)
+        {
+            throw new UnauthorizedException('token revoked');
+        }
         
         return { 
             userId: user.id, 
             email: user.email, 
-            username: user.username 
+            username: user.username,
+            jti :payload.jti,
+            exp: payload.exp,
         };
     }
 }
