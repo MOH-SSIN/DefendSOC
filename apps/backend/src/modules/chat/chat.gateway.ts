@@ -17,6 +17,7 @@ import { ChatService } from './chat.service.js';
 import { UseFilters, UsePipes, ValidationPipe } from '@nestjs/common';
 import { WsAllExceptionsFilter } from '../../common/filters/all-exceptions.filter.js';
 
+
 @UseFilters(new WsAllExceptionsFilter())
 @WebSocketGateway({
   namespace: '/chat',
@@ -35,7 +36,6 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   constructor(
     private readonly jwtService: JwtService,
     private readonly prisma: PrismaService,
-    private readonly chatService: ChatService,
   ) { }
 
   afterInit(server: Server) {
