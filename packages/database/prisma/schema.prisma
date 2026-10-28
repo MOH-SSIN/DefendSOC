@@ -126,14 +126,27 @@ model User {
   receivedFriendships Friendship[]    @relation("ReceivedFriendships")
   channelMembers      ChannelMember[]
   messages            Message[]
-
+  revokedTokens       RevokedToken[]
   @@map("users")
+}
+
+model RevokedToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  jti       String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
 }
 
 model TwoFactorBackupCode {
   id        String   @id @default(uuid())
   userId    String   @map("user_id")
-  codeHash  String   @map("code_hash") // Hashed 8-digit backup code (deleted immediately when used)
+  codeHash  String   @map("code_hash") 
   createdAt DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
