@@ -9,6 +9,7 @@ import { EmailModule } from './modules/email/email.module.js'
 import { UsersModule } from './modules/users/users.module.js';
 import { WorkspaceMembersModule } from './modules/workspace-members/workspace-members.module.js';
 import { InvitationsModule } from './modules/invitations/invitations.module.js';
+import { ScheduleModule } from '@nestjs/schedule';
 import { FriendshipsModule } from './modules/friendships/friendships.module.js';
 
 @Module({
@@ -17,6 +18,7 @@ import { FriendshipsModule } from './modules/friendships/friendships.module.js';
       isGlobal: true,
       envFilePath: '../../.env',
     }),
+    ScheduleModule.forRoot(),
     PrismaModule,
     AuthModule,
     WorkspacesModule,

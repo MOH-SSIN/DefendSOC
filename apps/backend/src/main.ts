@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module.js';
+import cookieParser from 'cookie-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -17,6 +18,10 @@ async function bootstrap() {
     }),
   );
 
+  //middleware
+  app.use(cookieParser());
+
+  // CORS configuration for local React Vite client
   app.enableCors({
     origin: process.env.VITE_FRONTEND_URL || 'http://localhost:3173',
     credentials: true,

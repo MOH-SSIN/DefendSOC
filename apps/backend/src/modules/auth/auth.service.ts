@@ -17,6 +17,9 @@ import { ResendOtpDto } from './dto/resend-otp.dto.js';
 import { randomInt } from 'node:crypto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js'
 import { ResetPasswordDto } from './dto/reset-password.dto.js'
+import { randomUUID } from 'node:crypto';
+import { PrismaService } from '../../prisma/prisma.service.js';
+
 
 @Injectable()
 export class AuthService
@@ -25,6 +28,7 @@ export class AuthService
         private readonly usersService: UsersService ,
         private readonly jwtService: JwtService,
         private readonly emailService: EmailService,
+        private readonly prisma: PrismaService,
     ) {}
 
     // login method
@@ -84,7 +88,8 @@ export class AuthService
         const pload : JwtPayload = { 
             sub: user.id,
             email: user.email,
-            username: user.username
+            username: user.username,
+            jti : randomUUID(),
         };
 
         const accessToken = await this.jwtService.signAsync(pload);
@@ -341,6 +346,22 @@ export class AuthService
         await this.usersService.updateForgotPassword(user.id, passwordHash);
 
         return { message: 'Password reset successfully.'}
+    }
+
+    // logout method
+    async logout (userId: string, jti: string, exp: number)
+    {
+        await this.prisma.revokedToken.create(
+        {
+            data:
+            {
+                userId,
+                jti,
+                expiresAt: new Date(exp * 1000),
+            },
+        });
+
+        return {message: 'Logout successful.'};
     }
 }
 
