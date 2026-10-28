@@ -72,4 +72,10 @@ export class UsersController{
     {
         return this.userService.verifyEmailChange(userId, dto);
     }
+
+    @Get('search')
+    async search(@Query('query') query: string) {
+      console.log(`🔍 Searching for users matching: ${query}`);
+      return await this.userService.searchUsers(query);
+    }
 }

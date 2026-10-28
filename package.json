@@ -5,6 +5,8 @@
   "private": true,
   "scripts": {
     "dev:backend": "pnpm --filter backend run start:dev",
+    "dev:frontend": "pnpm --filter frontend run dev",
+    "dev:all": "pnpm run dev:backend & pnpm run dev:frontend",
     "db:generate": "pnpm --filter database run generate",
     "db:push": "pnpm --filter database run push",
     "db:seed": "pnpm --filter database run seed",

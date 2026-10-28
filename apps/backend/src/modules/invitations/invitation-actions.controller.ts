@@ -1,10 +1,10 @@
 import { Controller, HttpCode, HttpStatus, Param, Post, UseGuards, ParseUUIDPipe } from '@nestjs/common';
-import { MockAuthGuard } from '../../common/guards/mock-auth.guard.js';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { InvitationsService } from './invitations.service.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 
 @Controller('invitations')
-@UseGuards(MockAuthGuard)
+@UseGuards(JwtAuthGuard)
 export class InvitationActionsController {
     constructor (private readonly invitationService: InvitationsService) {}
 
