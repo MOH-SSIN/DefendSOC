@@ -270,8 +270,11 @@ model ChannelMember {
   channelId String   @map("channel_id")
   userId    String   @map("user_id")
   joinedAt  DateTime @default(now()) @map("joined_at")
-  isMuted   Boolean  @default(false) @map("is_muted")
-  isBanned  Boolean  @default(false) @map("is_banned")
+  isMuted   Boolean  @default(false) @map("is_muted") // Added: Mute notifications for this channel
+  isBanned  Boolean  @default(false) @map("is_banned") // Added: Ban user from this channel
+  bannedAt  DateTime? @map("banned_at") 
+  
+  
 
   channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)

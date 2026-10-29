@@ -14,10 +14,11 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import * as wsJwtGuard from '../../common/guards/ws-jwt.guard.js';
 import { SendMessageInChannelDto } from './dto/send-message_in_channel.dto.js';
 import { ChatService } from './chat.service.js';
-import { UseFilters, UsePipes, ValidationPipe } from '@nestjs/common';
+import { UseFilters, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { WsAllExceptionsFilter } from '../../common/filters/all-exceptions.filter.js';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 
-
+@UseGuards(JwtAuthGuard)
 @UseFilters(new WsAllExceptionsFilter())
 @WebSocketGateway({
   namespace: '/chat',
@@ -39,7 +40,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   ) { }
 
   afterInit(server: Server) {
-    server.use(wsJwtGuard.createWsJwtMiddleware(this.jwtService));
+    server.use(wsJwtGuard.createWsJwtMiddleware());
     console.log('🛡️ Chat Gateway initialized and secured.');
   }
 

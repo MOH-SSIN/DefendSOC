@@ -2,7 +2,7 @@ import { Controller, Get, Param, Query, Headers, BadRequestException, Body, Post
 import { ChatService } from './chat.service.js';
 import { GetMessagesQueryDto } from './dto/get-channel-messages.dto.js';
 
-@Controller('/chat')
+@Controller('/chat`')
 export class ChatController {
     constructor(private readonly chatService: ChatService) { }
 

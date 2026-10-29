@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Inject, Get, Req } from '@nestjs/common';
+import { Controller, Post, Body, Inject, Get, Req, Delete } from '@nestjs/common';
 import { ChatGateway } from '../chat/chat.gateway.js';
 import { FriendshipsService } from './friendships.service.js';
 import { RespondFriendRequestDto } from './dto/respond-friend-request.dto.js';
@@ -11,20 +11,6 @@ export class FriendshipsController {
     @Inject(ChatGateway)
     private readonly chatGateway: ChatGateway
   ) { }
-
-  @Get('requests/accepted')
-  async getAllAcceptedFriendships(@Req() req: any) {
-    // Extracts the verified userId from the JWT payload
-    const userId = req.user.userId || req.user.id || req.user.sub;
-    return await this.friendshipsService.getAllAcceptedFriendships(userId);
-  }
-
-  @Get('requests/pending')
-  async getAllPendingFriendships(@Req() req: any) {
-    const userId = req.user.userId || req.user.id || req.user.sub;
-    return await this.friendshipsService.getAllPendingFriendships(userId);
-  }
-
 
   @Post('request')
   async sendFriendRequest(
@@ -75,4 +61,54 @@ export class FriendshipsController {
       channelId: response?.channelId // Returns the new channel ID to the receiver's frontend
     };
   }
+
+
+  @Get('requests/accepted')
+  async getAllAcceptedFriendships(@Req() req: any) {
+    // Extracts the verified userId from the JWT payload
+    const userId = req.user.userId || req.user.id || req.user.sub;
+    return await this.friendshipsService.getAllAcceptedFriendships(userId);
+  }
+
+  @Get('requests/pending')
+  async getAllPendingFriendships(@Req() req: any) {
+    const userId = req.user.userId || req.user.id || req.user.sub;
+    return await this.friendshipsService.getAllPendingFriendships(userId);
+  }
+
+  // @Delete('request/:senderId')
+  // async cancelFriendRequest(
+  //   @Req() req: any,
+  // ) {
+  //   const userId = req.user.userId || req.user.id || req.user.sub;
+  //   const senderId = req.params.senderId;
+  //   return await this.friendshipsService.cancelFriendRequest(userId, senderId);
+  // }
+
+  // @Delete('friend/:friendId')
+  // async removeFriend(
+  //   @Req() req: any,
+  // ) {
+  //   const userId = req.user.userId || req.user.id || req.user.sub;
+  //   const friendId = req.params.friendId;
+  //   return await this.friendshipsService.removeFriend(userId, friendId);
+  // }
+
+  // @Post('block-friend/:friendId')
+  // async blockFriend(
+  //   @Req() req: any,
+  // ) {
+  //   const userId = req.user.userId || req.user.id || req.user.sub;
+  //   const friendId = req.params.friendId;
+  //   return await this.friendshipsService.blockFriend(userId, friendId);
+  // }
+
+  // @Post('unblock-friend/:friendId')
+  // async unblockFriend(
+  //   @Req() req: any,
+  // ) {
+  //   const userId = req.user.userId || req.user.id || req.user.sub;
+  //   const friendId = req.params.friendId;
+  //   return await this.friendshipsService.unblockFriend(userId, friendId);
+  // }
 }

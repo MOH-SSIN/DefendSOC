@@ -414,3 +414,104 @@ protects your repository from three critical failures:
 
 
 ---
+
+
+
+
+
+
+
+
+
+## 1. Monorepo Folder Structure (Polyglot Monorepo)
+Keeping a Monorepo (DefendSOC/) does not break microservice rules. Google, Uber, and Netflix keep hundreds of microservices in a single repository so the whole stack boots with a single docker compose up --build command (mandatory for 42 ft_transcendence).
+
+What makes them microservices is runtime and data isolation, not separate Git repos:
+```sh
+DefendSOC/
+├── apps/
+│   ├── frontend/            # React + Tailwind (Devs 1, 2, 3)
+│   ├── backend/             # NestJS Core Service: Auth, RBAC, Chat, WebSockets (Devs 1, 2, 3)
+│   └── siem-service/        # FastAPI Service: Log Ingestion, SIEM Engine (Mohcine & Ismail)[cite: 2, 8]
+│       ├── app/
+│       ├── requirements.txt
+│       └── Dockerfile
+├── packages/
+│   └── database/            # Prisma Schema ONLY for NestJS Core DB (database-core)
+├── nginx/
+│   └── nginx.conf           # API Gateway routing /api/v1/core vs /api/v1/siem
+└── docker-compose.yml       # Orchestrates all containers & separate DBs
+```
+
+## 2. Rule #1: Strict Database Isolation (No Shared DB)
+FastAPI must NEVER connect to the NestJS PostgreSQL database (defendsoc-db), and NestJS must never query FastAPI's database.
+
+- NestJS (backend) postgres-core (Prisma)
+  - User, Workspace, WorkspaceMember, Channel, Message, Friendship, Notification, SocIncident (Triaged Alerts)
+- FastAPI (siem-service) siem-db (Separate Postgres or Elasticsearch/SQLite)
+  - RawLogs, NormalizedEvents, DetectionRules, ActiveApiKeys
+
+> How they link data without Foreign Keys: FastAPI stores workspace_id as a plain UUID string on every log. It does not need a SQL foreign key to the workspaces table in NestJS.
+
+## 3. Rule #2: Solving the "Shared JWT Secret"
+If FastAPI has the JWT_SECRET, a vulnerability in FastAPI could allow someone to forge Admin JWT tokens for NestJS.
+
+- Option A: Asymmetric Key Pair (RS256 — Public / Private Key) ⭐ RecommendedInstead of a single shared JWT_SECRET string, Dev 1 configures NestJS JwtModule to use an RSA Key Pair:
+
+  - NestJS (Identity Provider): Holds the PRIVATE_KEY. Only NestJS can sign and issue JWT tokens when a user logs in.
+  - FastAPI (Resource Server): Only holds the PUBLIC_KEY (or fetches it from NestJS via GET /api/v1/auth/.well-known/jwks.json).
+  - Why this is true Microservices: FastAPI can mathematically verify that a token was signed by NestJS and read the payload (user_id, workspaces: [{ id, role }]), without ever knowing the private secret or being able to mint tokens.
+  
+- Option B: API Gateway Auth (auth_request via Nginx)
+  When the React frontend requests SIEM analytics (GET /api/v1/siem/logs?workspaceId=123), Nginx intercepts the call, asks NestJS (GET /api/v1/auth/validate) if the user's token and workspace role are valid, and then forwards the request to FastAPI with trusted headers (X-User-Id, X-Workspace-Role: ANALYST). FastAPI doesn't touch JWTs at all!
+
+
+## 4. Rule #3: How the Two Services Communicate (The 3 Data Flows)
+
+In your DefendSOC architecture, NestJS and FastAPI only need to talk in **three specific moments**. We use **Event-Driven / Webhook / Broker** patterns so neither service blocks the other:
+
+### Flow 1: Admin Generates a Device API Key (NestJS $\rightarrow$ FastAPI)
+
+When a SOC Admin creates a `WorkspaceApiKey` in NestJS to link a client firewall:
+
+* **How it works:** NestJS saves the key metadata in its DB and sends an internal event (via **Redis Pub/Sub** or an internal REST webhook `POST http://siem-service:8000/internal/api-keys` authenticated with a `SERVICE_TO_SERVICE_TOKEN` header) containing `{ workspace_id, key_hash, is_active: true }`.
+
+
+* **Result:** When a client firewall ships raw logs to FastAPI (`POST /api/v1/siem/ingest`), FastAPI checks its **own local database** for `key_hash`. It works at 10,000 logs/sec even if NestJS is temporarily restarting!
+
+### Flow 2: SIEM Detects an Intrusion / Alert (FastAPI $\rightarrow$ NestJS)
+
+When Mohcine & Ismail's FastAPI engine analyzes logs and detects an attack (e.g., SSH Brute Force):
+
+* **How it works:** FastAPI fires an asynchronous HTTP Webhook (`POST http://backend:3166/api/v1/internal/alerts`) or publishes to a **Redis Pub/Sub** channel (`soc.alerts.new`).
+
+
+* **Payload Contract:**
+```json
+{
+  "workspaceId": "uuid-of-workspace",
+  "title": "SSH Brute Force Detected",
+  "severity": "CRITICAL",
+  "sourceIp": "192.168.1.50",
+  "rawLogReferenceId": "fast_api_log_id_999"
+}
+
+```
+
+
+* **Result:** Bader's NestJS backend catches this webhook, saves the `SocIncident` in `postgres-core`, and immediately broadcasts `alert.new` over Socket.IO to the online Analysts in `workspace_${workspaceId}`.
+
+
+
+### Flow 3: Analyst Views Raw SIEM Logs & Charts on React (React $\rightarrow$ FastAPI)
+
+When an Analyst opens the SIEM Analytics page in React:
+
+* React does **not** ask NestJS for raw logs.
+* React calls `GET https://localhost/api/v1/siem/logs?workspaceId=...`.
+
+
+* **Nginx** routes `/api/v1/siem/*` directly to `http://siem-service:8000`.
+* FastAPI verifies the user's Public Key JWT (checking they belong to `workspaceId`), queries its own `siem-db`, and returns the charts/logs directly to React.
+
+---
