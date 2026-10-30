@@ -27,5 +27,15 @@ export class TwoFactorService {
     {
         return QRCode.toDataURL(otpauthUrl);
     }
-    
+
+    async verifyCode(secret: string, code: string): Promise<boolean>
+    {
+        const result = await verify(
+            {
+                secret,
+                token: code,
+            });
+
+        return result.valid;
+    }
 }

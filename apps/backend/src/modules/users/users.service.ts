@@ -89,6 +89,22 @@ export class UsersService
         });
     }
 
+    async findByIdForTwoFactor(userId: string)
+    {
+        return this.prisma.user.findUnique(
+            {
+                where: { id: userId },
+                select:
+                {
+                    id: true,
+                    email: true,
+                    isTwoFactorEnabled: true,
+                    twoFactorSecret: true,
+                    twoFactorTempSecret: true,
+                },
+            });
+    }
+
     //==================================================//
     //           VERIFICATION Dyal L'EMAIL              //
     //==================================================//

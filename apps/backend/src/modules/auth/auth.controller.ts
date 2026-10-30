@@ -18,6 +18,7 @@ import { ForgotPasswordDto } from './dto/forgot-password.dto.js'
 import { ResetPasswordDto } from './dto/reset-password.dto.js'
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { VerifyTwoFactorSetupDto } from './dto/verify-2fa.dto.js' 
 
 @Controller('auth')
 export class AuthController
@@ -106,9 +107,22 @@ export class AuthController
 
     @UseGuards(JwtAuthGuard)
     @Post('2fa/enable')
-    async enableTwoFactor(@CurrentUser() UserId :string)
+    async enableTwoFactor(@CurrentUser('userId') userId: string)
     {
-        return this.authService.enableTwoFactor(UserId);
+        return this.authService.enableTwoFactor(userId);
+    }
+
+    @Post('2fa/verify-setup')
+    @UseGuards(JwtAuthGuard)
+    async verifyTwoFactorSetup(
+        @CurrentUser('userId') userId :string,
+        @Body() dto: VerifyTwoFactorSetupDto
+    )
+    {
+        return this.authService.verifyTwoFactorSetup(
+            userId,
+            dto.code
+        )
     }
 }
 

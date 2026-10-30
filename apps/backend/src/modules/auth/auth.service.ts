@@ -396,7 +396,42 @@ export class AuthService
         });
 
         return { message: 'Scan the QR code with your authenticator app.', qrCode };
-        
+
+    }
+
+    async verifyTwoFactorSetup(userId: string, code: string)
+    {
+        const user = await this.usersService.findByIdForTwoFactor(userId);
+
+        if (!user) 
+            throw new NotFoundException('User not found.');
+
+        if (user.isTwoFactorEnabled)
+            throw new BadRequestException('Two-factor authentication is already enabled.');
+
+        if (!user.twoFactorTempSecret)
+            throw new BadRequestException('Two-factor setup has not been started.');
+
+        const isValid = await this.twoFactorService.verifyCode(
+            user.twoFactorTempSecret,
+            code,
+        );
+
+        if (!isValid)
+            throw new BadRequestException('Invalid authentication code.');
+
+          await this.prisma.user.update(
+            {
+                where: { id: userId },
+                data:
+                {
+                    twoFactorSecret: user.twoFactorTempSecret,
+                    twoFactorTempSecret: null,
+                    isTwoFactorEnabled: true,
+                },
+        });
+
+        return { message: 'Two-factor authentication enabled successfully.' };
     }
 }
 
