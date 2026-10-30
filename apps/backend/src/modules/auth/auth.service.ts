@@ -4,6 +4,7 @@ import {
     BadRequestException,
     HttpException,
     HttpStatus,
+    NotFoundException
 } from '@nestjs/common';
 import { LoginDto } from "./dto/login.dto.js";
 import { SignupDto } from "./dto/signup.dto.js";
@@ -19,6 +20,7 @@ import { ForgotPasswordDto } from './dto/forgot-password.dto.js'
 import { ResetPasswordDto } from './dto/reset-password.dto.js'
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { TwoFactorService } from './two-factor.service.js';
 
 
 @Injectable()
@@ -29,6 +31,7 @@ export class AuthService
         private readonly jwtService: JwtService,
         private readonly emailService: EmailService,
         private readonly prisma: PrismaService,
+        private readonly twoFactorService: TwoFactorService
     ) {}
 
     // login method
@@ -362,6 +365,38 @@ export class AuthService
         });
 
         return {message: 'Logout successful.'};
+    }
+
+    async enableTwoFactor(userId : string)
+    {
+        const user = await this.usersService.findById(userId);
+
+        if (!user)
+            throw new NotFoundException('User not found.');
+
+        if (user.isTwoFactorEnabled)
+            throw new BadRequestException('Two-factor authentication is already enabled.');
+
+        const secret = this.twoFactorService.generateTempSecret();
+
+        const otpauthUrl = this.twoFactorService.generateOtpAuthUrl(
+            user.email,
+            secret,
+        );
+
+        const qrCode = await this.twoFactorService.generateQrCode(otpauthUrl);
+
+        await this.prisma.user.update(
+        {
+            where: { id: userId },
+            data:
+            {
+                twoFactorTempSecret: secret,
+            },
+        });
+
+        return { message: 'Scan the QR code with your authenticator app.', qrCode };
+        
     }
 }
 

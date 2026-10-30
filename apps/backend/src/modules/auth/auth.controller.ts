@@ -17,6 +17,7 @@ import { ResendOtpDto } from './dto/resend-otp.dto.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js'
 import { ResetPasswordDto } from './dto/reset-password.dto.js'
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 
 @Controller('auth')
 export class AuthController
@@ -101,6 +102,13 @@ export class AuthController
         });
 
         return result;
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Post('2fa/enable')
+    async enableTwoFactor(@CurrentUser() UserId :string)
+    {
+        return this.authService.enableTwoFactor(UserId);
     }
 }
 
