@@ -43,15 +43,17 @@ export class AuthController
     {
         const result = await this.authService.login(dto);
 
-        res.cookie('access_token',
-                    result.accessToken,
-                {
-                    httpOnly: true,
-                    secure: false,
-                    sameSite:'lax',
-                    path : '/',
-                })
-        
+        if (result.accessToken)
+        {
+            res.cookie('access_token',
+                        result.accessToken,
+                    {
+                        httpOnly: true,
+                        secure: false,
+                        sameSite:'lax',
+                        path : '/',
+                    })
+        }
         return result;
     }
 

@@ -34,7 +34,7 @@ export class AuthService
         private readonly twoFactorService: TwoFactorService
     ) {}
 
-    // login method
+    // signyp method
     async signup(dto: SignupDto)
     {
         //hana ghadi Ngenerer un code OTP a 6 chiffres 
@@ -87,6 +87,17 @@ export class AuthService
             throw new UnauthorizedException('Please verify your email before logging in.');
         }
 
+        if (user.isTwoFactorEnabled)
+        {
+            if (!dto.code)
+                return { message: 'Two-factor code required.', requiresTwoFactor: true };
+
+            const isValid = await this.twoFactorService.verifyCode(user.twoFactorSecret!, dto.code);
+
+            if (!isValid)
+                throw new UnauthorizedException('Invalid authentication code.');
+        }
+    
         // Generate a JWT token
         const pload : JwtPayload = { 
             sub: user.id,
