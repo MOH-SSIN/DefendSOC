@@ -93,7 +93,8 @@ export class AuthService
             if (!dto.code)
                 return { message: 'Two-factor code required.', requiresTwoFactor: true };
 
-            const isValid = await this.twoFactorService.verifyCode(user.twoFactorSecret!, dto.code);
+            // const isValid = await this.twoFactorService.verifyCode(user.twoFactorSecret!, dto.code);
+            const isValid = await this.verifySecondFactor(user.id, user.twoFactorSecret, dto.code);
 
             if (!isValid)
                 throw new UnauthorizedException('Invalid authentication code.');
@@ -379,6 +380,106 @@ export class AuthService
         return {message: 'Logout successful.'};
     }
 
+    //abriquer 3 codes
+    private generateBackupCodes(): string[]
+    {
+        const codes: string[] = [];
+
+        for (let i = 0; i < 3; i++)
+        {
+            const code = randomInt(0, 100_000_000).toString().padStart(8, '0');
+            codes.push(code);
+        }
+
+        return codes;
+    }
+
+    //enregistrer les codes (hashes) en DB
+    private async saveBackupCodes(userId: string, codes: string[])
+    {
+        await this.prisma.twoFactorBackupCode.deleteMany(
+        {
+            where : { userId },
+        });
+
+        for (const code of codes)
+        {
+            const codeHash = await bcrypt.hash(code, 10);
+
+            await this.prisma.twoFactorBackupCode.create(
+                {
+                    data: { userId, codeHash },
+                }
+            );
+        }
+    }
+
+    private async consumeBackupCode(userId: string, code: string): Promise<boolean>
+    {
+        //kan recupere tous backup codes dyal user
+        const backupCodes = await this.prisma.twoFactorBackupCode.findMany(
+            {
+                where : { userId },
+            }
+        );
+
+        //ckan compare code recu ok
+        for (const backupCode of backupCodes)
+        {
+            const isMatch = await bcrypt.compare(code, backupCode.codeHash);
+
+            if (isMatch)
+            {
+                const result = await this.prisma.twoFactorBackupCode.deleteMany(
+                    {
+                        where: { id: backupCode.id },
+                    }
+                );
+
+                return result.count === 1;
+            }
+        }
+
+        return false;
+    }
+
+    private async verifySecondFactor(
+        userId: string,
+        secret: string | null,
+        code: string,
+    ): Promise<boolean>
+    {
+        if (code.length === 8)
+            return this.consumeBackupCode(userId, code);
+
+        if (!secret)
+            return false;
+
+        return this.twoFactorService.verifyCode(secret, code);
+    }
+
+    async regenerateBackupCodes(userId: string, code: string)
+    {
+        const user = await this.usersService.findByIdForTwoFactor(userId);
+
+        if (!user || !user.isTwoFactorEnabled)
+            throw new BadRequestException('Two-factor authentication is not enabled.');
+
+        // const isValid = await this.verifySecondFactor(user, code);
+        const isValid = await this.verifySecondFactor(user.id, user.twoFactorSecret, code);
+
+        if (!isValid)
+            throw new BadRequestException('Invalid authentication code.');
+
+        const backupCodes = this.generateBackupCodes();
+        await this.saveBackupCodes(userId, backupCodes);
+
+        return {
+            message: 'New backup codes generated.',
+            backupCodes
+        };
+    }
+
     async enableTwoFactor(userId : string)
     {
         const user = await this.usersService.findById(userId);
@@ -443,7 +544,13 @@ export class AuthService
                 },
         });
 
-        return { message: 'Two-factor authentication enabled successfully.' };
+        const backupCodes = this.generateBackupCodes();
+        await this.saveBackupCodes(userId, backupCodes);
+
+        return {
+            message: 'Two-factor authentication enabled successfully.',
+            backupCodes,   //UNE SEULE FOIS f frontend
+        };
     }
 
     async disableTwoFactor(userId: string, dto: DisableTwoFactorDto)
@@ -476,7 +583,8 @@ export class AuthService
                 throw new UnauthorizedException('Invalid password');
         }
 
-        const isCodeValid = await this.twoFactorService.verifyCode(user.twoFactorSecret, dto.code);
+        // const isCodeValid = await this.twoFactorService.verifyCode(user.twoFactorSecret, dto.code);
+        const isCodeValid = await this.verifySecondFactor(user.id, user.twoFactorSecret, dto.code);
 
         if (!isCodeValid)
             throw new BadRequestException('Invalid authentication code');
@@ -492,6 +600,11 @@ export class AuthService
                 }
             });
         
+        await this.prisma.twoFactorBackupCode.deleteMany(
+        {
+            where: { userId },
+        });
+
         return { message: 'Two-factor authentication disabled successfully' };    
     }
 }

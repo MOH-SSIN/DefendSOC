@@ -13,6 +13,6 @@ export class DisableTwoFactorDto
     password?: string;
 
     @IsString()
-    @Matches(/^\d{6}$/, { message: 'The code must contain exactly 6 digits.' })
+    @Matches(/^(\d{6}|\d{8})$/, { message: 'The code must contain 6 or 8 digits.' })
     code: string;
 }

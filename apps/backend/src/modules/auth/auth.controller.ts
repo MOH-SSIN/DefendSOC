@@ -129,6 +129,17 @@ export class AuthController
     }
 
     @UseGuards(JwtAuthGuard)
+    @Post('2fa/backup-codes/regenerate')
+    @HttpCode(HttpStatus.OK)
+    async regenerateBackupCodes(
+        @CurrentUser('userId') userId: string,
+        @Body() dto: VerifyTwoFactorSetupDto,
+    )
+    {
+        return this.authService.regenerateBackupCodes(userId, dto.code);
+    }
+
+    @UseGuards(JwtAuthGuard)
     @Post('2fa/disable')
     @HttpCode(HttpStatus.OK)
     async disableTwoFactor(
