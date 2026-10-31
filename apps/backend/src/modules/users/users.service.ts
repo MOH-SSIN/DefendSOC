@@ -447,15 +447,17 @@ export class UsersService
             select: { id: true, passwordHash: true },
         });
 
-        if (!user || !user.passwordHash) {
-        throw new NotFoundException('User not found');
-        }
+        if (!user)
+            throw new NotFoundException('User not found');
+
+        if (!user.passwordHash)
+            throw new BadRequestException('This account has no password');
 
         //hna bach eviter crash dyal une User connecté via OAuth et essaie de changer Password
         const isPasswordValid = await bcrypt.compare(data.oldPassword, user.passwordHash);
-        if (!isPasswordValid) {
-        throw new BadRequestException('Invalid old password');
-        }
+        if (!isPasswordValid)
+            throw new BadRequestException('Invalid old password');
+        
 
         //kan validi lih  l'ancien Password avant d'exécuter mise a jour ok
         const saltRounds = 10;
@@ -494,8 +496,11 @@ export class UsersService
                 select: { id: true, passwordHash: true },
             });
         
-        if (!user || !user.passwordHash)
+        if (!user)
             throw new NotFoundException('User not found');
+
+        if (!user.passwordHash)
+            throw new BadRequestException('This account has no password, so its email cannot be changed here');
 
         //Verifier wach password actuel correct 
         const isPasswordValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);

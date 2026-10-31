@@ -21,6 +21,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto.js'
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { TwoFactorService } from './two-factor.service.js';
+import { DisableTwoFactorDto } from './dto/disable-2fa.dto.js'
 
 
 @Injectable()
@@ -443,6 +444,55 @@ export class AuthService
         });
 
         return { message: 'Two-factor authentication enabled successfully.' };
+    }
+
+    async disableTwoFactor(userId: string, dto: DisableTwoFactorDto)
+    {
+        const user = await this.prisma.user.findUnique(
+            {
+                where: { id: userId },
+                select:
+                {
+                    id: true,
+                    passwordHash: true,
+                    isTwoFactorEnabled: true,
+                    twoFactorSecret: true,
+                },
+            });
+        if (!user)
+            throw new NotFoundException('User not found');
+
+        if (!user.isTwoFactorEnabled || !user.twoFactorSecret)
+            throw new BadRequestException('Two-factor authentication is not enabled');
+
+        if (user.passwordHash)
+        {
+            if (!dto.password)
+                throw new BadRequestException('Password is required');
+
+            const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
+            
+            if (!isPasswordValid)
+                throw new UnauthorizedException('Invalid password');
+        }
+
+        const isCodeValid = await this.twoFactorService.verifyCode(user.twoFactorSecret, dto.code);
+
+        if (!isCodeValid)
+            throw new BadRequestException('Invalid authentication code');
+
+        await this.prisma.user.update(
+            {
+                where: { id: userId },
+                data:
+                {
+                    isTwoFactorEnabled: false,
+                    twoFactorSecret: null,
+                    twoFactorTempSecret: null,
+                }
+            });
+        
+        return { message: 'Two-factor authentication disabled successfully' };    
     }
 }
 

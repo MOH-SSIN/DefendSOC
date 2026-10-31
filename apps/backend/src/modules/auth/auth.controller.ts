@@ -19,6 +19,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto.js'
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { VerifyTwoFactorSetupDto } from './dto/verify-2fa.dto.js' 
+import { DisableTwoFactorDto } from './dto/disable-2fa.dto.js';
 
 @Controller('auth')
 export class AuthController
@@ -114,8 +115,8 @@ export class AuthController
         return this.authService.enableTwoFactor(userId);
     }
 
-    @Post('2fa/verify-setup')
     @UseGuards(JwtAuthGuard)
+    @Post('2fa/verify-setup')
     async verifyTwoFactorSetup(
         @CurrentUser('userId') userId :string,
         @Body() dto: VerifyTwoFactorSetupDto
@@ -125,6 +126,17 @@ export class AuthController
             userId,
             dto.code
         )
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Post('2fa/disable')
+    @HttpCode(HttpStatus.OK)
+    async disableTwoFactor(
+        @CurrentUser('userId') userId: string,
+        @Body() dto: DisableTwoFactorDto,
+    )
+    {
+        return this.authService.disableTwoFactor(userId, dto);
     }
 }
 
