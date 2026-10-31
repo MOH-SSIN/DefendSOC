@@ -87,7 +87,7 @@ export class AuthController
 
     @UseGuards(JwtAuthGuard)
     @Post('logout')
-    logout(
+    async logout(
         @Request() req : any,
         @Res({ passthrough: true }) res: Response
     )
