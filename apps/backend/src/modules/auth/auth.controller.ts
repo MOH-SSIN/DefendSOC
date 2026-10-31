@@ -92,7 +92,7 @@ export class AuthController
         @Res({ passthrough: true }) res: Response
     )
     {
-        const result =  this.authService.logout(
+        const result =  await this.authService.logout(//le cookie n’est supprimé qu’apres la revocation reussie
             req.user.userId,
             req.user.jti,
             req.user.exp,

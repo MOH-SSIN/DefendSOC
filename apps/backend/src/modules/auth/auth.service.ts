@@ -203,7 +203,7 @@ export class AuthService
 
         //Enregistrer new OTP 9bale envoi
 
-        this.usersService.updateOtp(
+        await this.usersService.updateOtp( //nsit await
             user.id,
             optHash,
             otpExpiresAt,
