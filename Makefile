@@ -17,6 +17,7 @@ up-database:
 	mkdir -p $(HOME)/Desktop/Data/fastapi
 	@echo "🐘 Booting up PostgreSQL database for local dev..."
 	HOME=${HOME} docker compose up -d database-nest database-fastapi
+# database-fastapi
 
 show-nestDB-logs:
 	docker compose logs -f database-nest
@@ -25,10 +26,10 @@ show-fastDB-logs:
 	docker compose logs -f database-fastapi
 
 exec-nestDB-logs:
-	docker exec -it database-nest psql -U ${DB1_USER} -d ${DB1_NAME}
+	docker exec -it database-nest psql -U ${UPG_1} -d ${PG1_DB}
 
 exec-fastDB-logs:
-	docker exec -it database-fastapi psql -U ${DB2_USER} -d ${DB2_NAME}
+	docker exec -it database-fastapi psql -U ${UPG_2} -d ${PG2_DB}
 
 # 3. Service Logs
 logs:

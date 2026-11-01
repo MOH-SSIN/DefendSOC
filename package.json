@@ -1,5 +1,5 @@
 {
-  "name": "defendsoc",
+  "name": "DefendSOC",
   "module": "index.ts",
   "type": "module",
   "private": true,

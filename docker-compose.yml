@@ -34,7 +34,6 @@ services:
     networks:
       - defendsoc-network
     depends_on:
-      - frontend
       - backend-nest
       - backend-fastapi
       - backend-correlation
@@ -45,17 +44,17 @@ services:
     container_name: defendsoc-db-nest
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DB1_USER}
-      POSTGRES_PASSWORD: ${DB1_PASSWORD}
-      POSTGRES_DB: ${DB1_NAME}
+      POSTGRES_USER: ${UPG_1}
+      POSTGRES_PASSWORD: ${PG1_PASS}
+      POSTGRES_DB: ${PG1_DB}
     ports:
-      - "${DB1_PORT:-5432}:5432"
+      - "${PG1_PORT:-5432}:5432"
     volumes:
       - pg_data_nest:/var/lib/postgresql/data
     networks:
       - defendsoc-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB1_USER} -d ${DB1_NAME}"]
+      test: ["CMD-SHELL", "pg_isready -U ${UPG_1} -d ${PG1_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -67,7 +66,7 @@ services:
     container_name: defendsoc-backend-nest
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://${DB1_USER}:${DB1_PASSWORD}@database-nest:5432/${DB1_NAME}?schema=public
+      DATABASE_URL: postgresql://${UPG_1}:${PG1_PASS}@database-nest:5432/${PG1_DB}?schema=public
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
     networks:
@@ -87,23 +86,23 @@ services:
     depends_on:
       - backend-nest
 
-  # --- PLANE B: SIEM API (FastAPI) ---
+  # # --- PLANE B: SIEM API (FastAPI) ---
   database-fastapi:
     image: postgres:16-alpine
     container_name: defendsoc-db-fastapi
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DB2_USER}
-      POSTGRES_PASSWORD: ${DB2_PASSWORD}
-      POSTGRES_DB: ${DB2_NAME}
+      POSTGRES_USER: ${UPG_2}
+      POSTGRES_PASSWORD: ${PG2_PASS}
+      POSTGRES_DB: ${PG2_DB}
     ports:
-      - "${DB2_PORT:-5433}:5432"
+      - "${PG2_PORT:-5433}:5432"
     volumes:
       - pg_data_fastapi:/var/lib/postgresql/data
     networks:
       - defendsoc-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB2_USER} -d ${DB2_NAME}"]
+      test: ["CMD-SHELL", "pg_isready -U ${UPG_2} -d ${PG2_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -114,35 +113,35 @@ services:
     container_name: defendsoc-backend-fastapi
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://${DB2_USER}:${DB2_PASSWORD}@database-fastapi:5432/${DB2_NAME}
+      DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}?schema=public
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
     networks:
       - defendsoc-network
+      - default
     depends_on:
       database-fastapi:
         condition: service_healthy
 
-  # --- PLANE C: TELEMETRY PIPELINE ---
   backend-correlation:
     build:
       context: ./apps/backend-correlation
     container_name: defendsoc-correlation
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://${DB2_USER}:${DB2_PASSWORD}@database-fastapi:5432/${DB2_NAME}
+      DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}?schema=public
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
     networks:
       - defendsoc-network
       - wazuh-isolated
+      - default
     depends_on:
       database-fastapi:
         condition: service_healthy
-      wazuh-agent:
-        condition: service_started
-
-  wazuh-agent:
-    image: wazuh/wazuh-manager:4.7.0
-    container_name: defendsoc-wazuh
-    restart: unless-stopped
-    networks:
-      - wazuh-isolated
+  # wazuh-agent:
+  #   image: wazuh/wazuh-manager:4.7.0
+  #   container_name: defendsoc-wazuh
+  #   restart: unless-stopped
+  #   networks:
+  #     - wazuh-isolated
