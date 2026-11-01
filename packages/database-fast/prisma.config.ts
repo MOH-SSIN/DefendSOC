@@ -8,7 +8,7 @@ export default defineConfig({
   },
   engine: "classic",
   datasource: {
-    url: env("FASTAPI_DATABASE_URL"),
+    url: env("DATABASE_URL"),
   },
 });
 
