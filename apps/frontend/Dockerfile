@@ -7,11 +7,11 @@ WORKDIR /app
 
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY apps/frontend ./apps/frontend
-COPY packages/database ./packages/database
+COPY packages/database-nest ./packages/database-nest
 
 RUN pnpm install --frozen-lockfile
 # Generate Prisma types first in case frontend imports shared types from 'database'
-RUN pnpm --filter database run generate
+RUN pnpm --filter database-nest run generate
 RUN pnpm --filter frontend run build
 
 # --- Stage 2: Runner ---

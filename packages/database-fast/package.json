@@ -1,0 +1,31 @@
+{
+  "name": "database-fast",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "types": "index.ts",
+  "module": "index.ts",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./*": "./*"
+  },
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate": "pnpm prisma migrate dev",
+    "push": "prisma db push",
+    "studio": "prisma studio",
+    "seed": "npx tsx --env-file=.env ./prisma/seed.ts",
+    "format": "prisma format",
+    "validate": "prisma validate"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "dotenv": "^18.0.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "prisma": "^6.19.3",
+    "tsx": "^4.23.15"
+  }
+}
