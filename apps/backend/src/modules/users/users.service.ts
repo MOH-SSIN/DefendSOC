@@ -19,7 +19,7 @@ import { randomInt } from 'crypto';
 import { EmailService } from '../email/email.service.js';
 import { ResendOtpDto } from '../auth/dto/resend-otp.dto.js';
 import { VerifyEmailChangeDto } from './dto/verify-email-change.dto.js'
-import { BaseExceptionFilter } from '@nestjs/core';
+import { Cron, CronExpression } from '@nestjs/schedule';
 
 //les Donnees public sans exposer Password ,...
 export const userPublicSelect = {
@@ -38,7 +38,7 @@ export class UsersService
 {
     constructor(
         private readonly prisma: PrismaService,
-        private readonly emailService: EmailService, 
+        private readonly emailService: EmailService,
     ) {}
 
     //==================================================//
@@ -89,6 +89,22 @@ export class UsersService
         });
     }
 
+    async findByIdForTwoFactor(userId: string)
+    {
+        return this.prisma.user.findUnique(
+            {
+                where: { id: userId },
+                select:
+                {
+                    id: true,
+                    email: true,
+                    isTwoFactorEnabled: true,
+                    twoFactorSecret: true,
+                    twoFactorTempSecret: true,
+                },
+            });
+    }
+
     //==================================================//
     //           VERIFICATION Dyal L'EMAIL              //
     //==================================================//
@@ -133,6 +149,40 @@ export class UsersService
         return user;
     }
 
+    //==================================================//
+    //                  REVOKEDTOKEN                    //
+    //==================================================//
+
+    async isTokenRevoked(jti: string): Promise<boolean>
+    {
+        const revokedToken = await this.prisma.revokedToken.findUnique(
+            {
+                where: { jti },
+            });
+
+        return revokedToken !== null;
+    }
+
+    async deleteExpiredRevokedTokens()//void
+    {
+        await this.prisma.revokedToken.deleteMany(
+        {
+            where:
+            {
+                expiresAt:
+                {
+                    lte: new Date(),
+                },
+            },
+        });
+    }
+
+    @Cron(CronExpression.EVERY_HOUR)
+    async cleanExpiredTokens()
+    {
+        return this.deleteExpiredRevokedTokens();
+    }
+    
     //==================================================//
     //           GESTION DE L'OTP (EMAIL)               //
     //==================================================//
@@ -397,15 +447,17 @@ export class UsersService
             select: { id: true, passwordHash: true },
         });
 
-        if (!user || !user.passwordHash) {
-        throw new NotFoundException('User not found');
-        }
+        if (!user)
+            throw new NotFoundException('User not found');
+
+        if (!user.passwordHash)
+            throw new BadRequestException('This account has no password');
 
         //hna bach eviter crash dyal une User connecté via OAuth et essaie de changer Password
         const isPasswordValid = await bcrypt.compare(data.oldPassword, user.passwordHash);
-        if (!isPasswordValid) {
-        throw new BadRequestException('Invalid old password');
-        }
+        if (!isPasswordValid)
+            throw new BadRequestException('Invalid old password');
+        
 
         //kan validi lih  l'ancien Password avant d'exécuter mise a jour ok
         const saltRounds = 10;
@@ -444,8 +496,11 @@ export class UsersService
                 select: { id: true, passwordHash: true },
             });
         
-        if (!user || !user.passwordHash)
+        if (!user)
             throw new NotFoundException('User not found');
+
+        if (!user.passwordHash)
+            throw new BadRequestException('This account has no password, so its email cannot be changed here');
 
         //Verifier wach password actuel correct 
         const isPasswordValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);

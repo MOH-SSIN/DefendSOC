@@ -95,7 +95,8 @@ model User {
 
   // 2FA (8 digits + 3 burnable 8-digit backup codes)
   isTwoFactorEnabled Boolean @default(false) @map("is_two_factor_enabled")
-  factorCode         String? @map("factor_code")
+  twoFactorSecret    String? @map("two_factor_secret")
+  twoFactorTempSecret String? @map("two_factor_temp_secret")
 
   // Forgot Password (6 digits to email)
   resetPasswordCode     String?   @map("reset_password_code")
@@ -126,14 +127,27 @@ model User {
   receivedFriendships Friendship[]    @relation("ReceivedFriendships")
   channelMembers      ChannelMember[]
   messages            Message[]
-
+  revokedTokens       RevokedToken[]
   @@map("users")
+}
+
+model RevokedToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  jti       String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
 }
 
 model TwoFactorBackupCode {
   id        String   @id @default(uuid())
   userId    String   @map("user_id")
-  codeHash  String   @map("code_hash") // Hashed 8-digit backup code (deleted immediately when used)
+  codeHash  String   @map("code_hash") 
   createdAt DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
