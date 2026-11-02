@@ -1,4 +1,4 @@
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { Transform } from 'class-transformer'
 import { InvitationRole } from 'database';
 
@@ -14,5 +14,6 @@ export class CreateInvitationDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(255, { message: 'Message cannot exceed 255 characters.' })
   message?: string;
 }

@@ -1,7 +1,7 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { UpdateMemberDto } from './dto/update-member.dto.js';
-import { WorkspaceRole } from 'database';
+import { WorkspaceRole, Prisma } from 'database';
 
 @Injectable()
 export class WorkspaceMembersService {
@@ -27,13 +27,6 @@ export class WorkspaceMembersService {
     }
 
     async findAll(workspaceId: string, requesterRole: WorkspaceRole) {
-        const workspace = await this.prisma.workspace.findUnique({
-            where: { id: workspaceId},
-        });
-        if (!workspace) {
-            throw new NotFoundException(`Workspace with ID '${workspaceId}' not found.`);
-        }
-
         const members = await this.prisma.workspaceMember.findMany({
             where: {
                 workspaceId,
@@ -119,46 +112,83 @@ export class WorkspaceMembersService {
 
         if (
             requesterRole === 'OWNER' &&
-            dto.role === 'SOC_ADMIN' &&
-            targetMember.role !== 'SOC_ADMIN'
+            (
+                (dto.role === 'SOC_ADMIN' && targetMember.role !== 'SOC_ADMIN') ||
+                (
+                    targetMember.role === 'SOC_ADMIN' &&
+                    targetMember.status === 'DISABLED' &&
+                    dto.status === 'ACTIVE' &&
+                    (dto.role === undefined || dto.role === 'SOC_ADMIN')
+                )
+            )
         ) {
             const existingAdmin = await this.prisma.workspaceMember.findFirst({
                 where: {
                     workspaceId,
                     role: 'SOC_ADMIN',
+                    status: 'ACTIVE',
                 },
             });
 
             if (existingAdmin) {
                 throw new BadRequestException(
-                    'This workspace already has a SOC_ADMIN.',
+                    'This workspace already has an active SOC_ADMIN.',
+                );
+            }
+
+            const pendingAdminInvitation = await this.prisma.invitation.findFirst({
+                where: {
+                    workspaceId,
+                    role: 'SOC_ADMIN',
+                    status: 'PENDING',
+                },
+            });
+
+            if (pendingAdminInvitation) {
+                throw new BadRequestException(
+                    'A SOC_ADMIN invitation is pending for this workspace. Cancel it first before assigning a SOC_ADMIN.',
                 );
             }
         }
 
-        const updatedMember = await this.prisma.workspaceMember.update({
-            where: {
-                userId_workspaceId: {
-                    userId: targetUserId,
-                    workspaceId,
-                },
-            },
-            data: dto,
-            include: {
-                user: {
-                    select: {
-                        id: true,
-                        username: true,
-                        email: true,
+        try {
+            const updatedMember = await this.prisma.workspaceMember.update({
+                where: {
+                    userId_workspaceId: {
+                        userId: targetUserId,
+                        workspaceId,
                     },
                 },
-            },
-        });
+                data: {
+                    role: dto.role,
+                    status: dto.status,
+                },
+                include: {
+                    user: {
+                        select: {
+                            id: true,
+                            username: true,
+                            email: true,
+                        },
+                    },
+                },
+            });
 
-        return {
-            message: 'Workspace member updated successfully',
-            updatedMember,
-        };
+            return {
+                message: 'Workspace member updated successfully',
+                updatedMember,
+            };
+        } catch (error) {
+            if (
+                error instanceof Prisma.PrismaClientKnownRequestError &&
+                error.code === 'P2002'
+            ) {
+                throw new ConflictException(
+                    'This workspace already has an active SOC_ADMIN.',
+                );
+            }
+            throw error;
+        }
     }
 
     async removeMember(

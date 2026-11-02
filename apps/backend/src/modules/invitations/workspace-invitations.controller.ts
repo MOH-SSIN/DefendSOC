@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, UseGuards, ParseUUIDPipe, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Delete, UseGuards, ParseUUIDPipe, Req } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { WorkspaceRolesGuard } from '../../common/guards/workspace-roles.guard.js';
 import { InvitationsService } from './invitations.service.js';
@@ -35,5 +35,20 @@ export class WorkspaceInvitationsController {
         @Param('workspaceId',ParseUUIDPipe) workspaceId: string,
     ) {
         return this.invitationService.getWorkspaceInvitation(workspaceId);
+    }
+
+    @Delete(':invitationId')
+    @Roles('OWNER', 'SOC_ADMIN')
+    @HttpCode(HttpStatus.OK)
+    async cancelInvitation(
+        @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+        @Param('invitationId', ParseUUIDPipe) invitationId: string,
+        @Req() request: any,
+    ) {
+        return this.invitationService.cancelInvitation(
+            workspaceId,
+            invitationId,
+            request.workspaceMember.role,
+        );
     }
 }

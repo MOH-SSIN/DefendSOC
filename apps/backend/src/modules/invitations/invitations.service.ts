@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateInvitationDto } from './dto/create-invitation.dto.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -11,6 +11,18 @@ export class InvitationsService {
             private readonly notificationsService: NotificationsService,
         ) {}
 
+    
+    private handleUniqueViolation(error: unknown): never {
+        if (
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            error.code === 'P2002'
+        ) {
+            throw new ConflictException(
+                'This invitation conflicts with an existing invitation or SOC_ADMIN in this workspace.',
+            );
+        }
+        throw error;
+    }
 
     private async validateAndGetPendingInvitation(
         invitationId: string,
@@ -21,38 +33,21 @@ export class InvitationsService {
             where: { id: invitationId },
             include: {
                 invitedUser: {
-                    select: {
-                        username: true,
-                    },
+                    select: { username: true },
                 },
                 workspace: {
-                    select: {
-                        id: true,
-                        name: true,
-                    },
+                    select: { id: true, name: true },
                 },
             },
         });
 
-        if (!invitation) {
+        if (!invitation || invitation.invitedUserId !== userId) {
             throw new NotFoundException('Invitation not found.');
-        }
-
-        if (invitation.status !== 'PENDING') {
-            throw new BadRequestException(
-                'This invitation is no longer pending.',
-            );
-        }
-
-        if (invitation.invitedUserId !== userId) {
-            throw new ForbiddenException(
-                'You are not authorized to access this invitation.',
-            );
         }
 
         return invitation;
     }
-    
+
     async createInvitation(
         workspaceId: string,
         dto: CreateInvitationDto,
@@ -126,6 +121,7 @@ export class InvitationsService {
                 where: {
                     workspaceId,
                     role: 'SOC_ADMIN',
+                    status : 'ACTIVE',
                 },
             });
 
@@ -144,44 +140,44 @@ export class InvitationsService {
                 );
             }
         }
+        try {
+            return await this.prisma.$transaction(async (tx) => {
 
-        return this.prisma.$transaction(async (tx) => {
-            let invitation;
-            let responseMessage: string;
-
-            invitation = await tx.invitation.create({
-                data: {
-                    workspaceId,
-                    invitedUserId,
-                    senderUserId,
-                    role,
-                    message,
-                    status: 'PENDING',
-                },
-                include: {
-                    invitedUser: {
-                        select: { id: true, username: true, email: true },
+                const invitation = await tx.invitation.create({
+                    data: {
+                        workspaceId,
+                        invitedUserId,
+                        senderUserId,
+                        role,
+                        message,
+                        status: 'PENDING',
                     },
-                },
+                    include: {
+                        invitedUser: {
+                            select: { id: true, username: true, email: true },
+                        },
+                    },
+                });
+
+                await this.notificationsService.createNotification(
+                    {
+                        userId: invitedUserId,
+                        workspaceId: null,
+                        type: 'WORKSPACE_INVITE',
+                        title: 'Workspace invitation',
+                        message: `You have been invited to ${workspace.name}.`,
+                    },
+                    tx,
+                );
+
+                return {
+                    message: 'Invitation sent successfully.',
+                    invitation: invitation,
+                };
             });
-            responseMessage = 'Invitation sent successfully.';
-
-            await this.notificationsService.createNotification(
-                {
-                    userId: invitedUserId,
-                    workspaceId: null,
-                    type: 'WORKSPACE_INVITE',
-                    title: 'Workspace invitation',
-                    message: `You have been invited to ${workspace.name}.`,
-                },
-                tx,
-            );
-
-            return {
-                message: responseMessage,
-                invitation: invitation,
-            };
-        });
+        } catch (error) {
+            this.handleUniqueViolation(error);
+        }
     }
 
     async getMyPendingInvitations(userId: string) {
@@ -196,6 +192,13 @@ export class InvitationsService {
                         id: true,
                         name: true,
                         description: true,
+                    },
+                },
+                senderUser: {
+                    select: {
+                        id: true,
+                        username: true,
+                        email: true,
                     },
                 },
             },
@@ -229,56 +232,60 @@ export class InvitationsService {
         };
     }
 
-        async acceptInvitation(invitationId: string, userId: string) {
-        return this.prisma.$transaction(async (tx) => {
-
-            const invitation = await this.validateAndGetPendingInvitation(
-                invitationId,
-                userId,
-                tx,
-            );
-
-            const result = await tx.invitation.deleteMany({
-                where: {
-                    id: invitationId,
-                    invitedUserId: userId,
-                    status: 'PENDING',
-                },
-            });
-
-            if (result.count !== 1) {
-                throw new BadRequestException(
-                    'This invitation is no longer pending.',
-                );
-            }
-
-            const membership = await tx.workspaceMember.create({
-                data: {
-                    workspaceId: invitation.workspaceId,
+    async acceptInvitation(invitationId: string, userId: string) {
+        try {
+            return await this.prisma.$transaction(async (tx) => {
+    
+                const invitation = await this.validateAndGetPendingInvitation(
+                    invitationId,
                     userId,
-                    role: invitation.role,
-                    status: 'ACTIVE',
-                },
+                    tx,
+                );
+    
+                const result = await tx.invitation.deleteMany({
+                    where: {
+                        id: invitationId,
+                        invitedUserId: userId,
+                        status: 'PENDING',
+                    },
+                });
+    
+                if (result.count !== 1) {
+                    throw new BadRequestException(
+                        'This invitation is no longer pending.',
+                    );
+                }
+    
+                const membership = await tx.workspaceMember.create({
+                    data: {
+                        workspaceId: invitation.workspaceId,
+                        userId,
+                        role: invitation.role,
+                        status: 'ACTIVE',
+                    },
+                });
+    
+                await this.notificationsService.createNotification(
+                    {
+                        userId: invitation.senderUserId,
+                        workspaceId: invitation.workspaceId,
+                        type: 'WORKSPACE_INVITE_RESPONSE',
+                        title: 'Invitation accepted',
+                        message: `${invitation.invitedUser.username} accepted the invitation and joined ${invitation.workspace.name}.`,
+                    },
+                    tx,
+                );
+    
+                return {
+                    message:
+                        'Invitation accepted successfully. Welcome to the workspace!',
+                    invitation,
+                    membership,
+                };
             });
-
-            await this.notificationsService.createNotification(
-                {
-                    userId: invitation.senderUserId,
-                    workspaceId: invitation.workspaceId,
-                    type: 'WORKSPACE_INVITE_RESPONSE',
-                    title: 'Invitation accepted',
-                    message: `${invitation.invitedUser.username} accepted the invitation and joined ${invitation.workspace.name}.`,
-                },
-                tx,
-            );
-
-            return {
-                message:
-                    'Invitation accepted successfully. Welcome to the workspace!',
-                invitation,
-                membership,
-            };
-        });
+        } catch (error) {
+            this.handleUniqueViolation(error);
+        }
     }
 
     async rejectInvitation(invitationId: string, userId: string) {
@@ -320,4 +327,28 @@ export class InvitationsService {
             };
         });
     }
+
+    async cancelInvitation(
+        workspaceId: string,
+        invitationId: string,
+        requesterRole: WorkspaceRole,
+    ) {
+        const result = await this.prisma.invitation.deleteMany({
+            where: {
+                id: invitationId,
+                workspaceId,
+                status: 'PENDING',
+                ...(requesterRole === 'SOC_ADMIN' ? { role: 'ANALYST' } : {}),
+            },
+        });
+
+        if (result.count !== 1) {
+            throw new NotFoundException('Pending invitation not found.');
+        }
+
+        return {
+            message: 'Invitation cancelled successfully.',
+        };
+    }
 }
+

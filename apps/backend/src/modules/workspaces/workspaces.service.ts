@@ -74,7 +74,6 @@ export class WorkspacesService {
                 members: {
                     some: {
                         userId,
-                        status: 'ACTIVE',
                     },
                 },
             },
@@ -88,9 +87,8 @@ export class WorkspacesService {
                 members: {
                     where: {
                         userId,
-                        status: 'ACTIVE',
                     },
-                    select: { role: true },
+                    select: { role: true, status: true},
                 },
             },
             orderBy: {
