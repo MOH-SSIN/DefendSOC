@@ -71,10 +71,11 @@ export class WorkspaceMembersService {
         targetUserId: string,
         dto: UpdateMemberDto,
         currentUserId: string,
+        requesterRole: WorkspaceRole,
     ) {
         if (targetUserId === currentUserId) {
             throw new BadRequestException(
-                'You cannot modify your own role or status in the workspace.',
+                'You cannot modify your own role or status.',
             );
         }
 
@@ -84,19 +85,72 @@ export class WorkspaceMembersService {
             );
         }
 
-        await this.validateMembershipExists(workspaceId, targetUserId);
+        const targetMember = await this.validateMembershipExists(
+            workspaceId,
+            targetUserId,
+        );
+
+        if (targetMember.role === 'OWNER') {
+            throw new BadRequestException(
+                'The workspace OWNER cannot be modified.',
+            );
+        }
+
+        if (requesterRole === 'SOC_ADMIN') {
+
+            if (dto.role !== undefined) {
+                throw new BadRequestException(
+                    'SOC_ADMIN cannot change member roles.',
+                );
+            }
+
+            if (targetMember.role !== 'ANALYST') {
+                throw new BadRequestException(
+                    'SOC_ADMIN can only modify ANALYST members.',
+                );
+            }
+        }
+
+        if (requesterRole === 'OWNER' && dto.role === 'OWNER') {
+            throw new BadRequestException(
+                'You cannot assign the OWNER role to another member.',
+            );
+        }
+
+        if (
+            requesterRole === 'OWNER' &&
+            dto.role === 'SOC_ADMIN' &&
+            targetMember.role !== 'SOC_ADMIN'
+        ) {
+            const existingAdmin = await this.prisma.workspaceMember.findFirst({
+                where: {
+                    workspaceId,
+                    role: 'SOC_ADMIN',
+                },
+            });
+
+            if (existingAdmin) {
+                throw new BadRequestException(
+                    'This workspace already has a SOC_ADMIN.',
+                );
+            }
+        }
 
         const updatedMember = await this.prisma.workspaceMember.update({
             where: {
                 userId_workspaceId: {
                     userId: targetUserId,
-                    workspaceId: workspaceId,
+                    workspaceId,
                 },
             },
             data: dto,
             include: {
                 user: {
-                    select: { id: true, username: true, email: true },
+                    select: {
+                        id: true,
+                        username: true,
+                        email: true,
+                    },
                 },
             },
         });
@@ -111,6 +165,7 @@ export class WorkspaceMembersService {
         workspaceId: string,
         targetUserId: string,
         currentUserId: string,
+        requesterRole: WorkspaceRole,
     ) {
         if (targetUserId === currentUserId) {
             throw new BadRequestException(
@@ -118,19 +173,37 @@ export class WorkspaceMembersService {
             );
         }
 
-        await this.validateMembershipExists(workspaceId, targetUserId);
+        const targetMember = await this.validateMembershipExists(
+            workspaceId,
+            targetUserId,
+        );
 
-        await this.prisma.workspaceMember.delete ({
+        if (targetMember.role === 'OWNER') {
+            throw new BadRequestException(
+                'The workspace OWNER cannot be removed.',
+            );
+        }
+
+        if (
+            requesterRole === 'SOC_ADMIN' &&
+            targetMember.role !== 'ANALYST'
+        ) {
+            throw new BadRequestException(
+                'SOC_ADMIN can only remove ANALYST members.',
+            );
+        }
+
+        await this.prisma.workspaceMember.delete({
             where: {
                 userId_workspaceId: {
                     userId: targetUserId,
-                    workspaceId: workspaceId,
+                    workspaceId,
                 },
             },
         });
 
         return {
-                message: 'Workspace member removed successfully',
-            };
+            message: 'Workspace member removed successfully',
+        };
     }
 }

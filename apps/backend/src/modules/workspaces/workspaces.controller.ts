@@ -38,7 +38,7 @@ export class WorkspacesController {
 
     @Patch(':id')
     @UseGuards(WorkspaceRolesGuard)
-    @Roles('ADMIN')
+    @Roles('OWNER')
     @HttpCode(HttpStatus.OK)
     async update(
         @Param('id', ParseUUIDPipe) workspaceId: string,
@@ -49,7 +49,7 @@ export class WorkspacesController {
 
     @Delete(':id')
     @UseGuards(WorkspaceRolesGuard)
-    @Roles('ADMIN')
+    @Roles('OWNER')
     @HttpCode(HttpStatus.OK)
     async remove(
         @Param('id', ParseUUIDPipe) workspaceId: string,

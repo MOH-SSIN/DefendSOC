@@ -29,29 +29,32 @@ export class WorkspacesService {
         return `${baseSlug}-${suffix}`;
     }
 
+    private generateAuthToken(): string {
+        return randomBytes(32).toString('hex');
+    }
+
     async create(userId: string, dto: CreateWorkspaceDto) {
 
         const slug = this.generateWorkspaceSlug(dto.name);
+        const authToken = this.generateAuthToken();
 
-        // Prisma Transaction: Create the Workspace + Add the creator as a WorkspaceMember (ADMIN)
         const result = await this.prisma.$transaction(async (tx) => {
 
-            // Create the workspace record
             const workspace = await tx.workspace.create({
                 data: {
                     name: dto.name,
                     slug,
                     description: dto.description,
+                    authToken,
                     ownerId: userId,
                 },
             });
 
-            // Automatically create the WorkspaceMember link with an ADMIN role
             await tx.workspaceMember.create({
                 data: {
                     userId: userId,
                     workspaceId: workspace.id,
-                    role: 'ADMIN',
+                    role: 'OWNER',
                     status: 'ACTIVE',
                 },
             });
@@ -73,6 +76,21 @@ export class WorkspacesService {
                         userId,
                         status: 'ACTIVE',
                     },
+                },
+            },
+            select: {
+                id: true,
+                name: true,
+                slug: true,
+                description: true,
+                createdAt: true,
+                updatedAt: true,
+                members: {
+                    where: {
+                        userId,
+                        status: 'ACTIVE',
+                    },
+                    select: { role: true },
                 },
             },
             orderBy: {
@@ -141,6 +159,14 @@ export class WorkspacesService {
                         slug: this.generateWorkspaceSlug(dto.name!),
                     }
                     : {}),
+            },
+            select: {
+                id: true,
+                name: true,
+                slug: true,
+                description: true,
+                createdAt: true,
+                updatedAt: true,
             },
         });
 

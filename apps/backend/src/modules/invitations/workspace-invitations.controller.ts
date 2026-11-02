@@ -1,9 +1,10 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, UseGuards, ParseUUIDPipe } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, UseGuards, ParseUUIDPipe, Req } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { WorkspaceRolesGuard } from '../../common/guards/workspace-roles.guard.js';
 import { InvitationsService } from './invitations.service.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { CreateInvitationDto } from './dto/create-invitation.dto.js';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 
 @Controller('workspaces/:workspaceId/invitations')
 @UseGuards(JwtAuthGuard, WorkspaceRolesGuard)
@@ -11,17 +12,24 @@ export class WorkspaceInvitationsController {
     constructor (private readonly invitationService: InvitationsService) {}
 
     @Post()
-    @Roles('ADMIN')
+    @Roles('OWNER', 'SOC_ADMIN')
     @HttpCode(HttpStatus.CREATED)
     async createInvitation(
         @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
         @Body() dto: CreateInvitationDto,
+        @CurrentUser('userId') senderUserId: string,
+        @Req() request: any,
     ) {
-        return this.invitationService.createInvitation(workspaceId, dto);
+        return this.invitationService.createInvitation(
+            workspaceId,
+            dto,
+            senderUserId,
+            request.workspaceMember.role
+        );
     }
 
     @Get()
-    @Roles('ADMIN')
+    @Roles('OWNER', 'SOC_ADMIN')
     @HttpCode(HttpStatus.OK)
     async getWorkspaceInvitation(
         @Param('workspaceId',ParseUUIDPipe) workspaceId: string,

@@ -13,7 +13,6 @@ export class WorkspaceMembersController {
     constructor (private readonly workspaceMembersService: WorkspaceMembersService) {}
 
     @Get()
-    @Roles('ANALYST', 'ADMIN')
     @HttpCode(HttpStatus.OK)
     async findAll(
         @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
@@ -26,32 +25,36 @@ export class WorkspaceMembersController {
     }
 
     @Patch(':userId')
-    @Roles('ADMIN')
+    @Roles('OWNER', 'SOC_ADMIN')
     async updateMember(
         @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
         @Param('userId', ParseUUIDPipe) userId: string,
         @Body() dto: UpdateMemberDto,
         @CurrentUser('userId') currentUserId: string,
+        @Req() request: any,
     ) {
         return this.workspaceMembersService.updateMember(
             workspaceId,
             userId,
             dto,
             currentUserId,
+            request.workspaceMember.role,
         );
     }
 
     @Delete(':userId')
-    @Roles('ADMIN')
+    @Roles('OWNER', 'SOC_ADMIN')
     async removeMember(
         @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
         @Param('userId', ParseUUIDPipe) userId: string,
         @CurrentUser('userId') currentUserId: string,
+        @Req() request: any,
     ) {
         return this.workspaceMembersService.removeMember(
             workspaceId,
             userId,
             currentUserId,
+            request.workspaceMember.role,
         );
     }
 }

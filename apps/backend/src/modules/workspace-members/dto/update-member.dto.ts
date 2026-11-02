@@ -1,10 +1,10 @@
-import { IsEnum, IsIn, ValidateIf } from 'class-validator';
+import { IsEnum, ValidateIf } from 'class-validator';
 import { WorkspaceMemberStatus, WorkspaceRole } from 'database';
 
 export class UpdateMemberDto {
     @ValidateIf((_object, value) => value !== undefined)
-    @IsIn(['ANALYST', 'VIEWER'], {
-        message: 'Role must be ANALYST or VIEWER.',
+    @IsEnum(WorkspaceRole, {
+        message: 'Role must be OWNER, SOC_ADMIN or ANALYST.',
     })
     role?: WorkspaceRole;
 
