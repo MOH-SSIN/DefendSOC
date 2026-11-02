@@ -40,11 +40,6 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     server.use(wsJwtGuard.createWsJwtMiddleware()); // Replace with actual JWT verification logic
     console.log('🛡️ Chat Gateway initialized and secured.');
   }
-  
-  @Get('healthy')
-  healthCheck() {
-    return { status: 'ok', message: 'Chat Gateway is healthy' };
-  }
 
   @UseGuards(JwtAuthGuard)
   @Get('user-sessions')

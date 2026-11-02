@@ -1,4 +1,4 @@
-import { PrismaClient, WorkspaceRole, ChannelType, FriendshipStatus } from '../generated/client';
+import { PrismaClient, WorkspaceRole, ChannelType, FriendshipStatus } from '../generated/nest_client/index.js';
 
 const prisma = new PrismaClient();
 
