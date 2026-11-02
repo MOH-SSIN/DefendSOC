@@ -1,0 +1,10 @@
+generator Client {
+  provider = "prisma-client-js"
+  output   = "../generated/fastapi_client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+

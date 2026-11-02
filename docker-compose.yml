@@ -1,68 +1,27 @@
 networks:
-  default:
-    name: defendsoc-network
+  defendsoc-network:
+    driver: bridge
+  wazuh-isolated:
     driver: bridge
 
 volumes:
-  defendsoc_pg_data:
-    name: defendsoc_pg_data
+  pg_data_nest:
+    name: pg_data_nest
     driver: local
     driver_opts:
-      device: ${HOME}/Desktop/Data
+      device: ${HOME}/Desktop/Data/nest
+      o: bind
+      type: none
+  pg_data_fastapi:
+    name: pg_data_fastapi
+    driver: local
+    driver_opts:
+      device: ${HOME}/Desktop/Data/fastapi
       o: bind
       type: none
 
 services:
-  database:
-    image: postgres:16-alpine
-    container_name: defendsoc-db
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
-    volumes:
-      - defendsoc_pg_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
-  backend:
-    build:
-      context: .
-      dockerfile: apps/backend/Dockerfile
-    container_name: defendsoc-backend
-    restart: unless-stopped
-    expose:
-      - "3166"
-    depends_on:
-      database:
-        condition: service_healthy
-    environment:
-      NODE_ENV: production
-      BACKEND_PORT: 3166
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}?schema=public
-      JWT_SECRET: ${JWT_SECRET}
-      EMAIL_HOST: ${EMAIL_HOST}
-      EMAIL_PORT: ${EMAIL_PORT}
-      EMAIL_USER: ${EMAIL_USER}
-      EMAIL_APP_PASSWORD: ${EMAIL_APP_PASSWORD}
-
-  frontend:
-    build:
-      context: .
-      dockerfile: apps/frontend/Dockerfile
-    container_name: defendsoc-frontend
-    restart: unless-stopped
-    expose:
-      - "80"
-    depends_on:
-      - backend
-
+  # --- ENTRY POINT ---
   nginx:
     build:
       context: .
@@ -72,6 +31,117 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    networks:
+      - defendsoc-network
     depends_on:
-      - backend
-      - frontend
+      - backend-nest
+      - backend-fastapi
+      - backend-correlation
+
+  # --- PLANE A: CORE (NestJS) ---
+  database-nest:
+    image: postgres:16-alpine
+    container_name: defendsoc-db-nest
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${UPG_1}
+      POSTGRES_PASSWORD: ${PG1_PASS}
+      POSTGRES_DB: ${PG1_DB}
+    ports:
+      - "${PG1_PORT:-5432}:5432"
+    volumes:
+      - pg_data_nest:/var/lib/postgresql/data
+    networks:
+      - defendsoc-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${UPG_1} -d ${PG1_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend-nest:
+    build:
+      context: .
+      dockerfile: apps/backend-nest/Dockerfile
+    container_name: defendsoc-backend-nest
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${UPG_1}:${PG1_PASS}@database-nest:5432/${PG1_DB}?schema=public
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
+    networks:
+      - defendsoc-network
+    depends_on:
+      database-nest:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    container_name: defendsoc-frontend
+    restart: unless-stopped
+    networks:
+      - defendsoc-network
+    depends_on:
+      - backend-nest
+
+  # # --- PLANE B: SIEM API (FastAPI) ---
+  database-fastapi:
+    image: postgres:16-alpine
+    container_name: defendsoc-db-fastapi
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${UPG_2}
+      POSTGRES_PASSWORD: ${PG2_PASS}
+      POSTGRES_DB: ${PG2_DB}
+    ports:
+      - "${PG2_PORT:-5433}:5432"
+    volumes:
+      - pg_data_fastapi:/var/lib/postgresql/data
+    networks:
+      - defendsoc-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${UPG_2} -d ${PG2_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend-fastapi:
+    build:
+      context: ./apps/backend-fastapi
+    container_name: defendsoc-backend-fastapi
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}?schema=public
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
+    networks:
+      - defendsoc-network
+      - default
+    depends_on:
+      database-fastapi:
+        condition: service_healthy
+
+  backend-correlation:
+    build:
+      context: ./apps/backend-correlation
+    container_name: defendsoc-correlation
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}?schema=public
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
+    networks:
+      - defendsoc-network
+      - wazuh-isolated
+      - default
+    depends_on:
+      database-fastapi:
+        condition: service_healthy
+  # wazuh-agent:
+  #   image: wazuh/wazuh-manager:4.7.0
+  #   container_name: defendsoc-wazuh
+  #   restart: unless-stopped
+  #   networks:
+  #     - wazuh-isolated

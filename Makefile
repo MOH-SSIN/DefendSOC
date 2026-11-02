@@ -4,23 +4,32 @@ all: up
 
 # 1. Full Production Stack (Single-Command 42 Mandate)
 up:
-	@echo "📁 Ensuring persistent data directory exists..."
-	mkdir -p ${HOME}/Desktop/Data
-	@echo "🚀 Booting up the full DefendSOC stack (HTTPS on port 443)..."
-	HOME=${HOME} docker compose up --build -d
+	@echo "📁 Ensuring persistent data directories exist..."
+	mkdir -p $(HOME)/Desktop/Data/nest
+	mkdir -p $(HOME)/Desktop/Data/fastapi
+	@echo "🚀 Booting up the DefendSOC environment..."
+	docker compose up --build -d 
 
 # 2. Hybrid Dev Mode (Only Postgres in Docker, run NestJS & Vite on Host)
 up-database:
-	@echo "📁 Ensuring persistent data directory exists..."
-	mkdir -p ${HOME}/Desktop/Data
+	@echo "📁 Ensuring persistent data directories exist..."
+	mkdir -p $(HOME)/Desktop/Data/nest
+	mkdir -p $(HOME)/Desktop/Data/fastapi
 	@echo "🐘 Booting up PostgreSQL database for local dev..."
-	HOME=${HOME} docker compose up -d database
+	HOME=${HOME} docker compose up -d database-nest database-fastapi
+# database-fastapi
 
-show-database-logs:
-	docker compose logs -f database
+show-nestDB-logs:
+	docker compose logs -f database-nest
 
-exec-database:
-	docker exec -it defendsoc-db psql -U defendsoc -d defendsoc_db
+show-fastDB-logs:
+	docker compose logs -f database-fastapi
+
+exec-nestDB-logs:
+	docker exec -it database-nest psql -U ${UPG_1} -d ${PG1_DB}
+
+exec-fastDB-logs:
+	docker exec -it database-fastapi psql -U ${UPG_2} -d ${PG2_DB}
 
 # 3. Service Logs
 logs:
