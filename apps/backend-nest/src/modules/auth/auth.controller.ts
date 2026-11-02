@@ -17,6 +17,9 @@ import { ResendOtpDto } from './dto/resend-otp.dto.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js'
 import { ResetPasswordDto } from './dto/reset-password.dto.js'
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { VerifyTwoFactorSetupDto } from './dto/verify-2fa.dto.js' 
+import { DisableTwoFactorDto } from './dto/disable-2fa.dto.js';
 
 @Controller('auth')
 export class AuthController
@@ -41,15 +44,17 @@ export class AuthController
     {
         const result = await this.authService.login(dto);
 
-        res.cookie('access_token',
-                    result.accessToken,
-                {
-                    httpOnly: true,
-                    secure: false,
-                    sameSite:'lax',
-                    path : '/',
-                })
-        
+        if (result.accessToken)
+        {
+            res.cookie('access_token',
+                        result.accessToken,
+                    {
+                        httpOnly: true,
+                        secure: false,
+                        sameSite:'lax',
+                        path : '/',
+                    })
+        }
         return result;
     }
 
@@ -82,12 +87,12 @@ export class AuthController
 
     @UseGuards(JwtAuthGuard)
     @Post('logout')
-    logout(
+    async logout(
         @Request() req : any,
         @Res({ passthrough: true }) res: Response
     )
     {
-        const result =  this.authService.logout(
+        const result =  await this.authService.logout(//le cookie n’est supprimé qu’apres la revocation reussie
             req.user.userId,
             req.user.jti,
             req.user.exp,
@@ -101,6 +106,48 @@ export class AuthController
         });
 
         return result;
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Post('2fa/enable')
+    async enableTwoFactor(@CurrentUser('userId') userId: string)
+    {
+        return this.authService.enableTwoFactor(userId);
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Post('2fa/verify-setup')
+    async verifyTwoFactorSetup(
+        @CurrentUser('userId') userId :string,
+        @Body() dto: VerifyTwoFactorSetupDto
+    )
+    {
+        return this.authService.verifyTwoFactorSetup(
+            userId,
+            dto.code
+        )
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Post('2fa/backup-codes/regenerate')
+    @HttpCode(HttpStatus.OK)
+    async regenerateBackupCodes(
+        @CurrentUser('userId') userId: string,
+        @Body() dto: VerifyTwoFactorSetupDto,
+    )
+    {
+        return this.authService.regenerateBackupCodes(userId, dto.code);
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Post('2fa/disable')
+    @HttpCode(HttpStatus.OK)
+    async disableTwoFactor(
+        @CurrentUser('userId') userId: string,
+        @Body() dto: DisableTwoFactorDto,
+    )
+    {
+        return this.authService.disableTwoFactor(userId, dto);
     }
 }
 
