@@ -42,17 +42,5 @@ export class ChatService {
         })).reverse();
     }
 
-    async sendMessageInChannel({ senderId, channelId, content }: { senderId: string; channelId: string; content: string; }) {
-        console.log(`💬 Sending message in channel ${channelId} by user ${senderId}`);
-        await this.verifyUserChannelExist({ senderId, channelId });
-        const message = await this.prisma.message.create({
-            data: {
-                content,
-                senderId,
-                channelId,
-            },
-        });
-        console.log(`💬 Message sent in channel ${channelId} by user ${senderId}`);
-        return message;
-    }
+    
 }

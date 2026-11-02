@@ -36,7 +36,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "cookie-parser": "^1.4.7",
-    "database": "workspace:*",
+    "database-nest": "workspace:*",
     "nodemailer": "^10.1.7",
     "otplib": "^13.5.0",
     "passport": "^0.7.0",

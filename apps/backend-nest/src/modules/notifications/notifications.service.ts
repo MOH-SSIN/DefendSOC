@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, NotificationType } from 'database';
+import { Prisma, NotificationType } from 'database-nest';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 type CreateNotificationInput = {

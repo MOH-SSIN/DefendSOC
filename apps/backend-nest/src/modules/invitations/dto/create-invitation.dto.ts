@@ -1,6 +1,6 @@
 import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 import { Transform } from 'class-transformer'
-import { InvitationRole } from 'database';
+import { InvitationRole } from 'database-nest';
 
 export class CreateInvitationDto {
   @IsEmail()

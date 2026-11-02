@@ -32,12 +32,17 @@ INFO-PLUS-IMPORTSNTE.log
 # Monorepo Specifics (DefendSOC)
 # =========================
 # Ignore the generated Prisma client to prevent massive Git diffs
-packages/database/generated/client/
-packages/database/node_modules/
-packages/database/.env
+packages/database-nest/generated/client-nestjs/
+packages/database-nest/node_modules/
+packages/database-nest/.env
+
+# Ignore the generated Prisma client to prevent massive Git diffs
+packages/database-fast/generated/client-fastapi/
+packages/database-fast/node_modules/
+packages/database-fast/.env
 
 # Ignore compiled NestJS and React outputs
-apps/backend/dist/
+apps/backend-nest/dist/
 apps/frontend/dist/
 apps/frontend/dist-ssr/
 

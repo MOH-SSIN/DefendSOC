@@ -163,7 +163,7 @@ HTTP Request ---> Controller ---> Service ---> PrismaService ---> PostgreSQL
 ....
 ....
 
-## Kifach import { PrismaClient } from 'database' khddama f l-Monorepo
+## Kifach import { PrismaClient } from 'database-nest' khddama f l-Monorepo
 
 3lach khddama bla matkoun f npm registry?pnpm workspaces:
 
@@ -174,7 +174,7 @@ HTTP Request ---> Controller ---> Service ---> PrismaService ---> PostgreSQL
   ```ts
   export * from "./generated/client/client";
   ```
-  hadchy 3lach mli kadir _import { PrismaClient } from 'database'_, Node.js o TypeScript kay9raw direct l-types o engine li t-generaw b _prisma generate_ f _packages/database_!
+  hadchy 3lach mli kadir _import { PrismaClient } from 'database-nest'_, Node.js o TypeScript kay9raw direct l-types o engine li t-generaw b _prisma generate_ f _packages/database_!
 
 ```ts
 apps/backend/src/

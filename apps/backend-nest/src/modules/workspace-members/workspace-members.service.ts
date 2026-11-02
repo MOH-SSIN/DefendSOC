@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { UpdateMemberDto } from './dto/update-member.dto.js';
-import { WorkspaceRole } from 'database';
+import { WorkspaceRole } from 'database-nest';
 
 @Injectable()
 export class WorkspaceMembersService {

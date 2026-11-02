@@ -1,5 +1,4 @@
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { User } from '../../../../../packages/database-nest/generated/nest_client/index.js'
 import { SignupDto } from '../auth/dto/signup.dto.js';
 import * as bcrypt from 'bcrypt';
 import {
@@ -20,6 +19,7 @@ import { EmailService } from '../email/email.service.js';
 import { ResendOtpDto } from '../auth/dto/resend-otp.dto.js';
 import { VerifyEmailChangeDto } from './dto/verify-email-change.dto.js'
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { User } from 'database-nest';
 
 //les Donnees public sans exposer Password ,...
 export const userPublicSelect = {

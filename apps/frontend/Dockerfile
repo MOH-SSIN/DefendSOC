@@ -10,7 +10,7 @@ COPY apps/frontend ./apps/frontend
 COPY packages/database-nest ./packages/database-nest
 
 RUN pnpm install --frozen-lockfile
-# Generate Prisma types first in case frontend imports shared types from 'database'
+# Generate Prisma types first in case frontend imports shared types from 'database-nest'
 RUN pnpm --filter database-nest run generate
 RUN pnpm --filter frontend run build
 

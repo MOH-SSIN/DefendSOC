@@ -1,5 +1,5 @@
 import { IsEnum, IsIn, ValidateIf } from 'class-validator';
-import { WorkspaceMemberStatus, WorkspaceRole } from 'database';
+import { WorkspaceMemberStatus, WorkspaceRole } from 'database-nest';
 
 export class UpdateMemberDto {
     @ValidateIf((_object, value) => value !== undefined)

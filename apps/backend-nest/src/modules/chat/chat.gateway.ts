@@ -2,20 +2,20 @@ import {
   WebSocketGateway,
   WebSocketServer,
   OnGatewayInit,
-  OnGatewayConnection ,
+  OnGatewayConnection,
   OnGatewayDisconnect,
   SubscribeMessage,
   MessageBody,
   ConnectedSocket
 } from '@nestjs/websockets';
 import { Server } from 'socket.io';
+import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import * as wsJwtGuard from '../../common/guards/ws-jwt.guard.js';
 import { SendMessageInChannelDto } from './dto/send-message_in_channel.dto.js';
-import { Get, UseFilters, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { ChatService } from './chat.service.js';
+import { UseFilters, UsePipes, ValidationPipe } from '@nestjs/common';
 import { WsAllExceptionsFilter } from '../../common/filters/all-exceptions.filter.js';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
-import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 
 @UseFilters(new WsAllExceptionsFilter())
 @WebSocketGateway({
@@ -33,20 +33,14 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   private activeSessions = new Map<string, Set<string>>();
 
   constructor(
+    private readonly jwtService: JwtService,
     private readonly prisma: PrismaService,
+    private readonly chatService: ChatService,
   ) { }
 
   afterInit(server: Server) {
-    server.use(wsJwtGuard.createWsJwtMiddleware()); // Replace with actual JWT verification logic
+    server.use(wsJwtGuard.createWsJwtMiddleware(this.jwtService));
     console.log('🛡️ Chat Gateway initialized and secured.');
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Get('user-sessions')
-  getUserSessions(@CurrentUser() user: any) {
-    const userId = user.id;
-    const sessions = this.activeSessions.get(userId);
-    return { userId, activeSessions: sessions ? Array.from(sessions) : [] };
   }
 
   // STEP 2: Connection Lifecycle

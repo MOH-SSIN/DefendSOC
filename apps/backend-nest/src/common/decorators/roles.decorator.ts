@@ -1,5 +1,5 @@
 import { SetMetadata } from '@nestjs/common';
-import { WorkspaceRole } from 'database';
+import { WorkspaceRole } from 'database-nest';
 
 export const ROLES_KEY = 'roles';
 

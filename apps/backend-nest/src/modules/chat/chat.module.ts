@@ -4,17 +4,9 @@ import { ChatController } from './chat.controller.js';
 import { ChatService } from './chat.service.js';
 import { ChatGateway } from './chat.gateway.js';
 import { createWsJwtMiddleware } from '../../common/guards/ws-jwt.guard.js';
-import { ConfigService } from '@nestjs/config';
 
 @Module({
-  imports: [
-    JwtModule.registerAsync({
-      inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET'),
-      }),
-    }),
-  ],
+  imports: [JwtModule.register({})],
   controllers: [ChatController],
   providers: [
     ChatService,

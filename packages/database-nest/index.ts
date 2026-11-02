@@ -1,1 +1,1 @@
-export * from './generated/nest_client/index.js';
+export * from './generated/client-nestjs/index.js';

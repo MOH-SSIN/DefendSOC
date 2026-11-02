@@ -5,7 +5,7 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
-import { WorkspaceRole } from 'database';
+import { WorkspaceRole } from 'database-nest';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ROLES_KEY } from '../decorators/roles.decorator.js';
 import { Reflector } from '@nestjs/core';
