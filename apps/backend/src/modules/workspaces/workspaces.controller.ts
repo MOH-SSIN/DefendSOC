@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Patch, Delete, Param, Body, ParseUUIDPipe, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Get, Patch, Delete, Param, Body, ParseUUIDPipe, UseGuards, Res, HttpCode, HttpStatus } from '@nestjs/common';
 import { WorkspacesService } from './workspaces.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
@@ -6,6 +6,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { WorkspaceRolesGuard } from '../../common/guards/workspace-roles.guard.js';
+import type { Response } from 'express';
 
 @Controller('workspaces')
 @UseGuards(JwtAuthGuard)
@@ -55,5 +56,20 @@ export class WorkspacesController {
         @Param('id', ParseUUIDPipe) workspaceId: string,
     ) {
         return this.workspacesService.remove(workspaceId);
+    }
+
+    @Get(':id/download-script')
+    @UseGuards(WorkspaceRolesGuard)
+    @Roles('OWNER')
+    @HttpCode(HttpStatus.OK)
+    async downloadScript(
+        @Param('id', ParseUUIDPipe) workspaceId: string,
+        @Res() res: Response,
+    ) {
+        const scriptContent = await this.workspacesService.generatePersonalizedScript(workspaceId);
+
+        res.setHeader('Content-Type', 'text/x-sh');
+        res.setHeader('Content-Disposition', 'attachment; filename="defendsoc-agent.sh"');
+        res.send(scriptContent);
     }
 }

@@ -3,6 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
+import * as path from 'node:path';
+import * as fs from 'fs/promises';
 
 @Injectable()
 export class WorkspacesService {
@@ -85,7 +87,7 @@ export class WorkspacesService {
                 },
             });
 
-            await this.sendTokenToFastApi(workspace.authToken);
+            // await this.sendTokenToFastApi(workspace.authToken);
 
             return workspace;
         });
@@ -225,6 +227,29 @@ export class WorkspacesService {
             }
 
             throw error;
+        }
+    }
+
+
+    async generatePersonalizedScript(workspaceId: string) : Promise<string> {
+        const workspace = await this.prisma.workspace.findUnique({
+            where: {id: workspaceId },
+        });
+
+        if (!workspace) {
+            throw new NotFoundException('Workspace not found');
+        }
+
+        try {
+            const templatePath = path.join(process.cwd(), 'templates', 'script.sh');
+            let scriptTemplate = await fs.readFile(templatePath, 'utf-8');
+
+            scriptTemplate = scriptTemplate.replace('{{AUTH_TOKEN}}', workspace.authToken);
+
+            return scriptTemplate;
+        } catch (error) {
+            console.log('Failed to read or parse script template:', (error as Error).message);
+            throw new InternalServerErrorException('Could not generate ingestion script.');
         }
     }
 }
