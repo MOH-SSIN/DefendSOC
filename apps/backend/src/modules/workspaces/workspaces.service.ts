@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
@@ -33,6 +33,32 @@ export class WorkspacesService {
         return randomBytes(32).toString('hex');
     }
 
+    private async sendTokenToFastApi(authToken: string) {
+        const fastapiUrl = process.env.BACKEND_FASTAPI_PORT || 'http://localhost:8000';
+
+        try {
+            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    authToken: authToken,
+                }),
+            });
+
+            if (!response.ok) {
+                const errorBody = await response.text();
+                throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`)
+            }
+
+            console.log('Successfully registered auth-token with FastAPI');
+        } catch (error) {
+            console.error('Failed to sync auth-token with FastAPI:', (error as Error).message);
+            throw new InternalServerErrorException('Failed to initialize workspace ingestion service.');
+        }
+    }
+
     async create(userId: string, dto: CreateWorkspaceDto) {
 
         const slug = this.generateWorkspaceSlug(dto.name);
@@ -58,6 +84,8 @@ export class WorkspacesService {
                     status: 'ACTIVE',
                 },
             });
+
+            await this.sendTokenToFastApi(workspace.authToken);
 
             return workspace;
         });
