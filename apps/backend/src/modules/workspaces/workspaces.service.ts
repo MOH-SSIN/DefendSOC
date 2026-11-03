@@ -61,6 +61,32 @@ export class WorkspacesService {
         }
     }
 
+    private async removeTokenFromFastApi(authToken: string) {
+        const fastapiUrl = process.env.BACKEND_FASTAPI_PORT || 'http://localhost:8000';
+
+        try {
+            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    authToken: authToken,
+                }),
+            });
+
+            if (!response.ok) {
+                const errorBody = await response.text();
+                throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`);
+            }
+
+            console.log('Successfully notified FastAPI to purge logs for auth-token');
+        } catch (error) {
+            console.error('Failed to sync workspace deletion with FastAPI:', (error as Error).message);
+            throw new InternalServerErrorException('Failed to clean up workspace ingestion data.');
+        }
+    }
+
     async create(userId: string, dto: CreateWorkspaceDto) {
 
         const slug = this.generateWorkspaceSlug(dto.name);
@@ -87,7 +113,7 @@ export class WorkspacesService {
                 },
             });
 
-            // await this.sendTokenToFastApi(workspace.authToken);
+            await this.sendTokenToFastApi(workspace.authToken);
 
             return workspace;
         });
@@ -206,9 +232,19 @@ export class WorkspacesService {
 
     async remove(workspaceId: string) {
         try {
+            const workspace = await this.prisma.workspace.findUnique({
+                where: { id: workspaceId },
+            });
+
+            if (!workspace) {
+                throw new NotFoundException('Workspace not found');
+            }
+
             await this.prisma.workspace.delete({
                 where: { id: workspaceId },
             });
+
+            await this.removeTokenFromFastApi(workspace.authToken);
 
             return {
                 message: 'Workspace deleted successfully',
