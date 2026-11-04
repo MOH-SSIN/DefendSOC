@@ -36,7 +36,7 @@ export class WorkspacesService {
     }
 
     private async sendTokenToFastApi(authToken: string) {
-        const fastapiUrl = process.env.BACKEND_FASTAPI_PORT || 'http://localhost:8000';
+        const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://localhost:8000';
 
         try {
             const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
@@ -62,7 +62,7 @@ export class WorkspacesService {
     }
 
     private async removeTokenFromFastApi(authToken: string) {
-        const fastapiUrl = process.env.BACKEND_FASTAPI_PORT || 'http://localhost:8000';
+        const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://localhost:8000';
 
         try {
             const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
@@ -113,10 +113,10 @@ export class WorkspacesService {
                 },
             });
 
-            await this.sendTokenToFastApi(workspace.authToken);
-
             return workspace;
         });
+        
+        await this.sendTokenToFastApi(authToken);
 
         return {
             message: 'Workspace successfully created',
@@ -231,25 +231,22 @@ export class WorkspacesService {
     }
 
     async remove(workspaceId: string) {
-        try {
-            const workspace = await this.prisma.workspace.findUnique({
-                where: { id: workspaceId },
-            });
+        const workspace = await this.prisma.workspace.findUnique({
+            where: { id: workspaceId },
+        });
+    
+        if (!workspace) {
+            throw new NotFoundException('Workspace not found');
+        }
 
-            if (!workspace) {
-                throw new NotFoundException('Workspace not found');
-            }
+        await this.removeTokenFromFastApi(workspace.authToken);
+
+        try {
 
             await this.prisma.workspace.delete({
                 where: { id: workspaceId },
             });
 
-            await this.removeTokenFromFastApi(workspace.authToken);
-
-            return {
-                message: 'Workspace deleted successfully',
-                id: workspaceId,
-            };
         } catch (error: unknown) {
             if (
                 typeof error === 'object' &&
@@ -261,9 +258,14 @@ export class WorkspacesService {
                     `Workspace with ID '${workspaceId}' not found.`,
                 );
             }
-
+            
             throw error;
         }
+
+        return {
+            message: 'Workspace deleted successfully',
+            id: workspaceId,
+        };
     }
 
 
