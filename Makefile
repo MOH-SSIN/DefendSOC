@@ -49,7 +49,7 @@ fclean:
 	@echo "🔥 Total reset: Removing containers, volumes, and images..."
 	docker compose down -v --rmi all --remove-orphans
 	docker system prune -f --volumes
-	docker run --rm -v $(HOME)/Desktop/Data:/data alpine sh -c "rm -rf /data/*"
+	rm -rf $(HOME)/Desktop/Data
 
 clean-repo:
 	@echo "🧹 Cleaning up node_modules and dist folders..."
