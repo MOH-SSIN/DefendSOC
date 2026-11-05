@@ -18,7 +18,7 @@ import { ForgotPasswordDto } from './dto/forgot-password.dto.js'
 import { ResetPasswordDto } from './dto/reset-password.dto.js'
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
-import { VerifyTwoFactorSetupDto } from './dto/verify-2fa.dto.js' 
+import { VerifyTwoFactorSetupDto } from './dto/verify-2fa.dto.js'
 import { DisableTwoFactorDto } from './dto/disable-2fa.dto.js';
 
 @Controller('auth')
