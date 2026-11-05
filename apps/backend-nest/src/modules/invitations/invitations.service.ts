@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException,
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateInvitationDto } from './dto/create-invitation.dto.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
-import { WorkspaceRole, Prisma } from 'database';
+import { WorkspaceRole, Prisma } from 'database-nest';
 
 @Injectable()
 export class InvitationsService {
