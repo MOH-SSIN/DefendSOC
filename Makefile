@@ -1,10 +1,6 @@
+include .env
+
 NAME = DefendSOC
-
-UPG_1=defendsoc_nestjs
-PG1_DB=defendsoc_db_nestjs
-
-UPG_2=defendsoc_fastapi
-PG2_DB=defendsoc_db_fastapi
 
 all: up
 
