@@ -23,11 +23,11 @@ async function bootstrap() {
 
   // CORS configuration for local React Vite client
   app.enableCors({
-    origin: process.env.VITE_FRONTEND_URL || 'http://localhost:3173',
+    origin: process.env.VITE_FRONTEND_URL || 'http://localhost:5173',
     credentials: true,
   });
 
-  const port = process.env.BACKEND_PORT || 3166;
+  const port = process.env.BACKEND_NEST_PORT || 3166;
   await app.listen(port);
   console.log(`Backend is running on http://localhost:${port}/api/v1/health`);
 }
