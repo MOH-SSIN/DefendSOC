@@ -44,7 +44,7 @@ export class WorkspaceRolesGuard implements CanActivate {
             context.getClass(),
         ]);
 
-        if  (!requiredRoles || requiredRoles.length == 0) {
+        if  (!requiredRoles || requiredRoles.length === 0) {
             return true;
         }
 

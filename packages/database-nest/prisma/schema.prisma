@@ -13,9 +13,9 @@ datasource db {
 // ==============================
 
 enum WorkspaceRole {
-  ADMIN
+  OWNER
+  SOC_ADMIN
   ANALYST
-  VIEWER
 }
 
 enum WorkspaceMemberStatus {
@@ -24,14 +24,12 @@ enum WorkspaceMemberStatus {
 }
 
 enum InvitationRole {
+  SOC_ADMIN
   ANALYST
-  VIEWER
 }
 
 enum InvitationStatus {
   PENDING
-  ACCEPTED
-  REJECTED
 }
 
 enum FriendshipStatus {
@@ -118,7 +116,8 @@ model User {
   backupCodes      TwoFactorBackupCode[]
   ownedWorkspaces  Workspace[]
   workspaceMembers WorkspaceMember[]
-  invitations      Invitation[]
+  invitations     Invitation[] @relation("InvitationReceiver")
+  sentInvitations Invitation[] @relation("InvitationSender")
   notifications    Notification[]
   claimedIncidents SocIncident[]         @relation("ClaimedIncidents")
 
@@ -165,6 +164,7 @@ model Workspace {
   slug        String   @unique
   ownerId     String   @map("owner_id")
   description String?  @db.Text
+  authToken   String   @unique
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
@@ -173,7 +173,6 @@ model Workspace {
   invitations   Invitation[]
   notifications Notification[]
   channels      Channel[] // Links chat channels to this workspace
-  apiKeys       WorkspaceApiKey[] // SOC Admin API keys for Viewer device log shipping
   incidents     SocIncident[] // Live SIEM alerts & incidents in this workspace
 
   @@map("workspaces")
@@ -193,6 +192,8 @@ model WorkspaceMember {
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@unique([userId, workspaceId])
+  @@index([workspaceId, role, status])
+  @@index([workspaceId, status])
   @@map("workspace_members")
 }
 
@@ -200,6 +201,7 @@ model Invitation {
   id            String           @id @default(uuid())
   workspaceId   String           @map("workspace_id")
   invitedUserId String           @map("invited_user_id")
+  senderUserId  String           @map("sender_user_id")
   role          InvitationRole
   status        InvitationStatus @default(PENDING)
   message       String?          @db.Text
@@ -207,27 +209,15 @@ model Invitation {
   updatedAt     DateTime         @updatedAt @map("updated_at")
 
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  invitedUser User      @relation(fields: [invitedUserId], references: [id], onDelete: Cascade)
+  invitedUser User      @relation("InvitationReceiver", fields: [invitedUserId], references: [id], onDelete: Cascade)
+  senderUser  User      @relation("InvitationSender", fields: [senderUserId], references: [id], onDelete: Cascade)
 
   @@unique([workspaceId, invitedUserId])
+  @@index([workspaceId, status])
+  @@index([senderUserId, workspaceId])
   @@map("invitations")
 }
 
-// Added: Allows SOC Admin to generate API Linker keys for Viewer servers/firewalls
-model WorkspaceApiKey {
-  id          String    @id @default(uuid())
-  workspaceId String    @map("workspace_id")
-  name        String // e.g., "Production Firewall Node 01"
-  keyPrefix   String    @map("key_prefix") // First 8 chars for UI display (e.g., "dsoc_live_...")
-  keyHash     String    @unique @map("key_hash") // SHA-256 hash verified by Ingestion Microservice
-  isActive    Boolean   @default(true) @map("is_active")
-  lastUsedAt  DateTime? @map("last_used_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
-
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-
-  @@map("workspace_api_keys")
-}
 
 // ==============================
 // MODELS: SOCIAL, CHAT & REALTIME (Dev 3 - Bader)

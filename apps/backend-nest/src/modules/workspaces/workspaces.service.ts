@@ -1,8 +1,10 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
+import * as path from 'node:path';
+import * as fs from 'fs/promises';
 
 @Injectable()
 export class WorkspacesService {
@@ -29,35 +31,92 @@ export class WorkspacesService {
         return `${baseSlug}-${suffix}`;
     }
 
+    private generateAuthToken(): string {
+        return randomBytes(32).toString('hex');
+    }
+
+    private async sendTokenToFastApi(authToken: string) {
+        const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://localhost:8000';
+
+        try {
+            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    authToken: authToken,
+                }),
+            });
+
+            if (!response.ok) {
+                const errorBody = await response.text();
+                throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`)
+            }
+
+            console.log('Successfully registered auth-token with FastAPI');
+        } catch (error) {
+            console.error('Failed to sync auth-token with FastAPI:', (error as Error).message);
+            throw new InternalServerErrorException('Failed to initialize workspace ingestion service.');
+        }
+    }
+
+    private async removeTokenFromFastApi(authToken: string) {
+        const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://localhost:8000';
+
+        try {
+            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    authToken: authToken,
+                }),
+            });
+
+            if (!response.ok) {
+                const errorBody = await response.text();
+                throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`);
+            }
+
+            console.log('Successfully notified FastAPI to purge logs for auth-token');
+        } catch (error) {
+            console.error('Failed to sync workspace deletion with FastAPI:', (error as Error).message);
+            throw new InternalServerErrorException('Failed to clean up workspace ingestion data.');
+        }
+    }
+
     async create(userId: string, dto: CreateWorkspaceDto) {
 
         const slug = this.generateWorkspaceSlug(dto.name);
+        const authToken = this.generateAuthToken();
 
-        // Prisma Transaction: Create the Workspace + Add the creator as a WorkspaceMember (ADMIN)
         const result = await this.prisma.$transaction(async (tx) => {
 
-            // Create the workspace record
             const workspace = await tx.workspace.create({
                 data: {
                     name: dto.name,
                     slug,
                     description: dto.description,
+                    authToken,
                     ownerId: userId,
                 },
             });
 
-            // Automatically create the WorkspaceMember link with an ADMIN role
             await tx.workspaceMember.create({
                 data: {
                     userId: userId,
                     workspaceId: workspace.id,
-                    role: 'ADMIN',
+                    role: 'OWNER',
                     status: 'ACTIVE',
                 },
             });
 
             return workspace;
         });
+        
+        await this.sendTokenToFastApi(authToken);
 
         return {
             message: 'Workspace successfully created',
@@ -71,8 +130,21 @@ export class WorkspacesService {
                 members: {
                     some: {
                         userId,
-                        status: 'ACTIVE',
                     },
+                },
+            },
+            select: {
+                id: true,
+                name: true,
+                slug: true,
+                description: true,
+                createdAt: true,
+                updatedAt: true,
+                members: {
+                    where: {
+                        userId,
+                    },
+                    select: { role: true, status: true},
                 },
             },
             orderBy: {
@@ -142,6 +214,14 @@ export class WorkspacesService {
                     }
                     : {}),
             },
+            select: {
+                id: true,
+                name: true,
+                slug: true,
+                description: true,
+                createdAt: true,
+                updatedAt: true,
+            },
         });
 
         return {
@@ -151,15 +231,22 @@ export class WorkspacesService {
     }
 
     async remove(workspaceId: string) {
+        const workspace = await this.prisma.workspace.findUnique({
+            where: { id: workspaceId },
+        });
+    
+        if (!workspace) {
+            throw new NotFoundException('Workspace not found');
+        }
+
+        await this.removeTokenFromFastApi(workspace.authToken);
+
         try {
+
             await this.prisma.workspace.delete({
                 where: { id: workspaceId },
             });
 
-            return {
-                message: 'Workspace deleted successfully',
-                id: workspaceId,
-            };
         } catch (error: unknown) {
             if (
                 typeof error === 'object' &&
@@ -171,8 +258,36 @@ export class WorkspacesService {
                     `Workspace with ID '${workspaceId}' not found.`,
                 );
             }
-
+            
             throw error;
+        }
+
+        return {
+            message: 'Workspace deleted successfully',
+            id: workspaceId,
+        };
+    }
+
+
+    async generatePersonalizedScript(workspaceId: string) : Promise<string> {
+        const workspace = await this.prisma.workspace.findUnique({
+            where: {id: workspaceId },
+        });
+
+        if (!workspace) {
+            throw new NotFoundException('Workspace not found');
+        }
+
+        try {
+            const templatePath = path.join(process.cwd(), 'templates', 'script.sh');
+            let scriptTemplate = await fs.readFile(templatePath, 'utf-8');
+
+            scriptTemplate = scriptTemplate.replace('{{AUTH_TOKEN}}', workspace.authToken);
+
+            return scriptTemplate;
+        } catch (error) {
+            console.log('Failed to read or parse script template:', (error as Error).message);
+            throw new InternalServerErrorException('Could not generate ingestion script.');
         }
     }
 }

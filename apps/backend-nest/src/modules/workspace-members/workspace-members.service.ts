@@ -1,7 +1,7 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { UpdateMemberDto } from './dto/update-member.dto.js';
-import { WorkspaceRole } from 'database-nest';
+import { WorkspaceRole, Prisma } from 'database-nest';
 
 @Injectable()
 export class WorkspaceMembersService {
@@ -27,13 +27,6 @@ export class WorkspaceMembersService {
     }
 
     async findAll(workspaceId: string, requesterRole: WorkspaceRole) {
-        const workspace = await this.prisma.workspace.findUnique({
-            where: { id: workspaceId},
-        });
-        if (!workspace) {
-            throw new NotFoundException(`Workspace with ID '${workspaceId}' not found.`);
-        }
-
         const members = await this.prisma.workspaceMember.findMany({
             where: {
                 workspaceId,
@@ -71,10 +64,11 @@ export class WorkspaceMembersService {
         targetUserId: string,
         dto: UpdateMemberDto,
         currentUserId: string,
+        requesterRole: WorkspaceRole,
     ) {
         if (targetUserId === currentUserId) {
             throw new BadRequestException(
-                'You cannot modify your own role or status in the workspace.',
+                'You cannot modify your own role or status.',
             );
         }
 
@@ -84,33 +78,124 @@ export class WorkspaceMembersService {
             );
         }
 
-        await this.validateMembershipExists(workspaceId, targetUserId);
+        const targetMember = await this.validateMembershipExists(
+            workspaceId,
+            targetUserId,
+        );
 
-        const updatedMember = await this.prisma.workspaceMember.update({
-            where: {
-                userId_workspaceId: {
-                    userId: targetUserId,
-                    workspaceId: workspaceId,
-                },
-            },
-            data: dto,
-            include: {
-                user: {
-                    select: { id: true, username: true, email: true },
-                },
-            },
-        });
+        if (targetMember.role === 'OWNER') {
+            throw new BadRequestException(
+                'The workspace OWNER cannot be modified.',
+            );
+        }
 
-        return {
-            message: 'Workspace member updated successfully',
-            updatedMember,
-        };
+        if (requesterRole === 'SOC_ADMIN') {
+
+            if (dto.role !== undefined) {
+                throw new BadRequestException(
+                    'SOC_ADMIN cannot change member roles.',
+                );
+            }
+
+            if (targetMember.role !== 'ANALYST') {
+                throw new BadRequestException(
+                    'SOC_ADMIN can only modify ANALYST members.',
+                );
+            }
+        }
+
+        if (requesterRole === 'OWNER' && dto.role === 'OWNER') {
+            throw new BadRequestException(
+                'You cannot assign the OWNER role to another member.',
+            );
+        }
+
+        if (
+            requesterRole === 'OWNER' &&
+            (
+                (dto.role === 'SOC_ADMIN' && targetMember.role !== 'SOC_ADMIN') ||
+                (
+                    targetMember.role === 'SOC_ADMIN' &&
+                    targetMember.status === 'DISABLED' &&
+                    dto.status === 'ACTIVE' &&
+                    (dto.role === undefined || dto.role === 'SOC_ADMIN')
+                )
+            )
+        ) {
+            const existingAdmin = await this.prisma.workspaceMember.findFirst({
+                where: {
+                    workspaceId,
+                    role: 'SOC_ADMIN',
+                    status: 'ACTIVE',
+                },
+            });
+
+            if (existingAdmin) {
+                throw new BadRequestException(
+                    'This workspace already has an active SOC_ADMIN.',
+                );
+            }
+
+            const pendingAdminInvitation = await this.prisma.invitation.findFirst({
+                where: {
+                    workspaceId,
+                    role: 'SOC_ADMIN',
+                    status: 'PENDING',
+                },
+            });
+
+            if (pendingAdminInvitation) {
+                throw new BadRequestException(
+                    'A SOC_ADMIN invitation is pending for this workspace. Cancel it first before assigning a SOC_ADMIN.',
+                );
+            }
+        }
+
+        try {
+            const updatedMember = await this.prisma.workspaceMember.update({
+                where: {
+                    userId_workspaceId: {
+                        userId: targetUserId,
+                        workspaceId,
+                    },
+                },
+                data: {
+                    role: dto.role,
+                    status: dto.status,
+                },
+                include: {
+                    user: {
+                        select: {
+                            id: true,
+                            username: true,
+                            email: true,
+                        },
+                    },
+                },
+            });
+
+            return {
+                message: 'Workspace member updated successfully',
+                updatedMember,
+            };
+        } catch (error) {
+            if (
+                error instanceof Prisma.PrismaClientKnownRequestError &&
+                error.code === 'P2002'
+            ) {
+                throw new ConflictException(
+                    'This workspace already has an active SOC_ADMIN.',
+                );
+            }
+            throw error;
+        }
     }
 
     async removeMember(
         workspaceId: string,
         targetUserId: string,
         currentUserId: string,
+        requesterRole: WorkspaceRole,
     ) {
         if (targetUserId === currentUserId) {
             throw new BadRequestException(
@@ -118,19 +203,37 @@ export class WorkspaceMembersService {
             );
         }
 
-        await this.validateMembershipExists(workspaceId, targetUserId);
+        const targetMember = await this.validateMembershipExists(
+            workspaceId,
+            targetUserId,
+        );
 
-        await this.prisma.workspaceMember.delete ({
+        if (targetMember.role === 'OWNER') {
+            throw new BadRequestException(
+                'The workspace OWNER cannot be removed.',
+            );
+        }
+
+        if (
+            requesterRole === 'SOC_ADMIN' &&
+            targetMember.role !== 'ANALYST'
+        ) {
+            throw new BadRequestException(
+                'SOC_ADMIN can only remove ANALYST members.',
+            );
+        }
+
+        await this.prisma.workspaceMember.delete({
             where: {
                 userId_workspaceId: {
                     userId: targetUserId,
-                    workspaceId: workspaceId,
+                    workspaceId,
                 },
             },
         });
 
         return {
-                message: 'Workspace member removed successfully',
-            };
+            message: 'Workspace member removed successfully',
+        };
     }
 }
