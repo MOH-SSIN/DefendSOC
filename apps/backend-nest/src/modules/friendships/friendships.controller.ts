@@ -1,78 +1,100 @@
-import { Controller, Post, Body, Inject, Get, Req } from '@nestjs/common';
+import { Controller, Post, Body, Inject, Get, UseGuards, Param, Query, BadRequestException } from '@nestjs/common';
 import { ChatGateway } from '../chat/chat.gateway.js';
 import { FriendshipsService } from './friendships.service.js';
 import { RespondFriendRequestDto } from './dto/respond-friend-request.dto.js';
 import { SendFriendRequestDto } from './dto/send-friend-request.dto.js';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 
 @Controller('friends')
+@UseGuards(JwtAuthGuard)
 export class FriendshipsController {
   constructor(
     private readonly friendshipsService: FriendshipsService,
-    @Inject(ChatGateway)
-    private readonly chatGateway: ChatGateway
+    // @Inject(ChatGateway)
+    // private readonly chatGateway: ChatGateway
   ) { }
 
-  @Get('requests/accepted')
-  async getAllAcceptedFriendships(@Req() req: any) {
-    // Extracts the verified userId from the JWT payload
-    const userId = req.user.userId || req.user.id || req.user.sub;
-    return await this.friendshipsService.getAllAcceptedFriendships(userId);
+  // =============== GET ALL FRIENDSHIPS =================
+  @Get('requests')
+  async getAllFriendships(
+    @CurrentUser('userId') id: string
+  ) {
+    console.log(`Fetching all friendships for userId: ${id}`);
+    if (!id) {
+      throw new BadRequestException('User ID is required to fetch friendships.');
+    }
+    return await this.friendshipsService.getAllFriendships(id);
   }
-
-  @Get('requests/pending')
-  async getAllPendingFriendships(@Req() req: any) {
-    const userId = req.user.userId || req.user.id || req.user.sub;
-    return await this.friendshipsService.getAllPendingFriendships(userId);
+  // =============== GET FRIENDSHIPS BY STATUS (ACCEPTED, PENDING, REJECTED) =================
+  @Get('requests/status')
+  async getAllFriendshipsByStatus(
+    @CurrentUser('userId') id: string,
+    @Query('status') status?: string
+  ) {
+    console.log(`Fetching all friendships for userId: ${id} with status: ${status}`);
+    if (!id) {
+      throw new BadRequestException('User ID is required to fetch friendships.');
+    }
+    if (!status) {
+      throw new BadRequestException('Status is required to fetch friendships.');
+    }
+    if (!['ACCEPTED', 'PENDING', 'REJECTED'].includes(status)) {
+      throw new BadRequestException('Invalid status provided. Must be one of ACCEPTED, PENDING, or REJECTED.');
+    }
+    console.log(`Fetching all friendship requests for id: ${id} with status: ${status}`);
+    return await this.friendshipsService.getFriendshipsByStatus(id, status as 'ACCEPTED' | 'PENDING' | 'REJECTED');
   }
-
-
-  @Post('request')
+  // =============== SEND FRIENDSHIP REQUESTS =================
+  @Post('friend-request-send')
   async sendFriendRequest(
-    @Body() payload: SendFriendRequestDto
-  ): Promise<{ success: boolean; message: string }> {
-    // STEP 1: Call the Service (This actually triggers your sanity checks!)
-    await this.friendshipsService.sendFriendRequest(
-      payload.senderId,
-      payload.receiverId,
-      payload.message
+    @CurrentUser('userId') senderId: string,
+    @Body() payload: SendFriendRequestDto,
+  ) {
+    const friendship = await this.friendshipsService.sendFriendRequest(
+      senderId,
+      payload.targetId,
+      payload.message,
     );
-
-    // STEP 2: Notify the Receiver via WebSocket
-    const personalRoom = `user_${payload.receiverId}`;
-    this.chatGateway.server.to(personalRoom).emit('new.alert', {
-      senderId: payload.senderId,
-      message: payload.message || null,
-      type: 'friend_request',
-    });
 
     return {
       success: true,
-      message: 'Friend request sent and user notified!'
+      data: friendship,
+      message: 'Friend request sent successfully.'
     };
   }
-  @Post('respond')
+  // =============== RESPOND TO FRIENDSHIP REQUESTS =================
+  @Post('friend-request-respond')
   async respondToFriendRequest(
+    @CurrentUser('userId') receiverId: string, // Extract receiver ID from JWT
     @Body() payload: RespondFriendRequestDto
-  ): Promise<{ success: boolean; message: string; channelId?: string }> {
-
+  ) {
     const response = await this.friendshipsService.respondToFriendRequest(
       payload.senderId,
-      payload.receiverId,
+      receiverId,
       payload.status
     );
 
-    const personalRoom = `user_${payload.senderId}`;
-    this.chatGateway.server.to(personalRoom).emit('new.alert', {
-      receiverId: payload.receiverId,
-      status: payload.status,
-      type: 'friend_response',
-      channelId: response?.channelId
-    });
+    return {
+      success: true,
+      message: `Friend request ${payload.status.toLowerCase()} successfully`,
+      data: response
+    };
+  }
+  // =============== Delete FRIENDSHIP =================
+  @Post('friend-request-delete/:friendshipId')
+  async deleteFriendship(
+    @CurrentUser('userId') userId: string,
+    @Param('friendshipId') friendshipId: string
+  ) {
+    const response = await this.friendshipsService.deleteFriendship(userId, friendshipId);
 
     return {
       success: true,
-      message: `Friend requests ${payload.status.toLowerCase()} and user notified!`,
-      channelId: response?.channelId // Returns the new channel ID to the receiver's frontend
+      message: 'Friendship deleted successfully',
+      data: response
     };
   }
+
+  // 
 }

@@ -1,3 +1,5 @@
+include .env
+
 NAME = DefendSOC
 
 all: up
@@ -25,11 +27,11 @@ show-nestDB-logs:
 show-fastDB-logs:
 	docker compose logs -f database-fastapi
 
-exec-nestDB-logs:
-	docker exec -it database-nest psql -U ${UPG_1} -d ${PG1_DB}
+exec-nestDB-cli:
+	docker compose exec database-nest sh -c 'psql -U $(UPG_1) -d $(PG1_DB)'
 
-exec-fastDB-logs:
-	docker exec -it database-fastapi psql -U ${UPG_2} -d ${PG2_DB}
+exec-fastDB-cli:
+	docker compose exec database-fastapi sh -c 'psql -U $(UPG_2) -d $(PG2_DB)'
 
 # 3. Service Logs
 logs:

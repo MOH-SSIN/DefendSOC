@@ -1,4 +1,4 @@
-import { PrismaClient, WorkspaceRole, ChannelType, FriendshipStatus } from '../generated/client';
+import { PrismaClient, WorkspaceRole, ChannelType, FriendshipStatus } from '../generated/client-nestjs/index.js';
 
 const prisma = new PrismaClient();
 
@@ -21,7 +21,7 @@ async function main() {
     create: {
       id: SEED_IDS.BADER_USER_ID,
       email: 'bader@defendsoc.com',
-      username: 'bader_soc_admin',
+      username: 'bader',
       avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=bader',
       isEmailVerified: true,
     },

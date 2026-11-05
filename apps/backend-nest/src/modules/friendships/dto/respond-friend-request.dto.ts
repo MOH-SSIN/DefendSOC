@@ -1,16 +1,11 @@
-import { IsString, IsNotEmpty, IsIn } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsUUID } from 'class-validator';
+import { FriendshipStatus } from 'database-nest';
 
 export class RespondFriendRequestDto {
-  @IsString()
+  @IsUUID()
   @IsNotEmpty()
-  senderId: string;
+  senderId!: string;
 
-  @IsString()
-  @IsNotEmpty()
-  receiverId: string;
-
-  // This strictly blocks any string except these two at runtime!
-  @IsString()
-  @IsIn(['ACCEPTED', 'REJECTED'])
-  status: 'ACCEPTED' | 'REJECTED';
+  @IsEnum([FriendshipStatus.ACCEPTED, FriendshipStatus.REJECTED])
+  status!: 'ACCEPTED' | 'REJECTED';
 }
