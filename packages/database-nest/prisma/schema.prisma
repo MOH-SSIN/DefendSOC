@@ -240,7 +240,7 @@ model Friendship {
   status     FriendshipStatus @default(PENDING)
   createdAt  DateTime         @default(now()) @map("created_at")
   updatedAt  DateTime         @updatedAt @map("updated_at")
-  message    String?          @db.Text // Optional message
+  message    String?          @db.Text // Optional message sent with the friend request
 
   sender   User @relation("SentFriendships", fields: [senderId], references: [id], onDelete: Cascade)
   receiver User @relation("ReceivedFriendships", fields: [receiverId], references: [id], onDelete: Cascade)

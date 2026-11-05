@@ -1,5 +1,11 @@
 NAME = DefendSOC
 
+UPG_1=defendsoc_nestjs
+PG1_DB=defendsoc_db_nestjs
+
+UPG_2=defendsoc_fastapi
+PG2_DB=defendsoc_db_fastapi
+
 all: up
 
 # 1. Full Production Stack (Single-Command 42 Mandate)
@@ -25,11 +31,11 @@ show-nestDB-logs:
 show-fastDB-logs:
 	docker compose logs -f database-fastapi
 
-exec-nestDB-logs:
-	docker exec -it database-nest psql -U ${UPG_1} -d ${PG1_DB}
+exec-nestDB-cli:
+	docker compose exec database-nest sh -c 'psql -U $(UPG_1) -d $(PG1_DB)'
 
-exec-fastDB-logs:
-	docker exec -it database-fastapi psql -U ${UPG_2} -d ${PG2_DB}
+exec-fastDB-cli:
+	docker compose exec database-fastapi sh -c 'psql -U $(UPG_2) -d $(PG2_DB)'
 
 # 3. Service Logs
 logs:

@@ -10,10 +10,12 @@ import { UsersModule } from './modules/users/users.module.js';
 import { WorkspaceMembersModule } from './modules/workspace-members/workspace-members.module.js';
 import { InvitationsModule } from './modules/invitations/invitations.module.js';
 import { ScheduleModule } from '@nestjs/schedule';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { FriendshipsModule } from './modules/friendships/friendships.module.js';
 
 @Module({
   imports: [
+    EventEmitterModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '../../.env',
