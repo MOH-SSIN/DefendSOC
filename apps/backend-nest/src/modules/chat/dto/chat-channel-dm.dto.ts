@@ -1,11 +1,11 @@
-import { IsNotEmpty, IsUUID, IsOptional } from 'class-validator';
+// import { IsNotEmpty, IsUUID, IsOptional } from 'class-validator';
 
-export class ChatChannelDMDto {
-  @IsUUID()
-  @IsNotEmpty()
-  targetId!: string;
+// export class ChatChannelDMDto {
+//   @IsUUID()
+//   @IsNotEmpty()
+//   targetId!: string;
 
-  @IsUUID()
-  @IsOptional()
-  workspaceId?: string; // If null, it's a Global DM. If set, it's a Workspace DM.
-}
+//   @IsUUID()
+//   @IsOptional()
+//   workspaceId?: string; // If null, it's a Global DM. If set, it's a Workspace DM.
+// }

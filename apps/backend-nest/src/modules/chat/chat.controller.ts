@@ -1,7 +1,6 @@
 import { Controller, Query, Body, Post, UseGuards, BadRequestException, Get } from '@nestjs/common';
 import { ChatService } from './chat.service.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
-import { ChatChannelDMDto } from './dto/chat-channel-dm.dto.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 
 @UseGuards(JwtAuthGuard)

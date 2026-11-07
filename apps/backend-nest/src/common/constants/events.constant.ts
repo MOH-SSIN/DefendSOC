@@ -4,6 +4,8 @@ export const WS_EVENTS = {
   SEND_MESSAGE: 'send_message',
   // MESSAGE_RECEIVED: 'message.received',
   // MESSAGE_READ: 'message.read',
+  TYPING_INDICATOR: 'typing_indicator',
+  TYPING_START: 'typing.start', // Added for consistency with the TypingIndicatorDto
 
   NOTIFICATION_DISPATCH: 'notification.dispatch',
   NEW_NOTIFICATION: 'new.notification',

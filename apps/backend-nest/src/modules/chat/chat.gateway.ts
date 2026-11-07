@@ -20,6 +20,7 @@ import { WsUser } from '../../common/decorators/ws-user.decorator.js';
 import { OnEvent } from '@nestjs/event-emitter';
 import { FriendshipStatus } from 'database-nest/generated/client-nestjs/index.js';
 import { WS_EVENTS } from '../../common/constants/events.constant.js';
+import { TypingIndicatorDto } from './dto/typing-indicator.dto.js';
 
 @UseFilters(new WsAllExceptionsFilter())
 @WebSocketGateway({
@@ -69,9 +70,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     if (isNewLogin) {
       await this.broadcastPresence(userId, 'online');
     }
-    // ==========================================
     // 3. THE DATABASE QUERY: Synchronize Rooms
-    // ==========================================
     try {
       // Query PostgreSQL to find every channel this user has access to
       const memberships = await this.prisma.channelMember.findMany({
@@ -81,8 +80,9 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
       // Loop through the database results and join the Socket.io rooms
       for (const membership of memberships) {
-        client.join(membership.channelId);
-        console.log(`📂 User [${userId}] auto-joined channel [${membership.channelId}]`);
+        const channelRoom = `channel_${membership.channelId}`;
+        client.join(channelRoom);
+        console.log(`📂 User [${userId}] auto-joined room [${channelRoom}]`);
       }
 
       console.log(`🔌 Client connected: [Socket: ${client.id}] -> [User: ${userId}]`);
@@ -91,7 +91,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     } catch (error) {
       console.error(`❌ Failed to sync channels for user [${userId}]`, error);
     }
-    
+
   }
 
   // ================================= BROADCAST PRESENCE ==========================
@@ -146,10 +146,10 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   }
 
   // ===================== ONLINE USERS CHECK ==========================
-  @SubscribeMessage('get_online_users')
+  @SubscribeMessage(WS_EVENTS.ONLINE_USERS_LIST)
   async handleGetOnlineUsers(
     @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
-    @MessageBody() payload: { userIdsToCheck: string[] } // The frontend sends the IDs of all their friends
+    @MessageBody() payload: { userIdsToCheck: string[] }
   ) {
     // The Gateway checks the RAM map for those exact friend IDs
     const onlineUsers = payload.userIdsToCheck.filter(id => this.activeSessions.has(id));
@@ -191,9 +191,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
     payload.userIds.forEach(userId => {
       const personalRoom = `user_${userId}`;
-
       this.server.in(personalRoom).socketsJoin(channelRoom);
-
       console.log(`🔌 Mid-Session Routing: Dynamically joined online user [${userId}] to [${channelRoom}]`);
     });
   }
@@ -206,21 +204,38 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket // Keep client only for emitting errors back
   ) {
     try {
-      console.log(`✉️ User [${id}] is sending a message to channel [${payload.channelId}]`);
-
       const savedMessage = await this.chatService.sendMessageInChannel(payload, id);
 
-      this.server.to(payload.channelId).emit(WS_EVENTS.MESSAGE_SENT, savedMessage);
+      // ✅ FIX 2: Broadcast to the prefixed channel room
+      const channelRoom = `channel_${payload.channelId}`;
+      this.server.to(channelRoom).emit(WS_EVENTS.MESSAGE_SENT, savedMessage);
 
       return { success: true, message: savedMessage };
     } catch (error: any) {
       client.emit(WS_EVENTS.NEW_ERROR, {
         status: error.status === 403 ? 'FORBIDDEN' : 'INTERNAL_ERROR',
-        message: error.message || 'Could not send message. Please verify channel ID.'
+        message: error.message || 'Could not send message.'
       });
       return { success: false, error: error.message };
     }
   }
 
-  
+  // ✅ NEW FEATURE: Real-time Typing Indicators
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  @SubscribeMessage(WS_EVENTS.TYPING_START)
+  handleTypingStart(
+    @WsUser('userId') userId: string,
+    @MessageBody() payload: TypingIndicatorDto,
+    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket
+  ) {
+    const channelRoom = `channel_${payload.channelId}`;
+
+    // Notice we use `client.to()` instead of `this.server.to()`. 
+    // This sends the event to everyone in the room EXCEPT the person typing.
+    client.to(channelRoom).emit(WS_EVENTS.TYPING_INDICATOR, {
+      channelId: payload.channelId,
+      userId: userId,
+      isTyping: payload.isTyping
+    });
+  }
 }
