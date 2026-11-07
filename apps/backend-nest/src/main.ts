@@ -30,5 +30,8 @@ async function bootstrap() {
   const port = process.env.BACKEND_NEST_PORT || 3166;
   await app.listen(port);
   console.log(`Backend is running on http://localhost:${port}/api/v1/health`);
+
+  const localPart = "mohssinzahi99@gmail.com";
+  const test = localPart.split('@')[0];
 }
 bootstrap();

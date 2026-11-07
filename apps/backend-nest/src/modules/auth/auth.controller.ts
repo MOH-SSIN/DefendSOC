@@ -18,8 +18,9 @@ import { ForgotPasswordDto } from './dto/forgot-password.dto.js'
 import { ResetPasswordDto } from './dto/reset-password.dto.js'
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
-import { VerifyTwoFactorSetupDto } from './dto/verify-2fa.dto.js'
+import { VerifyTwoFactorSetupDto } from './dto/verify-2fa.dto-setup.js'
 import { DisableTwoFactorDto } from './dto/disable-2fa.dto.js';
+import { VerifyLogin2faDto } from './dto/verify-login-2fa.dto.js';
 
 @Controller('auth')
 export class AuthController
@@ -44,18 +45,40 @@ export class AuthController
     {
         const result = await this.authService.login(dto);
 
-        if (result.accessToken)
+        if ('accessToken' in result)
         {
-            res.cookie('access_token',
-                        result.accessToken,
+            res.cookie('access_token', result.accessToken,
                     {
                         httpOnly: true,
-                        secure: false,
+                        secure: process.env.NODE_ENV === 'production',
                         sameSite:'lax',
                         path : '/',
                     })
         }
         return result;
+    }
+
+    @Post('2fa/login')
+    async loginWithTwoFactor(
+        @Body() dto: VerifyLogin2faDto,
+        @Res({ passthrough: true }) res: Response,
+    )
+    {
+        const result = await this.authService.loginWithTwoFactorToken(
+            dto.tempToken,
+            dto.code,
+        );
+
+        res.cookie('access_token', result.accessToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+        });
+
+        return {
+            message: result.message,
+            user: result.user,
+        };
     }
 
     @Post('verify-email-otp')

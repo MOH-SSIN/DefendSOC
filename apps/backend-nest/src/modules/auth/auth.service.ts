@@ -78,49 +78,96 @@ export class AuthService
         };
     }
 
+
+    private async generateAccessToken(user: {
+        id: string;
+        email: string;
+        username: string;
+    })
+    {
+        const payload: JwtPayload = {
+            sub: user.id,
+            email: user.email,
+            username: user.username,
+            jti: randomUUID(),
+        };
+
+        const accessToken = await this.jwtService.signAsync(payload);
+
+        return {
+            message: 'Login successful.',
+            accessToken,
+            user:
+            {
+                id: user.id,
+                email: user.email,
+                username: user.username,
+            },
+        };
+    }
+
     // login method
     async login(dto: LoginDto)
     {
         const user = await this.usersService.validateUser(dto.email, dto.password);
 
         if (!user.isEmailVerified)
-        {
             throw new UnauthorizedException('Please verify your email before logging in.');
-        }
 
+        // Si la 2FA est activée, créer un tempToken
         if (user.isTwoFactorEnabled)
         {
-            if (!dto.code)
-                return { message: 'Two-factor code required.', requiresTwoFactor: true };
+            const tempToken = await this.jwtService.signAsync(
+                { sub: user.id, purpose: '2fa'},
+                { expiresIn: '5m' });
 
-            // const isValid = await this.twoFactorService.verifyCode(user.twoFactorSecret!, dto.code);
-            const isValid = await this.verifySecondFactor(user.id, user.twoFactorSecret, dto.code);
-
-            if (!isValid)
-                throw new UnauthorizedException('Invalid authentication code.');
+            return {
+                message: 'Two-factor code required.',
+                requiresTwoFactor: true,
+                tempToken,
+            };
         }
-    
-        // Generate a JWT token
-        const pload : JwtPayload = { 
-            sub: user.id,
-            email: user.email,
-            username: user.username,
-            jti : randomUUID(),
+        // Si la 2FA est desactive, genere le JWT final
+        return this.generateAccessToken(user);
+    }
+
+    async loginWithTwoFactorToken(tempToken: string, code: string)
+    {
+        let payload: {
+            sub?: string;
+            purpose?: string
         };
 
-        const accessToken = await this.jwtService.signAsync(pload);
+        try
+        {
+            payload = await this.jwtService.verifyAsync(tempToken);
+        }
+        catch
+        {
+            throw new UnauthorizedException('Invalid or expired session.');
+        }
 
-        //return response with the access token
-        return {
-            message: 'Login successful.',
-            accessToken: accessToken,
-            user: {
-                id: user.id,
-                email: user.email,
-                username: user.username,
-            }
-            //ou faire ca `user`
-        };
+        if (payload.purpose !== '2fa' || !payload.sub)
+            throw new UnauthorizedException('Invalid or expired session.');
+
+        // retrouver User
+        const user = await this.prisma.user.findUnique({
+            where: { id: payload.sub },
+        });
+
+        if (!user || !user.isTwoFactorEnabled)
+            throw new UnauthorizedException('Invalid or expired session.');
+
+        const isValid = await this.verifySecondFactor(
+            user.id,
+            user.twoFactorSecret,
+            code
+        );
+
+        if (!isValid)
+            throw new UnauthorizedException('Invalid authentication code.');
+
+        return this.generateAccessToken(user);
     }
 
     // verifyEmail methode

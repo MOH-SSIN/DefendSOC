@@ -19,7 +19,18 @@ up-database:
 	mkdir -p $(HOME)/Desktop/Data/fastapi
 	@echo "🐘 Booting up PostgreSQL database for local dev..."
 	HOME=${HOME} docker compose up -d database-nest database-fastapi
-# database-fastapi
+
+up-database-nest:
+	@echo "📁 Ensuring persistent data directories exist..."
+	mkdir -p $(HOME)/Desktop/Data/nest
+	@echo "🐘 Booting up PostgreSQL database for local dev..."
+	HOME=${HOME} docker compose up -d database-nest
+
+up-database-fastapi:
+	@echo "📁 Ensuring persistent data directories exist..."
+	mkdir -p $(HOME)/Desktop/Data/fastapi
+	@echo "🐘 Booting up PostgreSQL database for local dev..."
+	HOME=${HOME} docker compose up -d database-fastapi
 
 show-nestDB-logs:
 	docker compose logs -f database-nest
@@ -49,7 +60,8 @@ fclean:
 	@echo "🔥 Total reset: Removing containers, volumes, and images..."
 	docker compose down -v --rmi all --remove-orphans
 	docker system prune -f --volumes
-	rm -rf $(HOME)/Desktop/Data
+	docker run --rm -v "$(HOME)/Desktop/Data:/data" alpine rm -rf /data
+# 	rm -rf $(HOME)/Desktop/Data
 
 clean-repo:
 	@echo "🧹 Cleaning up node_modules and dist folders..."

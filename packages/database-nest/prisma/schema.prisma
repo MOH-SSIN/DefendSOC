@@ -91,6 +91,8 @@ model User {
   oauthProvider String? @map("oauth_provider") // e.g., "42", "google"
   oauthId       String? @map("oauth_id")
 
+  @@unique([oauthProvider, oauthId])
+
   // 2FA (8 digits + 3 burnable 8-digit backup codes)
   isTwoFactorEnabled Boolean @default(false) @map("is_two_factor_enabled")
   twoFactorSecret    String? @map("two_factor_secret")
