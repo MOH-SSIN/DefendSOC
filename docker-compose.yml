@@ -6,19 +6,9 @@ networks:
 
 volumes:
   pg_data_nest:
-    name: pg_data_nest
-    driver: local
-    driver_opts:
-      device: ${HOME}/Desktop/Data/nest
-      o: bind
-      type: none
+    name: defendsoc_pg_data_nest
   pg_data_fastapi:
-    name: pg_data_fastapi
-    driver: local
-    driver_opts:
-      device: ${HOME}/Desktop/Data/fastapi
-      o: bind
-      type: none
+    name: defendsoc_pg_data_fastapi
 
 services:
   # --- ENTRY POINT ---

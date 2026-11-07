@@ -119,6 +119,15 @@ export class FriendshipsService {
                     senderId_receiverId: { senderId, receiverId }
                 }
             });
+
+            this.eventEmitter.emit('notification.dispatch', {
+                targetUserId: senderId,
+                notification: {
+                    type: NotificationType.FRIEND_REJECTED,
+                    title: 'Friend Request Rejected',
+                    message: `Your request was rejected.`,
+                }
+            });
             console.log(`🗑️ Friend request from ${senderId} was REJECTED and deleted.`);
             return { message: "Friend request rejected." };
         }
@@ -153,11 +162,17 @@ export class FriendshipsService {
             this.eventEmitter.emit('notification.dispatch', {
                 targetUserId: senderId,
                 notification: {
-                    type: 'FRIEND_ACCEPTED',
+                    type: NotificationType.FRIEND_ACCEPTED,
                     title: 'Friend Request Accepted',
                     message: `Your request was accepted. You can now chat!`,
                     channelId: newChannel.id,
                 }
+            });
+
+            // 2. NEW: Force BOTH online users into the new socket room instantly
+            this.eventEmitter.emit('channel.dynamic_join', {
+                userIds: [senderId, receiverId],
+                channelId: newChannel.id
             });
 
             return {
@@ -234,6 +249,7 @@ export class FriendshipsService {
         console.log(`🗑️ Friendship ${friendshipId} deleted by user ${userId}.`);
         return { message: 'Friendship deleted successfully.' };
     }
+
 
 
 }

@@ -18,7 +18,7 @@ up-database:
 	mkdir -p $(HOME)/Desktop/Data/nest
 	mkdir -p $(HOME)/Desktop/Data/fastapi
 	@echo "🐘 Booting up PostgreSQL database for local dev..."
-	HOME=${HOME} docker compose up -d database-nest database-fastapi
+	HOME=${HOME} docker compose up --build -d database-nest
 # database-fastapi
 
 show-nestDB-logs:
