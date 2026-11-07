@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { ChannelMember, ChannelType, NotificationType } from 'database-nest/generated/client-nestjs/index.js';
 import { SendMessageInChannelDto } from './dto/send-message_in_channel.dto.js';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { WS_EVENTS } from '../../common/constants/events.constant.js';
 
 @Injectable()
 export class ChatService {
@@ -58,12 +59,12 @@ export class ChatService {
     async getChannelMessages(channelId: string, userId: string, limit: number) {
         console.log(`💬 Fetching messages for channel ${channelId} by user ${userId}`);
         const messages = await this.prisma.message.findMany({
-            where: { channelId: channelId },
+            where: { channelId },
+            orderBy: { createdAt: 'desc' },
             take: limit,
-            orderBy: { createdAt: 'desc' }, // Grabs the most recent messages
             include: {
                 sender: {
-                    select: { username: true, avatarUrl: true }, // Attach sender details for UI
+                    select: { username: true, avatarUrl: true },
                 },
             },
         });
@@ -139,7 +140,7 @@ export class ChatService {
                 // Emit an internal event. The NotificationsListener will catch this,
                 // save it to the DB for offline viewing, and try to push it live 
                 // if they happen to be online but in another tab.
-                this.eventEmitter.emit('notification.dispatch', {
+                this.eventEmitter.emit(WS_EVENTS.NOTIFICATION_DISPATCH, {
                     targetUserId: otherMember.userId,
                     notification: {
                         type: NotificationType.CHAT_MENTION,

@@ -1,10 +1,16 @@
 export const WS_EVENTS = {
-  // 1. Client -> Server (Events emitted by React / Postman)
-  JOIN_CHANNEL: 'join_channel',
+  PRESENCE_UPDATE: 'presence.update',
+  MESSAGE_SENT: 'message.sent',
   SEND_MESSAGE: 'send_message',
-  LEAVE_CHANNEL: 'leave_channel',
-  JOIN_DM: 'join_dm',
-  TYPING_START: 'typing_start',
-  TYPING_STOP: 'typing.stop',
+  // MESSAGE_RECEIVED: 'message.received',
+  // MESSAGE_READ: 'message.read',
 
+  NOTIFICATION_DISPATCH: 'notification.dispatch',
+  NEW_NOTIFICATION: 'new.notification',
+
+  CHANNEL_DYNAMIC_JOIN: 'channel.dynamic_join',
+  NEW_ERROR: 'new.error',
+
+
+  ONLINE_USERS_LIST: 'online_users_list',
 } as const;

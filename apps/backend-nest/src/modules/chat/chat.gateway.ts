@@ -14,13 +14,12 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import * as wsJwtGuard from '../../common/guards/ws-jwt.guard.js';
 import { SendMessageInChannelDto } from './dto/send-message_in_channel.dto.js';
 import { ChatService } from './chat.service.js';
-import { ForbiddenException, UseFilters, UsePipes, ValidationPipe } from '@nestjs/common';
+import { UseFilters, UsePipes, ValidationPipe } from '@nestjs/common';
 import { WsAllExceptionsFilter } from '../../common/filters/all-exceptions.filter.js';
 import { WsUser } from '../../common/decorators/ws-user.decorator.js';
-import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
-import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { ChatChannelDMDto } from './dto/chat-channel-dm.dto.js';
+import { OnEvent } from '@nestjs/event-emitter';
 import { FriendshipStatus } from 'database-nest/generated/client-nestjs/index.js';
+import { WS_EVENTS } from '../../common/constants/events.constant.js';
 
 @UseFilters(new WsAllExceptionsFilter())
 @WebSocketGateway({
@@ -41,7 +40,6 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     private readonly jwtService: JwtService,
     private readonly prisma: PrismaService,
     private readonly chatService: ChatService,
-    private readonly eventEmitter: EventEmitter2, // For emitting events to other services
   ) { }
 
   afterInit(server: Server) {
@@ -107,7 +105,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
       for (const membership of memberships) {
         const workspaceRoom = `workspace_${membership.workspaceId}`;
-        this.server.to(workspaceRoom).emit('presence.update', {
+        this.server.to(workspaceRoom).emit(WS_EVENTS.PRESENCE_UPDATE, {
           userId: userId,
           status: status,
           timestamp: new Date()
@@ -135,7 +133,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       // Emit the status change directly to each friend's personal room
       for (const friendId of friendIds) {
         const friendPersonalRoom = `user_${friendId}`;
-        this.server.to(friendPersonalRoom).emit('presence.update', {
+        this.server.to(friendPersonalRoom).emit(WS_EVENTS.PRESENCE_UPDATE, {
           userId: userId,
           status: status,
           timestamp: new Date()
@@ -157,7 +155,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     const onlineUsers = payload.userIdsToCheck.filter(id => this.activeSessions.has(id));
 
     return {
-      event: 'online_users_list',
+      event: WS_EVENTS.ONLINE_USERS_LIST,
       onlineUserIds: onlineUsers // Returns the list of friends currently online
     };
   }
@@ -180,14 +178,14 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   // ⚡ THE BRIDGE: This event listener allows the FriendshipsService to emit a notification event, 
   // which is then caught here and broadcasted to the appropriate user's personal room. This 
   // decouples the friendship logic from the chat gateway, allowing for cleaner architecture and easier testing.
-  @OnEvent('notification.dispatch')
+  @OnEvent(WS_EVENTS.NOTIFICATION_DISPATCH)
   handleNotificationDispatch(payload: { targetUserId: string; notification: any }) {
     const personalRoom = `user_${payload.targetUserId}`;
     console.log(`📡 Internal Event Caught! Emitting live alert to room: [${personalRoom}]`);
-    this.server.to(personalRoom).emit('new.notification', payload.notification);
+    this.server.to(personalRoom).emit(WS_EVENTS.NEW_NOTIFICATION, payload.notification);
   }
 
-  @OnEvent('channel.dynamic_join')
+  @OnEvent(WS_EVENTS.CHANNEL_DYNAMIC_JOIN)
   handleDynamicRoomJoin(payload: { userIds: string[], channelId: string }) {
     const channelRoom = `channel_${payload.channelId}`;
 
@@ -201,7 +199,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   }
 
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
-  @SubscribeMessage('send_message')
+  @SubscribeMessage(WS_EVENTS.SEND_MESSAGE)
   async handleSendMessage(
     @WsUser('userId') id: string,
     @MessageBody() payload: SendMessageInChannelDto,
@@ -212,11 +210,11 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
       const savedMessage = await this.chatService.sendMessageInChannel(payload, id);
 
-      this.server.to(payload.channelId).emit('message.sent', savedMessage);
+      this.server.to(payload.channelId).emit(WS_EVENTS.MESSAGE_SENT, savedMessage);
 
       return { success: true, message: savedMessage };
     } catch (error: any) {
-      client.emit('new.error', {
+      client.emit(WS_EVENTS.NEW_ERROR, {
         status: error.status === 403 ? 'FORBIDDEN' : 'INTERNAL_ERROR',
         message: error.message || 'Could not send message. Please verify channel ID.'
       });

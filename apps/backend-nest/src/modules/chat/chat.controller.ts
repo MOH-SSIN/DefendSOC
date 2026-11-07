@@ -18,16 +18,10 @@ export class ChatController {
         @Query('targetId') targetId: string,
         @Query('workspaceId') workspaceId?: string
     ) {
-        if (!targetId) throw new BadRequestException('targetId is required');
-        console.log(`Fetching DM chat channel for userId: ${id}, targetId: ${targetId}, workspaceId: ${workspaceId}`);
-        if (!id || !targetId) {
-            throw new BadRequestException('Testing Mode: Missing userId or targetId in the request');
-        }
+        console.log(`Fetching DM chat channel for user ${id} and target ${targetId} in workspace ${workspaceId || 'N/A'}`);
         if (!workspaceId) {
-            const [channelData, messages] = await Promise.all([
-                this.chatService.findDmChannel(id, targetId),
-                this.chatService.getChannelMessages(targetId, id, 10)
-            ]);
+            const channelData = await this.chatService.findDmChannel(id, targetId);
+            const messages = await this.chatService.getChannelMessages(channelData.channelId, id, 10);
             return { channelData, messages };
         } else {
             return await this.chatService.findWorkspaceDmChannel(targetId, id, workspaceId);
