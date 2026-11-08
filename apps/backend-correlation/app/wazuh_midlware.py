@@ -203,7 +203,6 @@ def main():
     if len(sys.argv) != 2 or sys.argv[1] not in SOURCES:
         sys.exit("usage: wazuh_reader.py archives|alerts")
     name = sys.argv[1]
-    create_db()                 # create tables if they don't exist yet
     token_cache = {}
 
     while True:

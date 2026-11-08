@@ -5,11 +5,6 @@ networks:
 volumes:
   pg_data_nest:
     name: pg_data_nest
-    driver: local
-    driver_opts:
-      device: ${HOME}/Desktop/Data/nest
-      o: bind
-      type: none
   pg_data_fastapi:
     name: defendsoc_pg_data_fastapi
   wazuh-alerts:
@@ -67,7 +62,7 @@ services:
     container_name: defendsoc-backend-nest
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://${UPG_1}:${PG1_PASS}@database-nest:5432/${PG1_DB}?schema=public
+      DATABASE_URL: postgresql://${UPG_1}:${PG1_PASS}@database-nest:5432/${PG1_DB}
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
     networks:
@@ -101,7 +96,7 @@ services:
     volumes:
       - defendsoc_sec_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$UPG_2 -d $$PG2_DB"]
+      test: ["CMD-SHELL", "pg_isready -U ${UPG_2} -d ${PG2_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -114,9 +109,11 @@ services:
     container_name: defendsoc-backend-fastapi
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}?schema=public
+      DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
+      NESTJS_BACKEND_URL: http://backend-nest:3166
+      INTERNAL_API_SECRET: ${INTERNAL_WEBHOOK_SECRET}
     networks:
       - defendsoc-network
 
@@ -130,7 +127,7 @@ services:
     expose:
       - "8001"
     environment:
-      DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}?schema=public
+      DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
     volumes:
@@ -166,20 +163,3 @@ services:
     networks:
       - defendsoc-network
 
-  middleware:
-    build:
-      context: ./apps/backend-correlation
-    container_name: defendsoc-middleware
-    restart: unless-stopped
-    environment:
-      DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database:5432/${PG2_DB}
-    volumes:
-      - wazuh-alerts:/wazuh-logs/alerts:ro
-      - wazuh-archives:/wazuh-logs/archives:ro
-    depends_on:
-      database-fastapi:
-        condition: service_healthy
-      wazuh-manager:
-        condition: service_started
-    networks:
-      - defendsoc-network

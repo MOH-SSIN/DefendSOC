@@ -50,12 +50,12 @@ async def require_workspace_access(workspace_slug: str, access_token: str | None
     return data["authToken"]
 
 
-@app.get("/api/v1/health")
+
+
+v1 = APIRouter(prefix="/api/v1/workspace")
+@v1.get("/health")
 def health_check():
     return {"status": "ok", "service": "logs | alerts", "version": "0.1.0"}
-
-
-v1 = APIRouter(prefix="/api/v1/workspace/{workspace_slug}")
 
 
 @v1.get("/logs")
