@@ -1,15 +1,13 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --default-timeout=120 --retries 10 -r requirements.txt
 
-COPY ./app ./app
+COPY app/ ./app/
 
 EXPOSE 8001
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001"]
+# Runs as root so it can read Wazuh's log files (owned by the wazuh user, mode 640).
+CMD ["sh", "-c", "python -u app/wazuh_midlware.py archives & python -u app/wazuh_midlware.py alerts & uvicorn wazuh_midlware:app --app-dir app --host 0.0.0.0 --port 8001 & wait"]
