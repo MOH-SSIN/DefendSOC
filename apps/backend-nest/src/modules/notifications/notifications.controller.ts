@@ -8,6 +8,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 export class NotificationsController {
     constructor(private readonly notificationsService: NotificationsService) { }
 
+    // ==================== GET UNREAD NOTIFICATIONS =================
     @Get('unread')
     async getUnread(
         @CurrentUser('userId') userId: string
@@ -16,12 +17,13 @@ export class NotificationsController {
         return { success: true, data: notifications };
     }
 
+    // =================== MARK NOTIFICATION AS READ =================
     @Patch(':id/read')
     async markAsRead(
         @CurrentUser('userId') userId: string,
         @Param('id') notificationId: string
     ) {
-        await this.notificationsService.markAsRead(userId, notificationId);
-        return { success: true, message: 'Notification marked as read.' };
+        const updatedNotification = await this.notificationsService.markAsRead(userId, notificationId);
+        return { success: true, data: updatedNotification };
     }
 }

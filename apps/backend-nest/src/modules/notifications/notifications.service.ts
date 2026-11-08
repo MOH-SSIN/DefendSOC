@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma, NotificationType } from 'database-nest';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
@@ -29,8 +29,18 @@ export class NotificationsService {
 
     // =================== MARK NOTIFICATION AS READ =================
     async markAsRead(userId: string, notificationId: string) {
-        return this.prisma.notification.updateMany({
-            where: { id: notificationId, userId: userId },
+        if (!userId || !notificationId) {
+            throw new BadRequestException('User ID and Notification ID are required.');
+        }
+        const notification = await this.prisma.notification.findUnique({
+            where: { id: notificationId },
+        });
+
+        if (!notification || notification.userId !== userId) {
+            throw new BadRequestException('Notification not found or does not belong to the user.');
+        }
+        return this.prisma.notification.update({
+            where: { id: notificationId },
             data: { isRead: true },
         });
     }
