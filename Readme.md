@@ -514,4 +514,10 @@ When an Analyst opens the SIEM Analytics page in React:
 * **Nginx** routes `/api/v1/siem/*` directly to `http://siem-service:8000`.
 * FastAPI verifies the user's Public Key JWT (checking they belong to `workspaceId`), queries its own `siem-db`, and returns the charts/logs directly to React.
 
+
+app = FastAPI(title="DefendSOC Logs API")
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
 ---
