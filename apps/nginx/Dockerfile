@@ -10,6 +10,6 @@ RUN apk add --no-cache openssl && \
 
 COPY apps/nginx/nginx.conf /etc/nginx/conf.d/default.conf
 
-EXPOSE 80 443
+EXPOSE 443
 
 CMD ["nginx", "-g", "daemon off;"]

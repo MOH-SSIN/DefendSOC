@@ -1,27 +1,21 @@
 networks:
   defendsoc-network:
     driver: bridge
-  wazuh-isolated:
-    driver: bridge
 
 volumes:
   pg_data_nest:
     name: pg_data_nest
-    driver: local
-    driver_opts:
-      device: ${HOME}/Desktop/Data/nest
-      o: bind
-      type: none
   pg_data_fastapi:
-    name: pg_data_fastapi
-    driver: local
-    driver_opts:
-      device: ${HOME}/Desktop/Data/fastapi
-      o: bind
-      type: none
+    name: defendsoc_pg_data_fastapi
+  wazuh-alerts:
+    name: wazuh_alerts_volume
+  defendsoc_sec_data:
+    name: defendsoc_sec_data
+  wazuh-archives:
+    name: wazuh_archives_volume
 
 services:
-  # --- ENTRY POINT ---
+  # --- API GATEWAY ---
   nginx:
     build:
       context: .
@@ -31,6 +25,8 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
     networks:
       - defendsoc-network
     depends_on:
@@ -66,7 +62,7 @@ services:
     container_name: defendsoc-backend-nest
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://${UPG_1}:${PG1_PASS}@database-nest:5432/${PG1_DB}?schema=public
+      DATABASE_URL: postgresql://${UPG_1}:${PG1_PASS}@database-nest:5432/${PG1_DB}
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
     networks:
@@ -86,26 +82,26 @@ services:
     depends_on:
       - backend-nest
 
-  # # --- PLANE B: SIEM API (FastAPI) ---
+  # --- PLANE B: SIEM & CORRELATION (FastAPI) ---
   database-fastapi:
     image: postgres:16-alpine
-    container_name: defendsoc-db-fastapi
+    container_name: defendsoc-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${UPG_2}
       POSTGRES_PASSWORD: ${PG2_PASS}
       POSTGRES_DB: ${PG2_DB}
     ports:
-      - "${PG2_PORT:-5433}:5432"
+      - "${PG2_PORT:-5432}:5432"
     volumes:
-      - pg_data_fastapi:/var/lib/postgresql/data
-    networks:
-      - defendsoc-network
+      - defendsoc_sec_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${UPG_2} -d ${PG2_DB}"]
       interval: 5s
-      timeout: 5s
-      retries: 5
+      timeout: 3s
+      retries: 10
+    networks:
+      - defendsoc-network
 
   backend-fastapi:
     build:
@@ -113,35 +109,57 @@ services:
     container_name: defendsoc-backend-fastapi
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}?schema=public
+      DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
+      NESTJS_BACKEND_URL: http://backend-nest:3166
+      INTERNAL_API_SECRET: ${INTERNAL_WEBHOOK_SECRET}
     networks:
       - defendsoc-network
-      - default
-    depends_on:
-      database-fastapi:
-        condition: service_healthy
 
+
+  # Replaces logs-api entirely and assumes its responsibilities
   backend-correlation:
     build:
       context: ./apps/backend-correlation
     container_name: defendsoc-correlation
     restart: unless-stopped
+    expose:
+      - "8001"
     environment:
-      DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}?schema=public
+      DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
+    volumes:
+      # Volumes mapped over from the legacy logs-api
+      - ./tokens.json:/etc/logs-api/tokens.json:ro
+      - wazuh-alerts:/wazuh-logs/alerts:ro
+      - ./data/wazuh/input:/var/log/defendsoc
     networks:
       - defendsoc-network
-      - wazuh-isolated
-      - default
     depends_on:
       database-fastapi:
         condition: service_healthy
-  # wazuh-agent:
-  #   image: wazuh/wazuh-manager:4.7.0
-  #   container_name: defendsoc-wazuh
-  #   restart: unless-stopped
-  #   networks:
-  #     - wazuh-isolated
+      wazuh-manager:
+        condition: service_started
+
+  # --- PLANE C: LOGGING ENGINE ---
+  wazuh-manager:
+    build: 
+      context: ./apps/wazuh-manager
+    container_name: defendsoc-wazuh-manager
+    restart: unless-stopped
+    hostname: wazuh-manager
+    ports:
+      - "1517:1514/tcp"
+      - "1517:1514/udp"
+      - "1518:1515/tcp"
+      - "5514:514/udp"
+    volumes:
+      - wazuh-alerts:/var/ossec/logs/alerts
+      - wazuh-archives:/var/ossec/logs/archives    
+      - ./wazuh/config/etc/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
+      - ./wazuh/config/etc/rules/local_rules.xml:/wazuh-config-mount/etc/rules/local_rules.xml:ro
+    networks:
+      - defendsoc-network
+
