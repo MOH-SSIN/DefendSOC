@@ -33,11 +33,10 @@ export class InternalAuthController
             const membership = await this.mockCheckWorkspaceMembership(userId, body.workspace_slug);
 
             if (!membership || !membership.isMember)
-                throw new ForbiddenException("Not a workspace member");//403
+                throw new ForbiddenException("Not a workspace member");
 
             return {// 200
                 status : "valide",
-                userId : userId,
                 role : membership.role,
                 authToken : membership.workspaceAuthToken
             }
@@ -45,7 +44,7 @@ export class InternalAuthController
         catch(error)
         {
             if (error instanceof ForbiddenException)
-                throw error;
+                throw error;//403
 
             throw new UnauthorizedException("Invalid access token");//401
         }
