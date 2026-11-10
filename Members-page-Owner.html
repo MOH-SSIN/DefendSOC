@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Members – Atlas Bank SOC – DefendSOC</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;--bg:#050514;--side:#070818;--card:#0b0c24;--line:#ffffff14;--text:#e9ecff;--muted:#9aa0c3;--blue:#3b82f6;--owner:#ffa62b;--admin:#a78bfa;--analyst:#38bdf8}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:'Manrope',system-ui,sans-serif;line-height:1.5;padding-bottom:env(safe-area-inset-bottom,0px)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.i{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;flex:none}
+.shell{display:grid;grid-template-columns:250px 1fr;min-height:100%}
+.side{position:sticky;top:0;height:100vh;background:var(--side);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;overflow:hidden}
+.side:before{content:"";position:absolute;left:-120px;bottom:-120px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,#6d28d940,#2563eb25 60%,transparent 72%);filter:blur(30px);pointer-events:none}
+.wsn{position:relative;padding:4px 12px 20px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.wsn small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6b73a8;font-weight:600}
+.wsn b{display:block;font-size:20px;font-weight:700;letter-spacing:-.01em;margin:2px 0 8px;line-height:1.25}
+.role{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;padding:3px 10px;border-radius:99px;color:var(--rc);background:color-mix(in srgb,var(--rc) 14%,transparent);border:1px solid color-mix(in srgb,var(--rc) 45%,transparent)}
+.OWNER{--rc:var(--owner)}.SOC_ADMIN{--rc:var(--admin)}.ANALYST{--rc:var(--analyst)}
+.nav{display:grid;gap:4px;position:relative}
+.nav a,.bottom a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:11px;color:var(--muted);font-weight:500;font-size:15px;position:relative;transition:background .15s,color .15s}
+.nav a:hover,.bottom a:hover{background:#ffffff0a;color:#fff}
+.nav a.on{color:#fff;background:linear-gradient(90deg,#3b82f633,#8b5cf61a);box-shadow:inset 0 0 0 1px #6d8cff33,0 10px 30px #3b82f61f}
+.nav a.on:before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--blue);box-shadow:0 0 12px var(--blue)}
+.nav a.on .i{color:#8fb4ff}
+.bottom{margin-top:auto;position:relative;border-top:1px solid var(--line);padding-top:14px}
+.main{min-width:0;position:relative}
+.main:before{content:"";position:absolute;right:-160px;top:-120px;width:520px;height:420px;border-radius:50%;background:radial-gradient(circle,#6d28d933,#2563eb22 55%,transparent 72%);filter:blur(40px);pointer-events:none}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:flex-end;gap:14px;height:72px;padding:0 32px;background:#050514cc;backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bell{position:relative;width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--muted)}
+.bell:hover{color:#fff;border-color:#ffffff30}
+.bell:after{content:"";position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--owner);box-shadow:0 0 8px var(--owner);border:2px solid var(--card)}
+.meb{display:flex;align-items:center;gap:10px;padding:4px 14px 4px 4px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+.meb span{font-size:14px;font-weight:600}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;color:#fff}
+.content{padding:36px 32px 60px;position:relative}
+.crumb{font-size:13px;color:#6b73a8}
+h1{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin:4px 0 6px}
+.sub{color:var(--muted);margin-bottom:26px}
+.bar{display:flex;gap:14px;align-items:center;margin-bottom:20px}
+.search{position:relative;flex:1;max-width:380px}
+.search .i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#6b73a8;width:18px;height:18px;pointer-events:none}
+.search input{width:100%;height:44px;padding:0 14px 0 42px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:14px;transition:border-color .15s,box-shadow .15s}
+.search input::placeholder{color:#5d6390}
+.search input:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px #3b82f633}
+.invite{margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:11px;font-weight:600;font-size:14.5px;color:#bcd0ff;background:#3b82f61f;border:1px solid #6d8cff3a;transition:background .15s,border-color .15s}
+.invite:hover{background:#3b82f633;border-color:#6d8cff66}
+.invite .i{width:17px;height:17px}
+.tw{border-radius:16px;border:1px solid var(--line);background:linear-gradient(160deg,#ffffff08,#ffffff02),var(--card);overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th{text-align:left;padding:14px 22px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:#6b73a8;border-bottom:1px solid var(--line)}
+td{padding:16px 22px;border-bottom:1px solid #ffffff0d;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:opacity .25s,background .15s}
+tbody tr:hover{background:#ffffff05}
+tr.gone{opacity:0}
+.mem{display:flex;align-items:center;gap:14px}
+.un{font-size:15px;font-weight:600;color:#fff;line-height:1.3}
+.em{font-size:13px;font-weight:400;color:var(--text);opacity:.5;margin-top:1px}
+.st{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500}
+.st:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.st.on{color:#6fd9bb}
+.st.off{color:#8d93b8}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.ab{width:34px;height:34px;display:grid;place-items:center;border:0;background:none;border-radius:8px;opacity:.75;transition:opacity .15s}.ab:hover{opacity:1}.ab .i{width:19px;height:19px}
+.ab.dis{color:#e0b674}
+.ab.ena{color:#6fd9bb}
+.ab.del{color:#e58a93}
+.none{display:none;text-align:center;color:var(--muted);padding:40px 0}
+@media(max-width:860px){.shell{grid-template-columns:72px 1fr}.side{padding:18px 10px}.side span,.wsn small,.wsn .role{display:none}.wsn{padding:4px 0 14px}.wsn b{font-size:13px;text-align:center;margin:0}.nav a,.bottom a{justify-content:center;padding:12px}.nav a.on:before{left:-10px}.top{padding:0 16px}.content{padding:26px 16px 50px}.meb span{display:none}.meb{padding:4px}th,td{padding:14px}}
+.meb .t{display:flex;flex-direction:column;line-height:1.2}.meb .rr{font-size:11.5px;font-weight:500;color:#8d93b8}.meb .un2{font-size:14px;font-weight:600}td .role{padding:0;border:0;background:none;border-radius:0;font-weight:600;letter-spacing:.06em;font-size:12px}@media(max-width:860px){.meb .av{display:grid}}
+.nw{position:relative}
+.np{position:absolute;right:0;top:calc(100% + 10px);width:380px;max-width:calc(100vw - 32px);border-radius:14px;background:#0d0f2b;border:1px solid #ffffff1f;box-shadow:0 24px 60px #02030fcc;display:none;overflow:hidden;z-index:30;text-align:left}
+.np.open{display:block}
+.nph{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #ffffff12;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:#8d93b8}
+.nph a{color:#6d9bff;font-size:11.5px}.nph a:hover{text-decoration:underline}
+.nl{max-height:380px;overflow-y:auto}
+.nt{display:block;padding:12px 16px;border-bottom:1px solid #ffffff0d}
+.nt:last-child{border-bottom:0}.nt:hover{background:#ffffff08}
+.nt .nh{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.nt .nh b{color:#6d9bff;font-weight:600}.nt .nh span{color:#6b73a8;font-size:12.5px;flex:none}
+.nt p{margin-top:3px;font-size:14px;color:#d5d9f5;line-height:1.45;font-weight:400}
+.nt.un .nh b:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffa62b;margin-right:8px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="dash" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></symbol>
+<symbol id="logs" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></symbol>
+<symbol id="alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.500h8M8 12.500h5"/></symbol>
+<symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2 20c0-3.500 3-6 7-6s7 2.500 7 6"/><path d="M16 4.500a3.500 3.500 0 010 7M18 14c2.500.600 4 2.500 4 5"/></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 004 0"/></symbol>
+<symbol id="q" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.600 5.600l12.800 12.800"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+</defs></svg>
+<div class="shell">
+<aside class="side">
+<div class="wsn"><small>Workspace</small><b>Atlas Bank SOC</b></div>
+<nav class="nav" aria-label="Workspace"><a href="#Dashboard"><svg class="i"><use href="#dash"/></svg><span>Dashboard</span></a><a href="Members-page-Owner.html" class="on" aria-current="page"><svg class="i"><use href="#users"/></svg><span>Members</span></a><a href="Invitations-page-inside.html"><svg class="i"><use href="#mail"/></svg><span>Invitations</span></a></nav>
+<div class="bottom"><a href="Workspaces-page.html"><svg class="i"><use href="#back"/></svg><span>Back to home</span></a></div>
+</aside>
+<div class="main">
+<header class="top">
+<div class="nw" id="nw"><button class="bell" id="bellb" aria-label="Notifications" aria-haspopup="true" aria-expanded="false"><svg class="i"><use href="#bell"/></svg></button><div class="np" id="np" role="dialog" aria-label="Notifications"><div class="nph"><span>Notifications</span><a href="/notifications">See all notifications</a></div><div class="nl"><a class="nt un" href="/invitations"><div class="nh"><b>Workspace invitation</b><span>2h</span></div><p>Workspace Alpha invited you to join as ANALYST.</p></a><a class="nt un" href="#"><div class="nh"><b>Alert escalated</b><span>1d</span></div><p>Critical alert INC-214 was escalated to you in Atlas Bank SOC.</p></a><a class="nt" href="#"><div class="nh"><b>Role updated</b><span>3d</span></div><p>You are now a SOC_ADMIN in Nour Hospital.</p></a><a class="nt" href="#"><div class="nh"><b>New member</b><span>10/8/26</span></div><p>hajar.alami accepted your invitation to Atlas Bank SOC.</p></a><a class="nt" href="#"><div class="nh"><b>Invitation cancelled</b><span>10/7/26</span></div><p>Your invitation to omar.bennani was cancelled.</p></a><a class="nt" href="#"><div class="nh"><b>Account security</b><span>10/2/26</span></div><p>Your password was changed successfully.</p></a></div></div></div>
+<div class="meb"><span class="av" style="background:linear-gradient(135deg,#60a5fa,#7c3aed)">AB</span><div class="t"><span class="un2">amine.benali</span><span class="rr">Owner</span></div></div>
+</header>
+<main class="content">
+<div class="crumb">Atlas Bank SOC / Members</div>
+<h1>Members</h1>
+<p class="sub">Manage SOC admins and analysts in this workspace.</p>
+<div class="bar">
+<div class="search"><svg class="i"><use href="#q"/></svg><input id="q" type="search" placeholder="Search members" aria-label="Search members"></div>
+<button class="invite" type="button"><svg class="i"><use href="#plus"/></svg>Invite</button>
+</div>
+<div class="tw"><table><thead><tr><th>Member</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tb">
+<tr data-s="sara.idrissi sara.idrissi@atlasbank.com"><td><div class="mem"><span class="av" style="background:linear-gradient(135deg,#60a5fa,#7c3aed)">SI</span><div><div class="un">sara.idrissi</div><div class="em">sara.idrissi@atlasbank.com</div></div></div></td><td><span class="role SOC_ADMIN">SOC_ADMIN</span></td><td><span class="st on">Active</span></td><td><div class="acts"><button class="ab dis" data-a="t" type="button" aria-label="Disable account" title="Disable account"><svg class="i"><use href="#ban"/></svg></button><button class="ab del" data-a="d" type="button" aria-label="Delete member" title="Delete member"><svg class="i"><use href="#trash"/></svg></button></div></td></tr>
+<tr data-s="youssef.karim y.karim@atlasbank.com"><td><div class="mem"><span class="av" style="background:linear-gradient(135deg,#f59e0b,#b45309)">YK</span><div><div class="un">youssef.karim</div><div class="em">y.karim@atlasbank.com</div></div></div></td><td><span class="role SOC_ADMIN">SOC_ADMIN</span></td><td><span class="st on">Active</span></td><td><div class="acts"><button class="ab dis" data-a="t" type="button" aria-label="Disable account" title="Disable account"><svg class="i"><use href="#ban"/></svg></button><button class="ab del" data-a="d" type="button" aria-label="Delete member" title="Delete member"><svg class="i"><use href="#trash"/></svg></button></div></td></tr>
+<tr data-s="nadia.fassi nadia.fassi@atlasbank.com"><td><div class="mem"><span class="av" style="background:linear-gradient(135deg,#34d399,#0f766e)">NF</span><div><div class="un">nadia.fassi</div><div class="em">nadia.fassi@atlasbank.com</div></div></div></td><td><span class="role SOC_ADMIN">SOC_ADMIN</span></td><td><span class="st off">Disabled</span></td><td><div class="acts"><button class="ab ena" data-a="t" type="button" aria-label="Enable account" title="Enable account"><svg class="i"><use href="#ok"/></svg></button><button class="ab del" data-a="d" type="button" aria-label="Delete member" title="Delete member"><svg class="i"><use href="#trash"/></svg></button></div></td></tr>
+<tr data-s="hajar.alami hajar.alami@atlasbank.com"><td><div class="mem"><span class="av" style="background:linear-gradient(135deg,#f472b6,#9d174d)">HA</span><div><div class="un">hajar.alami</div><div class="em">hajar.alami@atlasbank.com</div></div></div></td><td><span class="role ANALYST">ANALYST</span></td><td><span class="st on">Active</span></td><td><div class="acts"><button class="ab dis" data-a="t" type="button" aria-label="Disable account" title="Disable account"><svg class="i"><use href="#ban"/></svg></button><button class="ab del" data-a="d" type="button" aria-label="Delete member" title="Delete member"><svg class="i"><use href="#trash"/></svg></button></div></td></tr>
+<tr data-s="omar.bennani omar.bennani@atlasbank.com"><td><div class="mem"><span class="av" style="background:linear-gradient(135deg,#38bdf8,#1d4ed8)">OB</span><div><div class="un">omar.bennani</div><div class="em">omar.bennani@atlasbank.com</div></div></div></td><td><span class="role ANALYST">ANALYST</span></td><td><span class="st off">Disabled</span></td><td><div class="acts"><button class="ab ena" data-a="t" type="button" aria-label="Enable account" title="Enable account"><svg class="i"><use href="#ok"/></svg></button><button class="ab del" data-a="d" type="button" aria-label="Delete member" title="Delete member"><svg class="i"><use href="#trash"/></svg></button></div></td></tr>
+<tr data-s="lina.chraibi lina.chraibi@atlasbank.com"><td><div class="mem"><span class="av" style="background:linear-gradient(135deg,#a78bfa,#5b21b6)">LC</span><div><div class="un">lina.chraibi</div><div class="em">lina.chraibi@atlasbank.com</div></div></div></td><td><span class="role ANALYST">ANALYST</span></td><td><span class="st on">Active</span></td><td><div class="acts"><button class="ab dis" data-a="t" type="button" aria-label="Disable account" title="Disable account"><svg class="i"><use href="#ban"/></svg></button><button class="ab del" data-a="d" type="button" aria-label="Delete member" title="Delete member"><svg class="i"><use href="#trash"/></svg></button></div></td></tr>
+<tr data-s="mehdi.tazi mehdi.tazi@atlasbank.com"><td><div class="mem"><span class="av" style="background:linear-gradient(135deg,#60a5fa,#7c3aed)">MT</span><div><div class="un">mehdi.tazi</div><div class="em">mehdi.tazi@atlasbank.com</div></div></div></td><td><span class="role ANALYST">ANALYST</span></td><td><span class="st on">Active</span></td><td><div class="acts"><button class="ab dis" data-a="t" type="button" aria-label="Disable account" title="Disable account"><svg class="i"><use href="#ban"/></svg></button><button class="ab del" data-a="d" type="button" aria-label="Delete member" title="Delete member"><svg class="i"><use href="#trash"/></svg></button></div></td></tr>
+<tr data-s="salma.berrada salma.berrada@atlasbank.com"><td><div class="mem"><span class="av" style="background:linear-gradient(135deg,#f59e0b,#b45309)">SB</span><div><div class="un">salma.berrada</div><div class="em">salma.berrada@atlasbank.com</div></div></div></td><td><span class="role ANALYST">ANALYST</span></td><td><span class="st on">Active</span></td><td><div class="acts"><button class="ab dis" data-a="t" type="button" aria-label="Disable account" title="Disable account"><svg class="i"><use href="#ban"/></svg></button><button class="ab del" data-a="d" type="button" aria-label="Delete member" title="Delete member"><svg class="i"><use href="#trash"/></svg></button></div></td></tr>
+</tbody></table><div class="none" id="none">No members found.</div></div>
+</main></div></div>
+<script>
+(function(){
+var q=document.getElementById('q'),tb=document.getElementById('tb'),none=document.getElementById('none');
+function chk(){var n=0;[].forEach.call(tb.rows,function(r){if(!r.hidden)n++});none.style.display=n?'none':'block'}
+q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();[].forEach.call(tb.rows,function(r){r.hidden=r.dataset.s.indexOf(v)<0});chk()});
+tb.addEventListener('click',function(e){var b=e.target.closest('.ab');if(!b)return;var tr=b.closest('tr');
+ if(b.dataset.a==='d'){tr.classList.add('gone');setTimeout(function(){tr.remove();chk()},250);return}
+ var s=tr.querySelector('.st'),on=s.classList.contains('on');
+ s.className='st '+(on?'off':'on');s.textContent=on?'Disabled':'Active';
+ b.className='ab '+(on?'ena':'dis');var lb=on?'Enable account':'Disable account';b.title=lb;b.setAttribute('aria-label',lb);b.innerHTML='<svg class="i"><use href="#'+(on?'ok':'ban')+'"/></svg>'});
+})();
+</script>
+<script>
+(function(){var nw=document.getElementById('nw'),b=document.getElementById('bellb'),p=document.getElementById('np');
+function t(o){p.classList.toggle('open',o);b.setAttribute('aria-expanded',o)}
+b.addEventListener('click',function(){t(!p.classList.contains('open'))});
+document.addEventListener('click',function(e){if(!nw.contains(e.target))t(false)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')t(false)});})();
+</script>
+</body></html>

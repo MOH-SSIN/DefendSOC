@@ -1,1 +1,0 @@
-export * from './generated/client-nestjs/index.js';

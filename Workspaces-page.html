@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Workspaces – DefendSOC</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;--bg:#050514;--side:#070818;--card:#0b0c24;--line:#ffffff14;--text:#e9ecff;--muted:#9aa0c3;--blue:#3b82f6;--owner:#ffa62b;--admin:#a78bfa;--analyst:#38bdf8}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:'Manrope',system-ui,sans-serif;line-height:1.5;padding-bottom:env(safe-area-inset-bottom,0px)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.i{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;flex:none}
+.shell{display:grid;grid-template-columns:250px 1fr;min-height:100%}
+/* sidebar */
+.side{position:sticky;top:0;height:100vh;background:var(--side);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;overflow:hidden}
+.side:before{content:"";position:absolute;left:-120px;bottom:-120px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,#6d28d940,#2563eb25 60%,transparent 72%);filter:blur(30px);pointer-events:none}
+.logo{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;letter-spacing:-.01em;padding:0 10px 26px;position:relative}
+.logo i{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7cb0ff,#2563eb);display:grid;place-items:center;flex:none}
+.logo i:after{content:"";width:11px;height:11px;border-radius:50%;border:3px solid #04122e}
+.logo b{color:var(--blue);font-weight:600}
+.nav{display:grid;gap:4px;position:relative}
+.nav a,.bottom a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:11px;color:var(--muted);font-weight:500;font-size:15px;position:relative;transition:background .15s,color .15s}
+.nav a:hover,.bottom a:hover{background:#ffffff0a;color:#fff}
+.nav a.on{color:#fff;background:linear-gradient(90deg,#3b82f633,#8b5cf61a);box-shadow:inset 0 0 0 1px #6d8cff33,0 10px 30px #3b82f61f}
+.nav a.on:before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--blue);box-shadow:0 0 12px var(--blue)}
+.nav a.on .i{color:#8fb4ff}
+.badge{margin-left:auto;font-size:11px;font-weight:700;background:var(--owner);color:#1a1000;border-radius:99px;padding:1px 8px}
+.bottom{margin-top:auto;display:grid;gap:4px;position:relative;border-top:1px solid var(--line);padding-top:14px}
+.bottom a.out:hover{color:#ff7b88}
+/* main */
+.main{min-width:0;position:relative}
+.main:before{content:"";position:absolute;right:-160px;top:-120px;width:520px;height:420px;border-radius:50%;background:radial-gradient(circle,#6d28d933,#2563eb22 55%,transparent 72%);filter:blur(40px);pointer-events:none}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;height:72px;padding:0 32px;background:#050514cc;backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.search{position:relative;flex:1;max-width:420px}
+.search .i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#6b73a8;width:18px;height:18px;pointer-events:none}
+input,select{font:inherit;color:var(--text)}
+.search input{width:100%;height:42px;padding:0 14px 0 42px;border-radius:11px;border:1px solid var(--line);background:var(--card);font-size:14px;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:#5d6390}
+.search input:focus,.f-search input:focus,select:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px #3b82f633}
+.right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.bell{position:relative;width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--muted)}
+.bell:hover{color:#fff;border-color:#ffffff30}
+.bell:after{content:"";position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--owner);box-shadow:0 0 8px var(--owner);border:2px solid var(--card)}
+.me{position:relative}
+.meb{display:flex;align-items:center;gap:10px;padding:4px 12px 4px 4px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+.meb:hover{border-color:#ffffff30}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#60a5fa,#7c3aed);display:grid;place-items:center;font-weight:700;font-size:13px;box-shadow:0 6px 18px #7c3aed66}
+.meb span{font-size:14px;font-weight:600}
+.meb .i{width:16px;height:16px;color:var(--muted);transition:transform .15s}
+.meb[aria-expanded=true] .i{transform:rotate(180deg)}
+.menu{position:absolute;right:0;top:calc(100% + 10px);width:210px;padding:6px;border-radius:14px;background:#0d0f2b;border:1px solid #ffffff1f;box-shadow:0 24px 60px #02030fcc;display:none}
+.menu.open{display:block}
+.menu a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;font-size:14px;color:#c4c9ec}
+.menu a:hover{background:#ffffff0d;color:#fff}
+.menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.menu .hd{padding:8px 12px 6px;font-size:12px;color:var(--muted)}
+.menu a.out:hover{color:#ff7b88}
+.content{padding:36px 32px 60px;position:relative}
+.crumb{font-size:13px;color:#6b73a8}
+h1{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin:4px 0 6px}
+.sub{color:var(--muted);margin-bottom:26px}
+.bar{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:26px;padding:12px;border-radius:14px;background:#0a0b22;border:1px solid var(--line)}
+.f-search{position:relative;flex:1;min-width:220px}
+.f-search .i{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#6b73a8;width:18px;height:18px}
+.f-search input{width:100%;height:42px;padding:0 14px 0 40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.dd{position:relative}
+.ddb{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px;color:var(--muted)}
+.ddb b{color:#fff;font-weight:600}.ddb:hover{border-color:#ffffff30}.ddb .i{width:16px;height:16px}
+.ddb[aria-expanded=true]{border-color:var(--blue);box-shadow:0 0 0 4px #3b82f633}
+.ddb[aria-expanded=true] .ch{transform:rotate(180deg)}
+.ddl{position:absolute;right:0;top:calc(100% + 8px);min-width:180px;padding:6px;margin:0;list-style:none;border-radius:12px;background:#0d0f2b;border:1px solid #ffffff1f;box-shadow:0 24px 60px #02030fcc;display:none;z-index:15}
+.ddl.open{display:block}
+.ddl li{padding:10px 12px;border-radius:8px;font-size:14px;color:#c4c9ec;cursor:pointer}
+.ddl li:hover{background:#ffffff0d;color:#fff}
+.ddl li[aria-selected=true]{color:#fff;background:#3b82f626}
+.card[hidden]{display:none}
+
+
+
+select{height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:22px}
+.card{position:relative;display:flex;flex-direction:column;gap:12px;min-height:230px;padding:22px;border-radius:18px;background:linear-gradient(160deg,#ffffff0b,#ffffff03),var(--card);border:1px solid var(--line);box-shadow:0 18px 50px #02030f80;transition:transform .18s,border-color .18s,box-shadow .18s;overflow:hidden}
+.card:before{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,var(--rc),transparent 70%);opacity:.35;filter:blur(20px);pointer-events:none}
+.card:hover{transform:translateY(-3px);border-color:#6d8cff66;box-shadow:0 24px 60px #02030fb0,0 0 40px #3b82f622}
+.role{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.08em;padding:4px 11px;border-radius:99px;color:var(--rc);background:color-mix(in srgb,var(--rc) 14%,transparent);border:1px solid color-mix(in srgb,var(--rc) 45%,transparent);position:relative}
+.OWNER{--rc:var(--owner)}.SOC_ADMIN{--rc:var(--admin)}.ANALYST{--rc:var(--analyst)}
+.card h3{font-size:21px;font-weight:600;letter-spacing:-.01em;line-height:1.25;position:relative}
+.card p{color:var(--muted);font-size:14.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;position:relative}
+.go{margin-top:auto;display:flex;flex-direction:row-reverse;justify-content:flex-start;align-items:center;gap:10px;font-weight:600;font-size:14.5px;color:#cfe0ff;align-self:stretch;position:relative}
+.go .ar{display:grid;place-items:center;transition:transform .18s}
+.go .i{width:24px;height:24px;stroke:#8fa6ff;stroke-width:2}
+.card:hover .ar{transform:translateX(4px)}
+.card{cursor:pointer}
+.foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;position:relative}
+.foot .go{margin-top:0;align-self:auto}
+.acts{display:flex;gap:8px}
+.sq{width:34px;height:34px;border-radius:9px;border:1px solid #ffffff14;background:#0a0b22;color:#8d9bd0;display:grid;place-items:center;transition:background .15s,color .15s,border-color .15s}
+.sq .i{width:16px;height:16px}
+.sq:hover{background:#3b82f626;border-color:#6d8cff40;color:#cfe0ff}
+.sq.del:hover{background:#ff4d5e1a;border-color:#ff4d5e45;color:#ff8a95}
+.ov{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:#03040ecc;backdrop-filter:blur(6px)}
+.ov[hidden]{display:none}
+.dlg{position:relative;width:100%;max-width:480px;padding:30px;border-radius:20px;background:#0b0c24;border:1px solid #ffffff1f;box-shadow:0 30px 80px #000c}
+.dlg h2{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:14px 0 18px;line-height:1.2}
+.dlg .lb{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:#6b73a8;margin-bottom:6px}
+.dlg p{color:#c4c9ec;font-size:15px;margin-bottom:20px;line-height:1.6;-webkit-line-clamp:unset;display:block}
+.dlg .dt{display:flex;align-items:center;gap:9px;color:var(--text);font-weight:500}
+.dlg .dt .i{width:18px;height:18px;color:#8fa6ff}
+.dlg .x{position:absolute;right:16px;top:16px;width:34px;height:34px;border-radius:9px;border:1px solid #ffffff14;background:#0a0b22;color:var(--muted);display:grid;place-items:center}
+.dlg .x:hover{color:#fff;border-color:#ffffff30}
+.new{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:230px;padding:22px;border-radius:18px;border:2px dashed #3a4a8c;background:transparent;color:var(--muted);text-align:center;transition:background .2s,border-color .2s,color .2s}
+.new .plus{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#141a45;border:1px solid #ffffff1f;transition:background .2s,box-shadow .2s}
+.new .plus .i{width:24px;height:24px;color:#8fb4ff}
+.new b{font-size:16px;font-weight:600;color:var(--text)}
+.new:hover{background:linear-gradient(160deg,#3b82f61f,#8b5cf61a);border-color:#6d8cff;color:#cfe0ff}
+.new:hover .plus{background:linear-gradient(135deg,#3b82f6,#6d4df0);box-shadow:0 10px 30px #3b82f677}
+.new:hover .plus .i{color:#fff}
+.empty{display:none;text-align:center;color:var(--muted);padding:50px 0}
+@media(max-width:860px){.shell{grid-template-columns:72px 1fr}.side{padding:18px 10px}.side span,.logo b,.logo em{display:none}.logo{padding:0 8px 22px}.nav a,.bottom a{justify-content:center;padding:12px}.nav a.on:before{left:-10px}.badge{display:none}.top{padding:0 16px}.content{padding:26px 16px 50px}.meb span{display:none}.meb{padding:4px}}
+.logo svg.sh{width:30px;height:30px;flex:none}.logo .soc{color:#4f8df7;font-weight:inherit}
+.nw{position:relative}
+.np{position:absolute;right:0;top:calc(100% + 10px);width:380px;max-width:calc(100vw - 32px);border-radius:14px;background:#0d0f2b;border:1px solid #ffffff1f;box-shadow:0 24px 60px #02030fcc;display:none;overflow:hidden;z-index:30;text-align:left}
+.np.open{display:block}
+.nph{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #ffffff12;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:#8d93b8}
+.nph a{color:#6d9bff;font-size:11.5px}.nph a:hover{text-decoration:underline}
+.nl{max-height:380px;overflow-y:auto}
+.nt{display:block;padding:12px 16px;border-bottom:1px solid #ffffff0d}
+.nt:last-child{border-bottom:0}.nt:hover{background:#ffffff08}
+.nt .nh{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.nt .nh b{color:#6d9bff;font-weight:600}.nt .nh span{color:#6b73a8;font-size:12.5px;flex:none}
+.nt p{margin-top:3px;font-size:14px;color:#d5d9f5;line-height:1.45;font-weight:400}
+.nt.un .nh b:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffa62b;margin-right:8px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="ws" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M13 17h8M17 13v8"/></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.500h8M8 12.500h5"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.700 1.700 0 00.3 1.800l.1.1a2 2 0 11-2.800 2.800l-.1-.1a1.700 1.700 0 00-1.800-.3 1.700 1.700 0 00-1 1.500V21a2 2 0 11-4 0v-.1a1.700 1.700 0 00-1.100-1.500 1.700 1.700 0 00-1.800.3l-.1.1a2 2 0 11-2.800-2.800l.1-.1a1.700 1.700 0 00.3-1.800 1.700 1.700 0 00-1.500-1H3a2 2 0 110-4h.1a1.700 1.700 0 001.500-1.100 1.700 1.700 0 00-.3-1.800l-.1-.1a2 2 0 112.800-2.800l.1.1a1.700 1.700 0 001.800.3H9a1.700 1.700 0 001-1.500V3a2 2 0 114 0v.1a1.700 1.700 0 001 1.500 1.700 1.700 0 001.800-.3l.1-.1a2 2 0 112.800 2.800l-.1.1a1.700 1.700 0 00-.3 1.800V9a1.700 1.700 0 001.500 1H21a2 2 0 110 4h-.1a1.700 1.700 0 00-1.500 1z"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 004 0"/></symbol>
+<symbol id="q" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-6 8-6s8 2 8 6"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.500 6.500l4 4"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+</defs></svg>
+<div class="shell">
+<aside class="side">
+<a class="logo" href="/"><svg class="sh" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgS" x1="6" y1="2" x2="26" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#5b8cff"/><stop offset="1" stop-color="#1b2470"/></linearGradient></defs><path d="M16 2l11 4v9c0 7-4.600 12-11 15C9.600 27 5 22 5 15V6z" fill="url(#lgS)" stroke="#9cc4ff" stroke-opacity=".45"/><path d="M16 8l6 2.300v5c0 3.800-2.500 6.600-6 8.200-3.500-1.600-6-4.400-6-8.200v-5z" fill="#050514" fill-opacity=".5"/><path d="M13 15.500l2.200 2.200 4-4.400" stroke="#cfe0ff" stroke-width="1.800" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><em style="font-style:normal">Defend<b class="soc">SOC</b></em></a>
+<nav class="nav" aria-label="Main">
+<a class="on" href="Workspaces-page.html" aria-current="page"><svg class="i"><use href="#ws"/></svg><span>Workspaces</span></a>
+<a href="/messages"><svg class="i"><use href="#chat"/></svg><span>Direct messages</span></a>
+</nav>
+<div class="bottom">
+<a href="Account-page.html"><svg class="i"><use href="#user"/></svg><span>Account</span></a>
+<a class="out" href="/logout"><svg class="i"><use href="#out"/></svg><span>Log out</span></a>
+</div>
+</aside>
+
+<div class="main">
+<header class="top">
+<div class="search"><svg class="i"><use href="#q"/></svg><input type="search" placeholder="Search users by email or username" aria-label="Search users"></div>
+<div class="right">
+<div class="nw" id="nw"><button class="bell" id="bellb" aria-label="Notifications" aria-haspopup="true" aria-expanded="false"><svg class="i"><use href="#bell"/></svg></button><div class="np" id="np" role="dialog" aria-label="Notifications"><div class="nph"><span>Notifications</span><a href="/notifications">See all notifications</a></div><div class="nl"><a class="nt un" href="/invitations"><div class="nh"><b>Workspace invitation</b><span>2h</span></div><p>Workspace Alpha invited you to join as ANALYST.</p></a><a class="nt un" href="#"><div class="nh"><b>Alert escalated</b><span>1d</span></div><p>Critical alert INC-214 was escalated to you in Atlas Bank SOC.</p></a><a class="nt" href="#"><div class="nh"><b>Role updated</b><span>3d</span></div><p>You are now a SOC_ADMIN in Nour Hospital.</p></a><a class="nt" href="#"><div class="nh"><b>New member</b><span>10/8/26</span></div><p>hajar.alami accepted your invitation to Atlas Bank SOC.</p></a><a class="nt" href="#"><div class="nh"><b>Invitation cancelled</b><span>10/7/26</span></div><p>Your invitation to omar.bennani was cancelled.</p></a><a class="nt" href="#"><div class="nh"><b>Account security</b><span>10/2/26</span></div><p>Your password was changed successfully.</p></a></div></div></div>
+<div class="me">
+<button class="meb" id="meb" aria-haspopup="true" aria-expanded="false"><span class="av">AB</span><span>amine.benali</span><svg class="i"><use href="#chev"/></svg></button>
+<div class="menu" id="menu" role="menu">
+<div class="hd">Signed in as amine.benali</div>
+<a href="Account-page.html" role="menuitem"><svg class="i"><use href="#user"/></svg>Account</a>
+<hr>
+<a class="out" href="/logout" role="menuitem"><svg class="i"><use href="#out"/></svg>Log out</a>
+</div></div></div>
+</header>
+
+<main class="content">
+<div class="crumb">Workspaces</div>
+<h1>My workspaces</h1>
+<p class="sub">Select a workspace to open its SOC console, or create a new one.</p>
+
+<div class="bar">
+<div class="f-search"><svg class="i"><use href="#q"/></svg><input id="q" type="search" placeholder="Search workspaces by name" aria-label="Search workspaces by name"></div>
+<div class="dd" id="dd"><button class="ddb" id="ddb" type="button" aria-haspopup="listbox" aria-expanded="false"><svg class="i"><use href="#filter"/></svg><span>Role: <b id="ddl">All</b></span><svg class="i ch"><use href="#chev"/></svg></button>
+<ul class="ddl" id="ddlist" role="listbox" aria-label="Filter by role"><li role="option" data-r="ALL" aria-selected="true">All</li><li role="option" data-r="SOC_ADMIN" aria-selected="false">SOC Admin</li><li role="option" data-r="OWNER" aria-selected="false">Owner</li><li role="option" data-r="ANALYST" aria-selected="false">Analyst</li></ul></div>
+</div>
+
+<div class="grid" id="grid">
+<article class="card OWNER" data-role="OWNER" data-name="atlas bank soc" data-created="12 January 2026"><span class="role">OWNER</span><h3>Atlas Bank SOC</h3><p>Monitoring for retail banking branches, payment gateways and ATM networks across all regions, with a dedicated incident response rota.</p><div class="foot"><div class="acts"><button class="sq" type="button" aria-label="Edit workspace"><svg class="i"><use href="#pen"/></svg></button><button class="sq del" type="button" aria-label="Delete workspace"><svg class="i"><use href="#trash"/></svg></button></div><a class="go" href="Members-page-Owner.html"><span class="ar"><svg class="i"><use href="#arrow"/></svg></span>Go inside</a></div></article>
+<article class="card SOC_ADMIN" data-role="SOC_ADMIN" data-name="nour hospital" data-created="3 March 2026"><span class="role">SOC_ADMIN</span><h3>Nour Hospital</h3><p>Clinical systems and patient-data access monitoring.</p><div class="foot"><div class="acts"><button class="sq" type="button" aria-label="Edit workspace"><svg class="i"><use href="#pen"/></svg></button><button class="sq del" type="button" aria-label="Delete workspace"><svg class="i"><use href="#trash"/></svg></button></div><a class="go" href="Members-page-SocAdmin.html"><span class="ar"><svg class="i"><use href="#arrow"/></svg></span>Go inside</a></div></article>
+<article class="card ANALYST" data-role="ANALYST" data-name="casablanca telecom" data-created="21 February 2026"><span class="role">ANALYST</span><h3>Casablanca Telecom</h3><p>Network edge and core telemetry for a national telecom operator, including DDoS detection and customer-facing portals.</p><div class="foot"><div class="acts"><button class="sq" type="button" aria-label="Edit workspace"><svg class="i"><use href="#pen"/></svg></button><button class="sq del" type="button" aria-label="Delete workspace"><svg class="i"><use href="#trash"/></svg></button></div><a class="go" href="Members-page-Owner.html"><span class="ar"><svg class="i"><use href="#arrow"/></svg></span>Go inside</a></div></article>
+<article class="card OWNER" data-role="OWNER" data-name="dev lab" data-created="8 April 2026"><span class="role">OWNER</span><h3>Dev Lab</h3><p>Sandbox environment used to test detection rules before they go live.</p><div class="foot"><div class="acts"><button class="sq" type="button" aria-label="Edit workspace"><svg class="i"><use href="#pen"/></svg></button><button class="sq del" type="button" aria-label="Delete workspace"><svg class="i"><use href="#trash"/></svg></button></div><a class="go" href="Members-page-Owner.html"><span class="ar"><svg class="i"><use href="#arrow"/></svg></span>Go inside</a></div></article>
+<article class="card SOC_ADMIN" data-role="SOC_ADMIN" data-name="orion logistics" data-created="15 May 2026"><span class="role">SOC_ADMIN</span><h3>Orion Logistics</h3><p>Fleet tracking, warehouse IoT and partner API traffic monitored around the clock for suspicious behavior and data leaks.</p><div class="foot"><div class="acts"><button class="sq" type="button" aria-label="Edit workspace"><svg class="i"><use href="#pen"/></svg></button><button class="sq del" type="button" aria-label="Delete workspace"><svg class="i"><use href="#trash"/></svg></button></div><a class="go" href="Members-page-Owner.html"><span class="ar"><svg class="i"><use href="#arrow"/></svg></span>Go inside</a></div></article>
+<article class="card ANALYST" data-role="ANALYST" data-name="phoenix retail" data-created="30 June 2026"><span class="role">ANALYST</span><h3>Phoenix Retail</h3><p>Point-of-sale and e-commerce alerts for 140 stores.</p><div class="foot"><div class="acts"><button class="sq" type="button" aria-label="Edit workspace"><svg class="i"><use href="#pen"/></svg></button><button class="sq del" type="button" aria-label="Delete workspace"><svg class="i"><use href="#trash"/></svg></button></div><a class="go" href="Members-page-Owner.html"><span class="ar"><svg class="i"><use href="#arrow"/></svg></span>Go inside</a></div></article>
+<button class="new" type="button"><span class="plus"><svg class="i"><use href="#plus"/></svg></span><b>Create New Workspace</b><span style="font-size:13px">Start a fresh environment</span></button>
+</div>
+<div class="empty" id="empty">No workspaces match your filters.</div>
+<div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mt"><button class="x" id="mx" type="button" aria-label="Close"><svg class="i"><use href="#x"/></svg></button><span class="role" id="mr"></span><h2 id="mt"></h2><div class="lb">Description</div><p id="md"></p><div class="lb">Created</div><div class="dt"><svg class="i"><use href="#cal"/></svg><span id="mc"></span></div></div></div>
+</main>
+</div></div>
+
+<script>
+const data=[
+["Atlas Bank SOC","OWNER","Monitoring for retail banking branches, payment gateways and ATM networks across all regions, with a dedicated incident response rota."],
+["Nour Hospital","SOC_ADMIN","Clinical systems and patient-data access monitoring."],
+["Dev Lab","OWNER","Sandbox environment used to test detection rules before they go live."],
+["Casablanca Telecom","ANALYST","Network edge and core telemetry for a national telecom operator, including DDoS detection and customer-facing portals."],
+["Phoenix Retail","ANALYST","Point-of-sale and e-commerce alerts for 140 stores."],
+["Orion Logistics","SOC_ADMIN","Fleet tracking, warehouse IoT and partner API traffic monitored around the clock for suspicious behavior and data leaks."]];
+const label={OWNER:"OWNER",SOC_ADMIN:"SOC_ADMIN",ANALYST:"ANALYST"};
+const grid=document.getElementById('grid'),empty=document.getElementById('empty'),qI=document.getElementById('q'),sortS=document.getElementById('sort');
+let role='ALL';
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function render(){const q=qI.value.trim().toLowerCase();let n=0;document.querySelectorAll('.card').forEach(c=>{const ok=(role==='ALL'||c.dataset.role===role)&&c.dataset.name.includes(q);c.hidden=!ok;if(ok)n++});empty.style.display=n?'none':'block'}
+function oldRender(){
+ const q=qI.value.trim().toLowerCase();
+ let list=data.filter(w=>(role==='ALL'||w[1]===role)&&w[0].toLowerCase().includes(q));
+ list.sort((a,b)=>sortS.value==='asc'?a[0].localeCompare(b[0]):b[0].localeCompare(a[0]));
+ grid.innerHTML=list.map(w=>`<article class="card ${w[1]}"><span class="role">${label[w[1]]}</span><h3>${esc(w[0])}</h3><p>${esc(w[2])}</p><div class="foot"><div class="acts"><button class="sq" type="button" aria-label="Edit workspace"><svg class="i"><use href="#pen"/></svg></button><button class="sq del" type="button" aria-label="Delete workspace"><svg class="i"><use href="#trash"/></svg></button></div><a class="go" href="/workspaces/${encodeURIComponent(w[0].toLowerCase().replace(/\s+/g,'-'))}"><span class="ar"><svg class="i"><use href="#arrow"/></svg></span>Go inside</a></div></article>`).join('')
+ +`<button class="new" type="button"><span class="plus"><svg class="i"><use href="#plus"/></svg></span><b>Create New Workspace</b><span style="font-size:13px">Start a fresh environment</span></button>`;
+ empty.style.display=list.length?'none':'block';
+}
+qI.addEventListener('input',render);
+const dd=document.getElementById('dd'),ddb=document.getElementById('ddb'),ddlist=document.getElementById('ddlist'),ddl=document.getElementById('ddl');
+function ddt(o){ddlist.classList.toggle('open',o);ddb.setAttribute('aria-expanded',o)}
+ddb.addEventListener('click',e=>{e.stopPropagation();ddt(!ddlist.classList.contains('open'))});
+ddlist.querySelectorAll('li').forEach(li=>li.addEventListener('click',()=>{role=li.dataset.r;ddl.textContent=li.textContent;ddlist.querySelectorAll('li').forEach(x=>x.setAttribute('aria-selected',x===li));ddt(false);render()}));
+document.addEventListener('click',e=>{if(!dd.contains(e.target))ddt(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')ddt(false)});
+const ov=document.getElementById('ov');
+function openM(c){const r=document.getElementById('mr');r.className='role '+c.dataset.role;r.textContent=c.dataset.role;document.getElementById('mt').textContent=c.querySelector('h3').textContent;document.getElementById('md').textContent=c.querySelector('p').textContent;document.getElementById('mc').textContent=c.dataset.created;ov.hidden=false;document.getElementById('mx').focus()}
+function closeM(){ov.hidden=true}
+document.querySelectorAll('.card').forEach(c=>{const g=c.querySelector('.go'),f=document.createElement('div');f.className='foot';
+ f.innerHTML='<div class="acts"><button class="sq" type="button" aria-label="Edit workspace"><svg class="i"><use href="#pen"/></svg></button><button class="sq del" type="button" aria-label="Delete workspace"><svg class="i"><use href="#trash"/></svg></button></div>';
+ c.tabIndex=0;
+ c.addEventListener('click',e=>{if(e.target.closest('.go,.sq'))return;openM(c)});
+ c.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===c)openM(c)})});
+document.getElementById('mx').addEventListener('click',closeM);
+ov.addEventListener('click',e=>{if(e.target===ov)closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+const meb=document.getElementById('meb'),menu=document.getElementById('menu');
+function tog(o){menu.classList.toggle('open',o);meb.setAttribute('aria-expanded',o)}
+meb.addEventListener('click',e=>{e.stopPropagation();tog(!menu.classList.contains('open'))});
+document.addEventListener('click',e=>{if(!menu.contains(e.target))tog(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')tog(false)});
+render();
+</script>
+<script>
+(function(){var nw=document.getElementById('nw'),b=document.getElementById('bellb'),p=document.getElementById('np');
+function t(o){p.classList.toggle('open',o);b.setAttribute('aria-expanded',o)}
+b.addEventListener('click',function(){t(!p.classList.contains('open'))});
+document.addEventListener('click',function(e){if(!nw.contains(e.target))t(false)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')t(false)});})();
+</script>
+</body></html>

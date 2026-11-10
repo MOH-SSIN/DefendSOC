@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Invitations – DefendSOC</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;--bg:#050514;--side:#070818;--card:#0b0c24;--line:#ffffff14;--text:#e9ecff;--muted:#9aa0c3;--blue:#3b82f6;--owner:#ffa62b;--admin:#a78bfa;--analyst:#38bdf8;--ok:#2dd4a7}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:'Manrope',system-ui,sans-serif;line-height:1.5;padding-bottom:env(safe-area-inset-bottom,0px)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.i{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;flex:none}
+.shell{display:grid;grid-template-columns:250px 1fr;min-height:100%}
+.side{position:sticky;top:0;height:100vh;background:var(--side);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;overflow:hidden}
+.side:before{content:"";position:absolute;left:-120px;bottom:-120px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,#6d28d940,#2563eb25 60%,transparent 72%);filter:blur(30px);pointer-events:none}
+.logo{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;letter-spacing:-.01em;padding:0 10px 26px;position:relative}
+.logo i{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7cb0ff,#2563eb);display:grid;place-items:center;flex:none}
+.logo i:after{content:"";width:11px;height:11px;border-radius:50%;border:3px solid #04122e}
+.logo b{color:var(--blue);font-weight:600}
+.nav{display:grid;gap:4px;position:relative}
+.nav a,.bottom a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:11px;color:var(--muted);font-weight:500;font-size:15px;position:relative;transition:background .15s,color .15s}
+.nav a:hover,.bottom a:hover{background:#ffffff0a;color:#fff}
+.nav a.on{color:#fff;background:linear-gradient(90deg,#3b82f633,#8b5cf61a);box-shadow:inset 0 0 0 1px #6d8cff33,0 10px 30px #3b82f61f}
+.nav a.on:before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--blue);box-shadow:0 0 12px var(--blue)}
+.nav a.on .i{color:#8fb4ff}
+.badge{margin-left:auto;font-size:11px;font-weight:700;background:var(--owner);color:#1a1000;border-radius:99px;padding:1px 8px}
+.bottom{margin-top:auto;display:grid;gap:4px;position:relative;border-top:1px solid var(--line);padding-top:14px}
+.bottom a.out:hover{color:#ff7b88}
+.main{min-width:0;position:relative}
+.main:before{content:"";position:absolute;right:-160px;top:-120px;width:520px;height:420px;border-radius:50%;background:radial-gradient(circle,#6d28d933,#2563eb22 55%,transparent 72%);filter:blur(40px);pointer-events:none}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;height:72px;padding:0 32px;background:#050514cc;backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.search{position:relative;flex:1;max-width:420px}
+.search .i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#6b73a8;width:18px;height:18px;pointer-events:none}
+input{font:inherit;color:var(--text)}
+.search input{width:100%;height:42px;padding:0 14px 0 42px;border-radius:11px;border:1px solid var(--line);background:var(--card);font-size:14px;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:#5d6390}
+.search input:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px #3b82f633}
+.right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.bell{position:relative;width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--muted)}
+.bell:hover{color:#fff;border-color:#ffffff30}
+.bell:after{content:"";position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--owner);box-shadow:0 0 8px var(--owner);border:2px solid var(--card)}
+.me{position:relative}
+.meb{display:flex;align-items:center;gap:10px;padding:4px 12px 4px 4px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+.meb:hover{border-color:#ffffff30}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#60a5fa,#7c3aed);display:grid;place-items:center;font-weight:700;font-size:13px;box-shadow:0 6px 18px #7c3aed66;flex:none}
+.meb span{font-size:14px;font-weight:600}
+.meb .i{width:16px;height:16px;color:var(--muted);transition:transform .15s}
+.meb[aria-expanded=true] .i{transform:rotate(180deg)}
+.menu{position:absolute;right:0;top:calc(100% + 10px);width:210px;padding:6px;border-radius:14px;background:#0d0f2b;border:1px solid #ffffff1f;box-shadow:0 24px 60px #02030fcc;display:none}
+.menu.open{display:block}
+.menu a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;font-size:14px;color:#c4c9ec}
+.menu a:hover{background:#ffffff0d;color:#fff}
+.menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.menu .hd{padding:8px 12px 6px;font-size:12px;color:var(--muted)}
+.menu a.out:hover{color:#ff7b88}
+/* content */
+.content{padding:36px 32px 60px;position:relative}
+.crumb{font-size:13px;color:#6b73a8}
+.head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 6px}
+h1{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.count{font-size:13px;font-weight:700;color:var(--owner);background:#ffa62b1c;border:1px solid #ffa62b55;border-radius:99px;padding:3px 12px}
+.sub{color:var(--muted);margin-bottom:28px}
+.list{display:grid;gap:22px;max-width:1040px;margin:0 auto}
+.inv{--rc:var(--analyst);position:relative;border-radius:18px;padding:24px 26px 22px 30px;background:linear-gradient(160deg,#ffffff0b,#ffffff03),var(--card);border:1px solid var(--line);box-shadow:0 18px 50px #02030f80;overflow:hidden;transition:opacity .3s,transform .3s,border-color .2s}
+.inv.SOC_ADMIN{--rc:var(--admin)}
+.inv:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(var(--rc),transparent);box-shadow:0 0 24px var(--rc)}
+.inv:after{content:"";position:absolute;right:-70px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,var(--rc),transparent 70%);opacity:.25;filter:blur(24px);pointer-events:none}
+.inv:hover{border-color:#6d8cff55}
+.inv.gone{opacity:0;transform:translateX(24px)}
+.row1{display:flex;align-items:center;gap:16px;position:relative}
+.ws{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;flex:none;font-weight:800;font-size:20px;background:linear-gradient(145deg,var(--rc),#1b1f5c);box-shadow:0 14px 30px color-mix(in srgb,var(--rc) 45%,transparent),inset 0 1px 0 #ffffff55;color:#fff}
+.lbl{font-size:12px;color:#6b73a8;text-transform:uppercase;letter-spacing:.14em;font-weight:600}
+.row1 h3{font-size:22px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+.when{margin-left:auto;font-size:13px;color:#6b73a8;align-self:flex-start}
+.meta{display:flex;flex-wrap:wrap;gap:12px 36px;margin:20px 0 0;position:relative}
+.meta div{display:flex;flex-direction:column;gap:6px}
+.by{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600}
+.by .av{display:none}
+.role{font-size:11px;font-weight:700;letter-spacing:.08em;padding:4px 12px;border-radius:99px;color:var(--rc);background:color-mix(in srgb,var(--rc) 14%,transparent);border:1px solid color-mix(in srgb,var(--rc) 45%,transparent);align-self:flex-start}
+.msg{position:relative;margin-top:18px;padding:16px 18px 16px 52px;border-radius:12px;background:#ffffff08;border:1px solid var(--line);color:#cfd4f3;font-size:15px}
+.msg:before{content:"\201C";position:absolute;left:16px;top:2px;font-size:54px;line-height:1;font-family:Georgia,serif;color:var(--rc);opacity:.8}
+.msg small{display:block;color:#6b73a8;font-size:12px;margin-bottom:2px;text-transform:uppercase;letter-spacing:.12em;font-weight:600}
+.act{display:flex;justify-content:flex-end;gap:12px;margin-top:22px;position:relative}
+.b{height:44px;padding:0 24px;border-radius:11px;font-weight:600;font-size:14.5px;display:inline-flex;align-items:center;gap:8px;transition:background .15s,transform .1s,border-color .15s}
+.b:active{transform:translateY(1px)}
+.b .i{width:17px;height:17px}
+.rej{background:transparent;border:1px solid #ffffff2b;color:#c4c9ec}
+.rej:hover{border-color:#ff4d5e;color:#ff7b88;background:#ff4d5e14}
+.acc{border:0;color:#fff;background:linear-gradient(135deg,#3b82f6,#6d4df0);box-shadow:0 10px 28px #3b82f666}
+.acc:hover{background:linear-gradient(135deg,#5b97f8,#7f62f5)}
+.done{display:none;align-items:center;gap:14px;margin-top:22px;padding:14px 16px;border-radius:12px;background:#2dd4a714;border:1px solid #2dd4a740;position:relative}
+.done .ck{width:30px;height:30px;border-radius:50%;background:var(--ok);display:grid;place-items:center;color:#021a12;flex:none}
+.done .ck .i{width:17px;height:17px;stroke-width:2.4}
+.done a{margin-left:auto;font-weight:600;color:#7fe9cc;display:inline-flex;gap:6px;align-items:center}
+.done a:hover{text-decoration:underline}
+.inv.accepted .act{display:none}.inv.accepted .done{display:flex}
+.empty{display:none;max-width:1040px;margin:0 auto;text-align:center;padding:70px 20px;border:2px dashed #3a4a8c;border-radius:18px;color:var(--muted)}
+.empty .tile{width:60px;height:60px;border-radius:18px;margin:0 auto 16px;display:grid;place-items:center;background:linear-gradient(145deg,#818cf8,#5b21b6);box-shadow:0 14px 34px #7c3aed88,inset 0 1px 0 #ffffff55;color:#fff}
+.empty b{display:block;color:var(--text);font-size:18px;margin-bottom:4px}
+@media(max-width:860px){.shell{grid-template-columns:72px 1fr}.side{padding:18px 10px}.side span,.logo b,.logo em{display:none}.logo{padding:0 8px 22px}.nav a,.bottom a{justify-content:center;padding:12px}.nav a.on:before{left:-10px}.badge{display:none}.top{padding:0 16px}.content{padding:26px 16px 50px}.meb span{display:none}.meb{padding:4px}.when{display:none}.act{justify-content:stretch}.act .b{flex:1;justify-content:center}}
+.logo svg.sh{width:30px;height:30px;flex:none}.logo .soc{color:#4f8df7;font-weight:inherit}
+.nw{position:relative}
+.np{position:absolute;right:0;top:calc(100% + 10px);width:380px;max-width:calc(100vw - 32px);border-radius:14px;background:#0d0f2b;border:1px solid #ffffff1f;box-shadow:0 24px 60px #02030fcc;display:none;overflow:hidden;z-index:30;text-align:left}
+.np.open{display:block}
+.nph{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #ffffff12;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:#8d93b8}
+.nph a{color:#6d9bff;font-size:11.5px}.nph a:hover{text-decoration:underline}
+.nl{max-height:380px;overflow-y:auto}
+.nt{display:block;padding:12px 16px;border-bottom:1px solid #ffffff0d}
+.nt:last-child{border-bottom:0}.nt:hover{background:#ffffff08}
+.nt .nh{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.nt .nh b{color:#6d9bff;font-weight:600}.nt .nh span{color:#6b73a8;font-size:12.5px;flex:none}
+.nt p{margin-top:3px;font-size:14px;color:#d5d9f5;line-height:1.45;font-weight:400}
+.nt.un .nh b:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffa62b;margin-right:8px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="ws" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M13 17h8M17 13v8"/></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.500h8M8 12.500h5"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.700 1.700 0 00.3 1.800l.1.1a2 2 0 11-2.800 2.800l-.1-.1a1.700 1.700 0 00-1.800-.3 1.700 1.700 0 00-1 1.500V21a2 2 0 11-4 0v-.1a1.700 1.700 0 00-1.100-1.500 1.700 1.700 0 00-1.800.3l-.1.1a2 2 0 11-2.800-2.800l.1-.1a1.700 1.700 0 00.3-1.800 1.700 1.700 0 00-1.500-1H3a2 2 0 110-4h.1a1.700 1.700 0 001.500-1.100 1.700 1.700 0 00-.3-1.800l-.1-.1a2 2 0 112.800-2.800l.1.1a1.700 1.700 0 001.800.3H9a1.700 1.700 0 001-1.500V3a2 2 0 114 0v.1a1.700 1.700 0 001 1.500 1.700 1.700 0 001.800-.3l.1-.1a2 2 0 112.800 2.800l-.1.1a1.700 1.700 0 00-.3 1.800V9a1.700 1.700 0 001.500 1H21a2 2 0 110 4h-.1a1.700 1.700 0 00-1.500 1z"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 004 0"/></symbol>
+<symbol id="q" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-6 8-6s8 2 8 6"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+</defs></svg>
+<div class="shell">
+<aside class="side">
+<a class="logo" href="/"><svg class="sh" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgS" x1="6" y1="2" x2="26" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#5b8cff"/><stop offset="1" stop-color="#1b2470"/></linearGradient></defs><path d="M16 2l11 4v9c0 7-4.600 12-11 15C9.600 27 5 22 5 15V6z" fill="url(#lgS)" stroke="#9cc4ff" stroke-opacity=".45"/><path d="M16 8l6 2.300v5c0 3.800-2.500 6.600-6 8.200-3.500-1.600-6-4.400-6-8.200v-5z" fill="#050514" fill-opacity=".5"/><path d="M13 15.500l2.200 2.200 4-4.400" stroke="#cfe0ff" stroke-width="1.800" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><em style="font-style:normal">Defend<b class="soc">SOC</b></em></a>
+<nav class="nav" aria-label="Main">
+<a href="Workspaces-page.html"><svg class="i"><use href="#ws"/></svg><span>Workspaces</span></a>
+<a href="/messages"><svg class="i"><use href="#chat"/></svg><span>Direct messages</span></a>
+</nav>
+<div class="bottom">
+<a href="Account-page.html"><svg class="i"><use href="#user"/></svg><span>Account</span></a>
+<a class="out" href="/logout"><svg class="i"><use href="#out"/></svg><span>Log out</span></a>
+</div>
+</aside>
+
+<div class="main">
+<header class="top">
+<div class="search"><svg class="i"><use href="#q"/></svg><input type="search" placeholder="Search users by email or username" aria-label="Search users"></div>
+<div class="right">
+<div class="nw" id="nw"><button class="bell" id="bellb" aria-label="Notifications" aria-haspopup="true" aria-expanded="false"><svg class="i"><use href="#bell"/></svg></button><div class="np" id="np" role="dialog" aria-label="Notifications"><div class="nph"><span>Notifications</span><a href="/notifications">See all notifications</a></div><div class="nl"><a class="nt un" href="/invitations"><div class="nh"><b>Workspace invitation</b><span>2h</span></div><p>Workspace Alpha invited you to join as ANALYST.</p></a><a class="nt un" href="#"><div class="nh"><b>Alert escalated</b><span>1d</span></div><p>Critical alert INC-214 was escalated to you in Atlas Bank SOC.</p></a><a class="nt" href="#"><div class="nh"><b>Role updated</b><span>3d</span></div><p>You are now a SOC_ADMIN in Nour Hospital.</p></a><a class="nt" href="#"><div class="nh"><b>New member</b><span>10/8/26</span></div><p>hajar.alami accepted your invitation to Atlas Bank SOC.</p></a><a class="nt" href="#"><div class="nh"><b>Invitation cancelled</b><span>10/7/26</span></div><p>Your invitation to omar.bennani was cancelled.</p></a><a class="nt" href="#"><div class="nh"><b>Account security</b><span>10/2/26</span></div><p>Your password was changed successfully.</p></a></div></div></div>
+<div class="me">
+<button class="meb" id="meb" aria-haspopup="true" aria-expanded="false"><span class="av">AB</span><span>amine.benali</span><svg class="i"><use href="#chev"/></svg></button>
+<div class="menu" id="menu" role="menu">
+<div class="hd">Signed in as amine.benali</div>
+<a href="Account-page.html" role="menuitem"><svg class="i"><use href="#user"/></svg>Account</a>
+<hr>
+<a class="out" href="/logout" role="menuitem"><svg class="i"><use href="#out"/></svg>Log out</a>
+</div></div></div>
+</header>
+
+<main class="content">
+<div class="crumb">Invitations</div>
+<div class="head"><h1>Invitations</h1><span class="count" id="count">3 pending</span></div>
+<p class="sub">Workspaces that invited you to join their team. Accept to get access, or reject to decline.</p>
+
+<div class="list" id="list">
+<article class="inv ANALYST" data-ws="Workspace Alpha">
+<div class="row1"><div><div class="lbl">Received from</div><h3>Workspace Alpha</h3></div><span class="when">2 hours ago</span></div>
+<div class="meta"><div><span class="lbl">Sent by</span><span class="by"><span class="av" style="background:linear-gradient(135deg,#f59e0b,#b45309)">AD</span>AdminUsername</span></div><div><span class="lbl">Role</span><span class="role">ANALYST</span></div></div>
+<div class="msg"><small>Message</small>Hey, we need you to join the team to look at some critical logs. Thanks!</div>
+<div class="act"><button class="b rej" type="button"><svg class="i"><use href="#x"/></svg>Reject</button><button class="b acc" type="button"><svg class="i"><use href="#check"/></svg>Accept</button></div>
+<div class="done"><span class="ck"><svg class="i"><use href="#check"/></svg></span><span>You joined <b>Workspace Alpha</b> as ANALYST.</span><a href="/workspaces">Go inside <svg class="i" style="width:16px;height:16px"><use href="#arrow"/></svg></a></div>
+</article>
+
+<article class="inv ANALYST" data-ws="Workspace Beta">
+<div class="row1"><div><div class="lbl">Received from</div><h3>Workspace Beta</h3></div><span class="when">Yesterday</span></div>
+<div class="meta"><div><span class="lbl">Sent by</span><span class="by"><span class="av" style="background:linear-gradient(135deg,#f59e0b,#b45309)">AD</span>AdminUsername</span></div><div><span class="lbl">Role</span><span class="role">ANALYST</span></div></div>
+<div class="act"><button class="b rej" type="button"><svg class="i"><use href="#x"/></svg>Reject</button><button class="b acc" type="button"><svg class="i"><use href="#check"/></svg>Accept</button></div>
+<div class="done"><span class="ck"><svg class="i"><use href="#check"/></svg></span><span>You joined <b>Workspace Beta</b> as ANALYST.</span><a href="/workspaces">Go inside <svg class="i" style="width:16px;height:16px"><use href="#arrow"/></svg></a></div>
+</article>
+
+<article class="inv SOC_ADMIN" data-ws="Orion Logistics">
+<div class="row1"><div><div class="lbl">Received from</div><h3>Orion Logistics</h3></div><span class="when">3 days ago</span></div>
+<div class="meta"><div><span class="lbl">Sent by</span><span class="by"><span class="av" style="background:linear-gradient(135deg,#34d399,#0f766e)">YK</span>y.karim (Owner)</span></div><div><span class="lbl">Role</span><span class="role">SOC_ADMIN</span></div></div>
+<div class="msg"><small>Message</small>We would like you to manage the night-shift analysts for this workspace.</div>
+<div class="act"><button class="b rej" type="button"><svg class="i"><use href="#x"/></svg>Reject</button><button class="b acc" type="button"><svg class="i"><use href="#check"/></svg>Accept</button></div>
+<div class="done"><span class="ck"><svg class="i"><use href="#check"/></svg></span><span>You joined <b>Orion Logistics</b> as SOC_ADMIN.</span><a href="/workspaces">Go inside <svg class="i" style="width:16px;height:16px"><use href="#arrow"/></svg></a></div>
+</article>
+</div>
+
+<div class="empty" id="empty"><div class="tile"><svg class="i" style="width:28px;height:28px"><use href="#mail"/></svg></div><b>No pending invitations</b>When someone invites you to a workspace, it will show up here.</div>
+</main>
+</div></div>
+
+<script>
+const list=document.getElementById('list'),empty=document.getElementById('empty'),count=document.getElementById('count'),nb=document.getElementById('nb');
+function upd(){const n=list.querySelectorAll('.inv:not(.accepted)').length;count.textContent=n+' pending';count.style.display=n?'':'none';empty.style.display=list.children.length?'none':'block'}
+list.addEventListener('click',e=>{
+ const btn=e.target.closest('.b');if(!btn)return;const card=btn.closest('.inv');
+ if(btn.classList.contains('acc')){card.classList.add('accepted');upd()}
+ else{card.classList.add('gone');setTimeout(()=>{card.remove();upd()},300)}
+});
+const meb=document.getElementById('meb'),menu=document.getElementById('menu');
+function tog(o){menu.classList.toggle('open',o);meb.setAttribute('aria-expanded',o)}
+meb.addEventListener('click',e=>{e.stopPropagation();tog(!menu.classList.contains('open'))});
+document.addEventListener('click',e=>{if(!menu.contains(e.target))tog(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')tog(false)});
+upd();
+</script>
+<script>
+(function(){var nw=document.getElementById('nw'),b=document.getElementById('bellb'),p=document.getElementById('np');
+function t(o){p.classList.toggle('open',o);b.setAttribute('aria-expanded',o)}
+b.addEventListener('click',function(){t(!p.classList.contains('open'))});
+document.addEventListener('click',function(e){if(!nw.contains(e.target))t(false)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')t(false)});})();
+</script>
+</body></html>

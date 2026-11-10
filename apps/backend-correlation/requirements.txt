@@ -1,6 +1,0 @@
-fastapi==0.110.0
-uvicorn==0.29.0
-sqlalchemy==2.0.28
-sqlmodel==0.0.48
-psycopg2-binary==2.9.9
-requests==2.31.0
