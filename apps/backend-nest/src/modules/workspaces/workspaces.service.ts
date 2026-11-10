@@ -37,12 +37,18 @@ export class WorkspacesService {
 
     private async sendTokenToFastApi(authToken: string) {
         const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://localhost:8000';
+        const internalSecret = process.env.INTERNAL_WEBHOOK_SECRET;
+
+        if (!internalSecret) {
+            throw new InternalServerErrorException('INTERNAL_WEBHOOK_SECRET is not configured.');
+        }
 
         try {
-            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
+            const response = await fetch(`${fastapiUrl}/api/v1/internal/auth-token`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'X-Internal-Secret': internalSecret,
                 },
                 body: JSON.stringify({
                     authToken: authToken,
@@ -63,12 +69,18 @@ export class WorkspacesService {
 
     private async removeTokenFromFastApi(authToken: string) {
         const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://localhost:8000';
+        const internalSecret = process.env.INTERNAL_WEBHOOK_SECRET;
+
+        if (!internalSecret) {
+            throw new InternalServerErrorException('INTERNAL_WEBHOOK_SECRET is not configured.');
+        }
 
         try {
-            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
+            const response = await fetch(`${fastapiUrl}/api/v1/internal/auth-token`, {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
+                    'X-Internal-Secret': internalSecret,
                 },
                 body: JSON.stringify({
                     authToken: authToken,
@@ -169,6 +181,17 @@ export class WorkspacesService {
                 description: true,
                 createdAt: true,
                 updatedAt: true,
+                members: {
+                    where: { role: 'OWNER'},
+                    select: {
+                        user: {
+                            select: {
+                                username: true,
+                                email: true,
+                            },
+                        },
+                    },
+                },
             },
         });
 
