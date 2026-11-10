@@ -11,7 +11,7 @@ export class GoogleAuthGuard extends AuthGuard('google')
         const req = context.switchToHttp().getRequest();
         const res = context.switchToHttp().getResponse();
 
-        // 1. User starts Google login
+        //User starts Google login
         if (!req.path.endsWith('/google/callback'))
         {
             const state = randomUUID();
@@ -25,7 +25,7 @@ export class GoogleAuthGuard extends AuthGuard('google')
 
             req.oauthState = state;
         }
-        // 2. Google redirects the user back
+        //Google redirects the user back
         else
         {
             const receivedState = req.query.state;
