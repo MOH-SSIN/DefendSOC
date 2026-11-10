@@ -24,8 +24,9 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { VerifyTwoFactorSetupDto } from './dto/verify-2fa.dto-setup.js'
 import { DisableTwoFactorDto } from './dto/disable-2fa.dto.js';
 import { VerifyLogin2faDto } from './dto/verify-login-2fa.dto.js';
-import { OAuthProfile } from '../../common/interfaces/oauth-profile.interface.js';
 import { ConfigService } from '@nestjs/config';
+import { ValidateDto } from './dto/validate.dto.js';
+import { JwtService } from '@nestjs/jwt';
 
 @Controller('auth')
 export class AuthController
@@ -33,6 +34,7 @@ export class AuthController
     constructor(
         private readonly authService: AuthService,
         private readonly configService: ConfigService,
+        private readonly jwtService: JwtService,
     ) {}
 
     //ROUTE: POST /api/v1/auth/signup
@@ -290,6 +292,23 @@ export class AuthController
         catch (error)
         {
             return res.redirect(`${frontendUrl}/login?error=oauth_failed`);
+        }
+    }
+
+    @Post('internal/validate')
+    @HttpCode(HttpStatus.OK)
+    async validateTokenAndWorkspace(@Body() body: ValidateDto)
+    {
+        try
+        {
+            const payload = await this.jwtService.verifyAsync(body.access_token);
+
+            //...
+            return ({})
+        }
+        catch(error)
+        {
+           throw new UnauthorizedException("Invalid access token");
         }
     }
 }
