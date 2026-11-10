@@ -44,7 +44,7 @@ export class WorkspacesService {
         }
 
         try {
-            const response = await fetch(`${fastapiUrl}/api/v1/internal/auth-token`, {
+            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -76,7 +76,7 @@ export class WorkspacesService {
         }
 
         try {
-            const response = await fetch(`${fastapiUrl}/api/v1/internal/auth-token`, {
+            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
