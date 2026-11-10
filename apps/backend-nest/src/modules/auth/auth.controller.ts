@@ -63,6 +63,14 @@ export class AuthController
                     path: '/',
                     maxAge: 5 * 60 * 1000,
                 });
+
+            res.clearCookie('access_token',//bach clear acess_token 9dime
+            {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: 'lax',
+                path: '/',
+            });
         }
         else
         {
@@ -90,6 +98,7 @@ export class AuthController
     }
 
     @Post('2fa/login')
+    @HttpCode(HttpStatus.OK)
     async loginWithTwoFactor(
         @Body() dto: VerifyLogin2faDto,
         @Request() req: any,
@@ -167,11 +176,12 @@ export class AuthController
             req.user.exp,
             );
         
-        res.clearCookie('access_token', {
-        httpOnly: true,
-        secure: false,
-        sameSite: 'lax',
-        path: '/',
+        res.clearCookie('access_token',
+        {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            path: '/',
         });
 
         return result;
@@ -239,7 +249,7 @@ export class AuthController
     {
         const frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
         if (req.oauthError || !req.user)
-            return res.redirect(`${frontendUrl}/login?error=oauth_failed`);
+            return res.redirect(`${frontendUrl}/login?error=${req.oauthError ?? 'oauth_failed'}`)
 
         try
         {
@@ -266,6 +276,14 @@ export class AuthController
                     path: '/',
                     maxAge: 5 * 60 * 1000,
                 });
+
+            res.clearCookie('access_token',//bach clear acess_token 9dime 
+            {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: 'lax',
+                path: '/',
+            });
             
             return res.redirect(`${frontendUrl}/login/2fa`);
         }
