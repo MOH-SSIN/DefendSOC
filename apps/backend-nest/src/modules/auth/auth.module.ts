@@ -4,6 +4,8 @@ import { AuthService } from './auth.service.js';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
+import { GoogleStrategy } from './strategies/google.strategy.js';
+import { GoogleAuthGuard } from '../../common/guards/google-auth.guard.js';
 import { PassportModule } from '@nestjs/passport';
 import { UsersModule } from '../users/users.module.js';
 import { EmailModule } from '../email/email.module.js';
@@ -25,7 +27,12 @@ import { TwoFactorService } from './two-factor.service.js';
 		),
 	],
 	controllers: [AuthController],
-	providers: [AuthService, JwtStrategy, TwoFactorService],
+	providers: [
+		AuthService,
+		JwtStrategy,
+		TwoFactorService,
+		GoogleStrategy
+	],
 	exports: [AuthService]
 })
 export class AuthModule {}

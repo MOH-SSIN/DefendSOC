@@ -22,6 +22,7 @@ import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { TwoFactorService } from './two-factor.service.js';
 import { DisableTwoFactorDto } from './dto/disable-2fa.dto.js'
+import { OAuthProfile } from '../../common/interfaces/oauth-profile.interface.js';
 
 
 @Injectable()
@@ -60,7 +61,7 @@ export class AuthService
             await this.emailService.sendEmail(
                 user.email,//to
                 'Verify your email address',//subject
-                `Your verification code is ${otpCode}. It expires in 2 minutes.`,//text
+                `Your verification code is ${otpCode} It expires in 2 minutes.`,//text
             )
         }
         catch
@@ -128,6 +129,27 @@ export class AuthService
             };
         }
         // Si la 2FA est desactive, genere le JWT final
+        return this.generateAccessToken(user);
+    }
+
+    async loginWithOAuth(profile: OAuthProfile)
+    {        
+        const user = await this.usersService.findOrCreateFromOAuth(profile);
+
+        if (user.isTwoFactorEnabled)
+        {
+            const tempToken = await this.jwtService.signAsync(
+                { sub: user.id, purpose: '2fa' },
+                { expiresIn: '5m' },
+            );
+
+            return {
+                message: 'Two-factor code required.',
+                requiresTwoFactor: true,
+                tempToken,
+            };
+        }
+
         return this.generateAccessToken(user);
     }
 
@@ -261,7 +283,7 @@ export class AuthService
             await this.emailService.sendEmail(
                 user.email,
                 'Your new email verification code',
-                `Your verification code is ${otpCode}. It expires in 2 minutes.`,
+                `Your verification code is ${otpCode} It expires in 2 minutes.`,
             )
 
             //voila apres envoi de message kan incrementOptRequest
@@ -434,7 +456,7 @@ export class AuthService
 
         for (let i = 0; i < 3; i++)
         {
-            const code = randomInt(0, 100_000_000).toString().padStart(8, '0');
+            const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
             codes.push(code);
         }
 

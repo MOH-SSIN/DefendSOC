@@ -7,6 +7,8 @@ import {
     Request,
     UseGuards,
     Res,
+    Get,
+    UnauthorizedException
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { AuthService } from './auth.service.js';
@@ -17,15 +19,21 @@ import { ResendOtpDto } from './dto/resend-otp.dto.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js'
 import { ResetPasswordDto } from './dto/reset-password.dto.js'
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
+import { GoogleAuthGuard } from '../../common/guards/google-auth.guard.js'
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { VerifyTwoFactorSetupDto } from './dto/verify-2fa.dto-setup.js'
 import { DisableTwoFactorDto } from './dto/disable-2fa.dto.js';
 import { VerifyLogin2faDto } from './dto/verify-login-2fa.dto.js';
+import { OAuthProfile } from '../../common/interfaces/oauth-profile.interface.js';
+import { ConfigService } from '@nestjs/config';
 
 @Controller('auth')
 export class AuthController
 {
-    constructor(private readonly authService: AuthService) {}
+    constructor(
+        private readonly authService: AuthService,
+        private readonly configService: ConfigService,
+    ) {}
 
     //ROUTE: POST /api/v1/auth/signup
     @Post('signup')
@@ -45,27 +53,56 @@ export class AuthController
     {
         const result = await this.authService.login(dto);
 
-        if ('accessToken' in result)
+        if ('tempToken' in result)
+        {
+            res.cookie('two_factor_token', result.tempToken,
+                {
+                    httpOnly: true,
+                    secure: process.env.NODE_ENV === 'production',
+                    sameSite: 'lax',
+                    path: '/',
+                    maxAge: 5 * 60 * 1000,
+                });
+        }
+        else
         {
             res.cookie('access_token', result.accessToken,
-                    {
-                        httpOnly: true,
-                        secure: process.env.NODE_ENV === 'production',
-                        sameSite:'lax',
-                        path : '/',
-                    })
+                {
+                    httpOnly: true,
+                    secure: process.env.NODE_ENV === 'production',
+                    sameSite: 'lax',
+                    path: '/',
+                });
         }
-        return result;
+        
+        if ('tempToken' in result)
+        {
+            return {
+                message: result.message,
+                requiresTwoFactor: true,
+            };
+        }
+
+        return {
+            message: result.message,
+            user: result.user,
+        };
     }
 
     @Post('2fa/login')
     async loginWithTwoFactor(
         @Body() dto: VerifyLogin2faDto,
+        @Request() req: any,
         @Res({ passthrough: true }) res: Response,
     )
     {
+        const tempToken = req.cookies?.two_factor_token;
+
+        if (!tempToken)
+            throw new UnauthorizedException('Missing 2FA token');
+
         const result = await this.authService.loginWithTwoFactorToken(
-            dto.tempToken,
+            tempToken,
             dto.code,
         );
 
@@ -73,6 +110,15 @@ export class AuthController
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax',
+            path: '/',
+        });
+
+        res.clearCookie('two_factor_token',
+        {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            path: '/',
         });
 
         return {
@@ -171,6 +217,62 @@ export class AuthController
     )
     {
         return this.authService.disableTwoFactor(userId, dto);
+    }
+
+    @Get('google')
+    @UseGuards(GoogleAuthGuard)
+    googleLogin()
+    {
+        // GoogleAuthGuard redirige automatiquement vers Google
+    }
+
+    @Get('google/callback')
+    @UseGuards(GoogleAuthGuard)
+    async googleCallback(
+        @Request() req: any,
+        @Res() res: Response
+    )
+        /*
+            @Request() req: Request & { user: OAuthProfile }
+            import type { Request } from 'express';
+        */
+    {
+        const frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
+        if (req.oauthError || !req.user)
+            return res.redirect(`${frontendUrl}/login?error=oauth_failed`);
+
+        try
+        {
+            const result = await this.authService.loginWithOAuth(req.user);
+
+            if ('accessToken' in result)
+            {
+                res.cookie('access_token', result.accessToken,
+                    {
+                    httpOnly: true,
+                    secure: process.env.NODE_ENV === 'production',
+                    sameSite: 'lax',
+                    path: '/'
+                });
+
+                return res.redirect(`${frontendUrl}/workspaces`);
+            }
+
+            res.cookie('two_factor_token', result.tempToken,
+                {
+                    httpOnly: true,
+                    secure: process.env.NODE_ENV === 'production',
+                    sameSite: 'lax',
+                    path: '/',
+                    maxAge: 5 * 60 * 1000,
+                });
+            
+            return res.redirect(`${frontendUrl}/login/2fa`);
+        }
+        catch (error)
+        {
+            return res.redirect(`${frontendUrl}/login?error=oauth_failed`);
+        }
     }
 }
 
