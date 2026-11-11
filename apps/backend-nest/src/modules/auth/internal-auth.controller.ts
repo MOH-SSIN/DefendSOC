@@ -9,14 +9,14 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ValidateWorkspaceDto } from './dto/validate-workspace.dto.js';
-// import { WorkspaceMembersService } from '../workspace-members/workspace-members.service.js';
+import { WorkspaceMembersService } from '../workspace-members/workspace-members.service.js';
 
 @Controller('internal')
 export class InternalAuthController
 {
     constructor (
         private readonly jwtService: JwtService,
-        // private readonly workspaceMembersService : WorkspaceMembersService
+        private readonly workspaceMembersService : WorkspaceMembersService
     ){}
 
     @Post('validate')
@@ -29,8 +29,7 @@ export class InternalAuthController
 
             const userId = payload.sub;
 
-            // const membership = await this.workspaceMembersService.checkMembership(userId, body.workspace_slug);
-            const membership = await this.mockCheckWorkspaceMembership(userId, body.workspace_slug);
+            const membership = await this.workspaceMembersService.checkMembership(userId, body.workspace_slug);
 
             if (!membership || !membership.isMember)
                 throw new ForbiddenException("Not a workspace member");
@@ -48,14 +47,5 @@ export class InternalAuthController
 
             throw new UnauthorizedException("Invalid access token");//401
         }
-    }
-
-    private async mockCheckWorkspaceMembership(userId: string, slug: string)
-    {
-        return {
-            isMember: true,
-            role: 'ANALYSTE', // 'OWNER', 'ADMIN', 'ANALYSTE'
-            workspaceAuthToken: 'MjsYhb4a1mwk87',
-        };
     }
 }
