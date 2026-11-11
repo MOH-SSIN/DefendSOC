@@ -210,9 +210,10 @@ model Invitation {
   createdAt     DateTime         @default(now()) @map("created_at")
   updatedAt     DateTime         @updatedAt @map("updated_at")
 
-  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  invitedUser User      @relation("InvitationReceiver", fields: [invitedUserId], references: [id], onDelete: Cascade)
-  senderUser  User      @relation("InvitationSender", fields: [senderUserId], references: [id], onDelete: Cascade)
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedUser   User      @relation("InvitationReceiver", fields: [invitedUserId], references: [id], onDelete: Cascade)
+  senderUser    User      @relation("InvitationSender", fields: [senderUserId], references: [id], onDelete: Cascade)
+  notifications Notification[]
 
   @@unique([workspaceId, invitedUserId])
   @@index([workspaceId, status])
@@ -292,6 +293,7 @@ model Notification {
   id          String           @id @default(uuid())
   userId      String           @map("user_id")
   workspaceId String?          @map("workspace_id")
+  invitationId String?          @map("invitation_id")
   type        NotificationType
   title       String
   message     String           @db.Text
@@ -299,9 +301,9 @@ model Notification {
   createdAt   DateTime         @default(now()) @map("created_at")
   updatedAt   DateTime         @updatedAt @map("updated_at")
 
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace  Workspace?  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitation Invitation? @relation(fields: [invitationId], references: [id], onDelete: Cascade)
   @@map("notifications")
 }
 
