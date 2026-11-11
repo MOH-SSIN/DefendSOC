@@ -56,35 +56,26 @@ export class FriendshipsService {
         await this.verifyUsersExist(senderId, targetId);
         await this.verifyFriendshipExist(senderId, targetId);
 
-        const [friendship, notification] = await this.prisma.$transaction(async (tx) => {
-            const record = await tx.friendship.create({
-                data: {
-                    senderId,
-                    receiverId: targetId,
-                    status: FriendshipStatus.PENDING,
-                    message: message || null,
-                },
-                include: {
-                    sender: { select: { id: true, username: true, avatarUrl: true } },
-                },
-            });
-
-            const notif = await tx.notification.create({
-                data: {
-                    userId: targetId,
-                    type: NotificationType.FRIEND_REQUEST,
-                    title: 'New Friend Request from ' + record.sender.username,
-                    message: message || `${record.sender.username} wants to add you to their .`,
-                    isRead: false,
-                },
-            });
-
-            return [record, notif];
+        const friendship = await this.prisma.friendship.create({
+            data: {
+                senderId,
+                receiverId: targetId,
+                status: FriendshipStatus.PENDING,
+                message: message || null,
+            },
+            include: {
+                sender: { select: { id: true, username: true, avatarUrl: true } },
+            },
         });
 
-        this.eventEmitter.emit(WS_EVENTS.NOTIFICATION_DISPATCH, {
+        await this.eventEmitter.emitAsync(WS_EVENTS.NOTIFICATION_DISPATCH, {
             targetUserId: targetId,
-            notification,
+            notification: {
+                senderId: senderId,
+                type: NotificationType.FRIEND_REQUEST,
+                title: `New Friend Request from ${friendship.sender.username}`,
+                message: message || `${friendship.sender.username} wants to add you as a friend.`,
+            },
         });
 
         console.log(`💾 Friendship request saved in DB: ${friendship.id}`);

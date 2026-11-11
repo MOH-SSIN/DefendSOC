@@ -175,13 +175,11 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     }
   }
 
-  // ⚡ THE BRIDGE: This event listener allows the FriendshipsService to emit a notification event, 
-  // which is then caught here and broadcasted to the appropriate user's personal room. This 
-  // decouples the friendship logic from the chat gateway, allowing for cleaner architecture and easier testing.
-  @OnEvent(WS_EVENTS.NOTIFICATION_DISPATCH)
+  // Broadcast the persisted notification so online clients receive its database ID.
+  @OnEvent(WS_EVENTS.NEW_NOTIFICATION)
   handleNotificationDispatch(payload: { targetUserId: string; notification: any }) {
     const personalRoom = `user_${payload.targetUserId}`;
-    console.log(`📡 Internal Event Caught! Emitting live alert to room: [${personalRoom}]`);
+    console.log(`📡 Emitting notification to room: [${personalRoom}]`);
     this.server.to(personalRoom).emit(WS_EVENTS.NEW_NOTIFICATION, payload.notification);
   }
 
@@ -220,10 +218,29 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     }
   }
 
-  // ✅ NEW FEATURE: Real-time Typing Indicators
+  // ✅ NEW FEATURE: Real-time Typing Indicators START
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   @SubscribeMessage(WS_EVENTS.TYPING_START)
   handleTypingStart(
+    @WsUser('userId') userId: string,
+    @MessageBody() payload: TypingIndicatorDto,
+    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket
+  ) {
+    const channelRoom = `channel_${payload.channelId}`;
+
+    // Notice we use `client.to()` instead of `this.server.to()`. 
+    // This sends the event to everyone in the room EXCEPT the person typing.
+    client.to(channelRoom).emit(WS_EVENTS.TYPING_INDICATOR, {
+      channelId: payload.channelId,
+      userId: userId,
+      isTyping: payload.isTyping
+    });
+  }
+
+  // ✅ NEW FEATURE: Real-time Typing Indicators STOP
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  @SubscribeMessage(WS_EVENTS.TYPING_STOP)
+  handleTypingStop(
     @WsUser('userId') userId: string,
     @MessageBody() payload: TypingIndicatorDto,
     @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket

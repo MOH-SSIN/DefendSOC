@@ -6,6 +6,7 @@ export const WS_EVENTS = {
   // MESSAGE_READ: 'message.read',
   TYPING_INDICATOR: 'typing_indicator',
   TYPING_START: 'typing.start', // Added for consistency with the TypingIndicatorDto
+  TYPING_STOP: 'typing.stop', // Added for consistency with the TypingIndicatorDto
 
   NOTIFICATION_DISPATCH: 'notification.dispatch',
   NEW_NOTIFICATION: 'new.notification',
