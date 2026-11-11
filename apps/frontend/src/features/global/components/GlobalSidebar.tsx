@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   MessageSquare,
-  Settings,
+  UserRoundCog,
   LogOut,
 } from "lucide-react";
 
@@ -21,6 +21,17 @@ const navigationItems = [
     icon: MessageSquare,
   },
 ];
+
+const linkBaseClasses =
+  "relative flex items-center gap-3 rounded-[11px] px-3 py-[11px] font-medium transition-colors max-[860px]:justify-center";
+
+
+const activeClasses =
+  "bg-gradient-to-r from-[#3b82f633] to-[#8b5cf61a] text-white shadow-[inset_0_0_0_1px_#6d8cff33,0_10px_30px_#3b82f61f] before:absolute before:-left-[14px] before:top-[9px] before:bottom-[9px] before:w-[3px] before:rounded-full before:bg-[#3b82f6] before:shadow-[0_0_12px_#3b82f6]";
+
+
+const inactiveClasses =
+  "text-[#9aa0c3] hover:bg-white/[0.04] hover:text-white";
 
 export default function GlobalSidebar() {
   const navigate = useNavigate();
@@ -49,19 +60,11 @@ export default function GlobalSidebar() {
               key={item.path}
               to={item.path}
               end
-              className={({ isActive }) => 
-                `group relative flex items-center gap-3 rounded-[11px] px-3 py-[11px] font-medium transition-colors max-[860px]:justify-center
-                ${
-                  isActive
-                    ? "bg-gradient-to-r from-[#3b82f633] to-[#8b5cf61a] text-white shadow-[inset_0_0_0_1px_#6d8cff33,0_10px_30px_#3b82f61f] before:absolute before:-left-[14px] before:top-[9px] before:bottom-[9px] before:w-[3px] before:rounded-full before:bg-[#3b82f6] before:shadow-[0_0_12px_#3b82f6]"
-                    : "text-[#9aa0c3] hover:bg-white/[0.04] hover:text-white"
-                }`
+              className={({ isActive }) =>
+                `${linkBaseClasses} ${isActive ? activeClasses : inactiveClasses}`
               }
             >
-              <Icon
-                size={20}
-                className="shrink-0 transition-colors group-hover:text-white" 
-              />
+              <Icon size={20} className="shrink-0" />
               <span className="max-[860px]:hidden">
                 {item.label}
               </span>
@@ -72,18 +75,13 @@ export default function GlobalSidebar() {
 
       <div className="relative mt-auto grid gap-1 border-t border-white/[0.08] pt-[14px]">
         <NavLink
-          to="/settings"
+          to="/account"
           className={({ isActive }) =>
-            `flex items-center gap-3 rounded-[11px] px-3 py-[11px] font-medium transition-colors max-[860px]:justify-center
-            ${
-              isActive
-              ? "bg-white/[0.06] text-white"
-              : "text-[#9aa0c3] hover:bg-white/[0.04] hover:text-white"
-            }`
+            `${linkBaseClasses} ${isActive ? activeClasses : inactiveClasses}`
           }
         >
-          <Settings size={20} />
-          <span className="max-[860px]:hidden">Settings</span>
+          <UserRoundCog size={20} className="shrink-0" />
+          <span className="max-[860px]:hidden">Account</span>
         </NavLink>
 
         <button

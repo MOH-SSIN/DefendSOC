@@ -19,7 +19,7 @@ import SignupPage from '@/features/auth/pages/SignupPage';
 
 // Global pages
 import WorkspacesPage from '@/features/global/workspaces/pages/WorkspacesPage';
-import SettingsPage from '@/features/global/settings/pages/SettingsPage';
+import AccountPage from '@/features/global/account/pages/AccountPage';
 import NotificationsPage from '@/features/global/notifications/pages/NotificationsPage';
 import DMPage from '@/features/global/dm/pages/DMPage';
 import ProfilePage from '@/features/global/profile/pages/ProfilePage';
@@ -29,9 +29,8 @@ import InvitationsPage from '@/features/global/invitations/pages/InvitationsPage
 import WorkspaceDashboardPage from '@/features/workspace/dashboard/pages/WorkspaceDashboardPage';
 import AlertsPage from '@/features/workspace/alerts/pages/AlertsPage';
 import LogsPage from '@/features/workspace/logs-view/pages/LogsPage';
-import MembersPage from '@/features/workspace/user-management/pages/MembersPage';
+import MembersPage from '@/features/workspace/members/pages/MembersPage';
 import SOCChatPage from '@/features/workspace/soc-chat/pages/SOCChatPage';
-import WorkspaceSettingsPage from '@/features/workspace/settings/pages/WorkspaceSettingsPage';
 import WorkspaceInvitationsPage from '@/features/workspace/invitations/pages/WorkspaceInvitationsPage';
 
 // Error page
@@ -57,7 +56,7 @@ function AppRoutes() {
         {/* Global application */}
         <Route element={<GlobalLayout />}>
           <Route path="/workspaces" element={<WorkspacesPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/account" element={<AccountPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/dm" element={<DMPage />} />
           <Route path="/profile" element={<ProfilePage />} />
@@ -74,11 +73,8 @@ function AppRoutes() {
             <Route path="alerts" element={<AlertsPage />} />
             <Route path="logs" element={<LogsPage />} />
             <Route path="members" element={<MembersPage />} />
-            <Route path="chat" element={<SOCChatPage />} />
-            <Route path="settings" element={<WorkspaceSettingsPage />} />
-            <Route
-              path="invitations"
-              element={<WorkspaceInvitationsPage />}
+            <Route path="soc-chat" element={<SOCChatPage />} />
+            <Route path="invitations" element={<WorkspaceInvitationsPage />}
             />
           </Route>
         </Route>

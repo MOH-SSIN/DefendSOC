@@ -10,6 +10,7 @@ const mockUser: AuthUser = {
   id: "mock-user-1",
   username: "ikram",
   email: "ikram@example.com",
+  avatarUrl: null,
 };
 
 export function AuthProvider({ children }: AuthProviderProps) {
