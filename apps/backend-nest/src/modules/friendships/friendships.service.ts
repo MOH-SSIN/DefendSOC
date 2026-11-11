@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { ChatGateway } from '../chat/chat.gateway.js';
 import { ChannelType, FriendshipStatus, NotificationType } from 'database-nest';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { WS_EVENTS } from '../../common/constants/events.constant.js';
 
 @Injectable()
 export class FriendshipsService {
@@ -81,7 +82,7 @@ export class FriendshipsService {
             return [record, notif];
         });
 
-        this.eventEmitter.emit('notification.dispatch', {
+        this.eventEmitter.emit(WS_EVENTS.NOTIFICATION_DISPATCH, {
             targetUserId: targetId,
             notification,
         });
@@ -119,6 +120,15 @@ export class FriendshipsService {
                     senderId_receiverId: { senderId, receiverId }
                 }
             });
+
+            this.eventEmitter.emit(WS_EVENTS.NOTIFICATION_DISPATCH, {
+                targetUserId: senderId,
+                notification: {
+                    type: NotificationType.FRIEND_REJECTED,
+                    title: 'Friend Request Rejected',
+                    message: `Your request was rejected.`,
+                }
+            });
             console.log(`🗑️ Friend request from ${senderId} was REJECTED and deleted.`);
             return { message: "Friend request rejected." };
         }
@@ -150,18 +160,24 @@ export class FriendshipsService {
             });
 
             // Step B3: Fire internal event so the WebSocket can notify the sender immediately!
-            this.eventEmitter.emit('notification.dispatch', {
+            this.eventEmitter.emit(WS_EVENTS.NOTIFICATION_DISPATCH, {
                 targetUserId: senderId,
                 notification: {
-                    type: 'FRIEND_ACCEPTED',
+                    type: NotificationType.FRIEND_ACCEPTED,
                     title: 'Friend Request Accepted',
                     message: `Your request was accepted. You can now chat!`,
                     channelId: newChannel.id,
                 }
             });
 
+            // 2. NEW: Force BOTH online users into the new socket room instantly
+            this.eventEmitter.emit(WS_EVENTS.CHANNEL_DYNAMIC_JOIN, {
+                userIds: [senderId, receiverId],
+                channelId: newChannel.id
+            });
+
             return {
-                action: 'ACCEPTED',
+                action: NotificationType.FRIEND_ACCEPTED,
                 message: 'Friend request accepted successfully!',
                 friendshipId: acceptedFriendship.id,
                 channelId: newChannel.id
@@ -223,17 +239,18 @@ export class FriendshipsService {
             where: { id: friendshipId }
         });
 
-        this.eventEmitter.emit('notification.dispatch', {
+        this.eventEmitter.emit(WS_EVENTS.NOTIFICATION_DISPATCH, {
             targetUserId: friendship.senderId === userId ? friendship.receiverId : friendship.senderId,
             notification: {
-                type: 'FRIEND_DELETED',
-                title: 'Friendship Deleted',
+                type: NotificationType.FRIEND_REJECTED,
+                title: 'Friendship Regected/Deleted',
                 message: `Your friendship with ${friendship.senderId === userId ? friendship.receiverId : friendship.senderId} has been deleted.`,
             }
         });
         console.log(`🗑️ Friendship ${friendshipId} deleted by user ${userId}.`);
         return { message: 'Friendship deleted successfully.' };
     }
+
 
 
 }

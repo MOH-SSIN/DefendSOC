@@ -1,1 +1,0 @@
-export * from './generated/fastapi_client/index.js';
