@@ -9,7 +9,9 @@ const srcPath = fileURLToPath(
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  
+
+  envDir: '../../.env',
+
   resolve: {
     alias: {
       '@': srcPath,
