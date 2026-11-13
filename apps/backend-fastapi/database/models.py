@@ -56,6 +56,8 @@ class Alert(SQLModel, table=True):
     wazuh_alert_id: str = Field(unique=True, sa_type=Text)
     token_id: int = Field(foreign_key="auth_tokens.id", ondelete="CASCADE", sa_type=BigInteger)
     agent_id: str = Field(sa_type=Text)
+    alert_status: str = Field(sa_type=Text)
+    decoder: Optional[str] = Field(default=None, sa_type=Text)
     rule_id: Optional[str] = Field(default=None, sa_type=Text)
     rule_level: Optional[int] = Field(default=None, sa_type=SmallInteger)
     rule_description: Optional[str] = Field(default=None, sa_type=Text)
