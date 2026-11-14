@@ -1,41 +1,85 @@
-import { useState } from "react";
-import { AuthContext } from "./AuthContext";
-import type { AuthUser } from "./AuthContext";
+import { useEffect, useState, type ReactNode } from "react";
+import type { User } from "@/features/auth/types/auth.types";
 
-interface AuthProviderProps {
-  children: React.ReactNode;
+import {
+    login as loginService,
+    logout as logoutService,
+    getMe,
+} from "@/features/auth/services/auth.service";
+
+import type { LoginCredentials } from "@/features/auth/services/auth.service";
+import { AuthContext } from "./AuthContext";
+
+interface AuthProviderProps
+{
+	children: ReactNode;
 }
 
-const mockUser: AuthUser = {
-  id: "mock-user-1",
-  username: "ikram",
-  email: "ikram@example.com",
-  avatarUrl: null,
-};
+export function AuthProvider( {children }: AuthProviderProps)
+{
+	//etat global dyl USer
+	const [user, setUser] = useState<User | null>(null);
 
-export function AuthProvider({ children }: AuthProviderProps) {
-  const [user, setUser] = useState<AuthUser | null>(mockUser);
+	//verification initiale dyl session
+	const [isLoading, setIsLoading] = useState(true);
 
-  const isAuthenticated = user !== null;
+	//si une session existe au demarrage(montage)
+	useEffect(() => {
 
-  const login = (user: AuthUser) => {
-    setUser(user);
-  };
+		const restoreSession = async () => {
+			try
+			{
+				const currentUser = await getMe();
+				setUser(currentUser);
+			}
+			catch
+			{
+				setUser(null);
+			}
+			finally
+			{
+				setIsLoading(false);
+			}
+		};
+		void restoreSession();
+	}, []);
 
-  const logout = () => {
-    setUser(null);
-  };
+	//wach si user est connecté
+	const isAuthenticated = user !== null;
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated,
-        login,
-        logout,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+	// Connexion
+	const login = async (credentials: LoginCredentials) => {
+		
+		const result = await loginService(credentials);
+		
+		if ("user" in result)
+            setUser(result.user);
+        else {
+            // Le login nécessite une vérification 2FA
+            setUser(null);
+        }
+
+		return result;
+	}
+
+	// Deconnexion
+	    const logout = async (): Promise<void> => {
+        await logoutService();
+        setUser(null);
+    };
+
+    return (
+        <AuthContext.Provider
+            value={{
+                user,
+                setUser,
+                isAuthenticated,
+                isLoading,
+                login,
+                logout,
+            }}
+		>
+            {children}
+        </AuthContext.Provider>
+    );
 }

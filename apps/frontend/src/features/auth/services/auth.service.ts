@@ -18,7 +18,7 @@ export type LoginResponse =
     };
 
 export async function login(
-    credentials : Credential
+    credentials : LoginCredentials
 ) :Promise<LoginResponse>
 {
     return apiFetch<LoginResponse>('/api/v1/auth/login',
