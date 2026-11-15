@@ -14,7 +14,7 @@ export interface Workspace {
   description: string | null;
   createdAt: string;
   updatedAt: string;
-  members: WorkspaceMembership[];
+  members: [WorkspaceMembership];
 }
 
 export interface WorkspacesResponse {

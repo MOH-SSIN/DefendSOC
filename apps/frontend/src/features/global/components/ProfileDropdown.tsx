@@ -61,7 +61,7 @@ export default function ProfileDropdown() {
         <Avatar size="sm" />
 
         <span className="text-sm font-semibold max-[860px]:hidden">
-          {user.username}
+          {user?.username}
         </span>
 
         <ChevronDown
@@ -79,7 +79,7 @@ export default function ProfileDropdown() {
           className="absolute right-0 top-[calc(100%+10px)] z-50 w-[210px] rounded-[14px] border border-white/[0.12] bg-[#0d0f2b] p-[6px] shadow-[0_24px_60px_#02030fcc]"
         >
           <p className="px-3 pb-[6px] pt-2 text-xs text-[#9aa0c3]">
-            Signed in as {user.username}
+            Signed in as {user?.username}
           </p>
 
           <Link
