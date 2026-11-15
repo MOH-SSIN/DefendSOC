@@ -1,4 +1,5 @@
 
+//User type
 export interface User
 {
     id: string;
@@ -10,3 +11,33 @@ export interface User
     createdAt: string;
     updatedAt: string;
 }
+
+//Signup type
+export interface SignupCredentials
+{
+    username: string;
+    email :string;
+    password: string;
+}
+
+export interface SignupResponse
+{
+    message: string;
+}
+
+//login type
+export interface LoginCredentials
+{
+    email: string;
+    password: string;
+}
+
+export type LoginResponse =
+    | {
+        message: string;
+        user: User;
+    }
+    | {
+        message: string;
+        requiresTwoFactor: true;
+    };

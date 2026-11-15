@@ -1,21 +1,7 @@
 import { apiFetch } from '../../../lib/api';
 import type { User } from '../types/auth.types';
 
-export interface LoginCredentials
-{
-    email: string;
-    password: string;
-}
-
-export type LoginResponse =
-    | {
-        message: string;
-        user: User;
-    }
-    | {
-        message: string;
-        requiresTwoFactor: true;
-    };
+import type { LoginCredentials, LoginResponse } from '../types/auth.types';
 
 export async function login(
     credentials : LoginCredentials

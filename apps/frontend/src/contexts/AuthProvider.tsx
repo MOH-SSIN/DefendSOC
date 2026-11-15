@@ -7,7 +7,7 @@ import {
     getMe,
 } from "@/features/auth/services/auth.service";
 
-import type { LoginCredentials } from "@/features/auth/services/auth.service";
+import type { LoginCredentials } from "@/features/auth/types/auth.types";
 import { AuthContext } from "./AuthContext";
 
 interface AuthProviderProps
