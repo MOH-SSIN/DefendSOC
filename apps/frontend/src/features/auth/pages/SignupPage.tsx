@@ -1,14 +1,28 @@
+import { useNavigate } from 'react-router-dom';
 import SignupForm from '../components/SignupForm';
 
 function SignupPage() {
-  return (
-    <div>
-      <h1>Create your account</h1>
-      <p>Sign up to get started.</p>
+	const navigate = useNavigate();
 
-      <SignupForm />
-    </div>
-  );
+	const handleSignupSuccess = (email: string, message: string) => {
+		navigate('/verify-email',
+			{
+			state:
+			{
+				email,
+				message,
+			},
+			});
+		};
+
+	return (
+		<div>
+		<h1>Create your account</h1>
+		<p>Sign up to get started.</p>
+
+		<SignupForm onSignupSuccess={handleSignupSuccess} />
+		</div>
+	);
 }
 
 export default SignupPage;
