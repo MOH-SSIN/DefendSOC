@@ -53,8 +53,12 @@ export function AuthProvider( {children }: AuthProviderProps)
 		const result = await loginService(credentials);
 		
 		if ("user" in result)
-            setUser(result.user);
-        else {
+		{
+			const currentUser = await getMe();
+			setUser(currentUser);
+		}
+        else
+		{
             // Le login nécessite une vérification 2FA
             setUser(null);
         }
