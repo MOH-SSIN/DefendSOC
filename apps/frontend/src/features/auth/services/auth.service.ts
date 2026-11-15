@@ -1,7 +1,12 @@
 import { apiFetch } from '../../../lib/api';
 import type { User } from '../types/auth.types';
 
-import type { LoginCredentials, LoginResponse } from '../types/auth.types';
+import type {
+    LoginCredentials,
+    LoginResponse,
+    SignupCredentials,
+    SignupResponse,
+} from '../types/auth.types';
 
 export async function login(
     credentials : LoginCredentials
@@ -14,6 +19,10 @@ export async function login(
         }
     );
 }
+/*
+    si le login retourne requiresTwoFactor: true,
+    l'utilisateur n'est pas encore connecte. apres onchofe hde chi
+*/
 
 export async function logout() :Promise<void>
 {
@@ -29,7 +38,15 @@ export async function getMe(): Promise<User>
     return apiFetch<User>('/api/v1/users/me');
 }
 
-/*
-    si le login retourne requiresTwoFactor: true,
-    l'utilisateur n'est pas encore connecte. apres onchofe hde chi
-*/
+// Signup
+export async function signup(
+    credentials : SignupCredentials
+): Promise<SignupResponse>
+{
+    return apiFetch<SignupResponse>('/api/v1/auth/signup',
+        {
+            method: 'POST',
+            body: JSON.stringify(credentials), 
+        }
+    )
+}
