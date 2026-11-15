@@ -1,7 +1,14 @@
-import PlaceholderPage from '@/components/ui/PlaceholderPage';
+import SignupForm from '../components/SignupForm';
 
 function SignupPage() {
-  return <PlaceholderPage title="Create Account" />;
+  return (
+    <div>
+      <h1>Create your account</h1>
+      <p>Sign up to get started.</p>
+
+      <SignupForm />
+    </div>
+  );
 }
 
 export default SignupPage;
