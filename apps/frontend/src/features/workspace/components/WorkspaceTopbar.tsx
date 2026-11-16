@@ -3,8 +3,12 @@ import { Bell } from "lucide-react";
 import Avatar from "@/components/ui/Avatar";
 import { useAuth } from "@/hooks/useAuth";
 
+import { useWorkspace } from "@/hooks/useWorkspace";
+
 export default function WorkspaceTopbar() {
   const { user } = useAuth();
+  const workspace = useWorkspace();
+  const role = workspace.members[0].role;
 
   return (
     <header className="relative z-20 flex h-[72px] shrink-0 items-center justify-end gap-[14px] border-b border-white/[0.08] bg-[#050514cc] px-8 backdrop-blur-xl max-[860px]:px-4">
@@ -28,11 +32,11 @@ export default function WorkspaceTopbar() {
         <div className="flex flex-col leading-[1.2] max-[860px]:hidden">
 
           <span className="text-sm font-semibold text-[#e9ecff]">
-            {user.username}
+            {user?.username}
           </span>
 
           <span className="text-[11.5px] font-medium text-[#8d93b8]">
-            Role
+            {role}
           </span>
         </div>
       </div>

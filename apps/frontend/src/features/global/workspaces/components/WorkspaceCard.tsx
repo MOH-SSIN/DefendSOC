@@ -1,4 +1,5 @@
 import { ArrowRight, Pencil, Trash2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import type { Workspace } from "../types/workspace.types";
 
 interface WorkspaceCardProps {
@@ -20,12 +21,11 @@ const roleStyles = {
   },
 } as const;
 
-function WorkspaceCard({
-  workspace,
-}: WorkspaceCardProps) {
+function WorkspaceCard({ workspace }: WorkspaceCardProps) {
+
+  const navigate = useNavigate();
   const role = workspace.members[0].role;
-  const style =
-    roleStyles[role];
+  const style = roleStyles[role];
 
   return (
     <div
@@ -94,6 +94,9 @@ function WorkspaceCard({
 
         <button
           type="button"
+          onClick={() =>
+            navigate(`/workspaces/${encodeURIComponent(workspace.slug)}`)
+          }
           className="flex items-center gap-2.5 text-sm font-semibold text-[#cfe0ff]"
         >
           <span>Go inside</span>

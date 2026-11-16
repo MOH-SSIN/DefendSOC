@@ -2,6 +2,7 @@ import { NavLink, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
 import { workspaceNavigation } from "@/features/workspace/navigation/workspace-navigation";
+import { useWorkspace } from "@/hooks/useWorkspace";
 
 const linkBaseClasses =
   "relative flex items-center gap-3 rounded-[11px] px-3 py-[11px] font-medium transition-colors max-[860px]:justify-center";
@@ -15,7 +16,8 @@ const inactiveClasses =
   "text-[#9aa0c3] hover:bg-white/[0.04] hover:text-white";
 
 export default function WorkspaceSidebar() {
-  const workspaceName = "Atlas Bank SOC";
+  const workspace = useWorkspace();
+  const workspaceName = workspace.name;
 
   return (
     <aside className="relative flex h-screen w-[250px] shrink-0 flex-col overflow-hidden border-r border-white/[0.08] bg-[#070818] px-[14px] py-[22px] max-[860px]:w-[72px] max-[860px]:px-[10px] max-[860px]:py-[18px]">
