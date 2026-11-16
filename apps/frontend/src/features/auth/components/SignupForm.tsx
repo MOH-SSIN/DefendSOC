@@ -19,12 +19,8 @@ function SignupForm({ onSignupSuccess }: SignupFormProps)
     const [error, setError] = useState<string | null>(null);
 
     // Handle signup
-    const handleSignup = async(
-        e: React.FormEvent<HTMLFormElement>
-    )   => {
-
+    const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-
         setError(null);
 
         // Check passwords
@@ -41,12 +37,9 @@ function SignupForm({ onSignupSuccess }: SignupFormProps)
                 username: username.trim(),
                 email: email.trim().toLowerCase(),
                 password,
-                });
+            });
 
-            onSignupSuccess(
-                email.trim().toLowerCase(),
-                response.message
-            )
+            onSignupSuccess(email.trim().toLowerCase(), response.message);
         }
         catch (error)
         {
@@ -55,19 +48,23 @@ function SignupForm({ onSignupSuccess }: SignupFormProps)
                     ? error.message
                     : 'Something went wrong. Please try again'
             );
-        }
-        finally
+        }finally
         {
             setIsLoading(false);
         }
+    };
 
-    }
+    // Classe reutilisable pour tous les inputs
+    const inputStyle =
+        'w-full rounded-lg border border-gray-700 bg-gray-900 p-3 text-white placeholder-gray-400 outline-none focus:border-blue-500';
 
     return (
-        <form onSubmit={handleSignup}>
+        <form onSubmit={handleSignup} className="flex w-full flex-col gap-4">
             {/* Email */}
-            <div>
-                <label htmlFor="email"> Email </label>
+            <div className="flex flex-col gap-1.5">
+                <label htmlFor="email" className="text-sm font-medium text-gray-300">
+                    Email
+                </label>
                 <input
                     id="email"
                     type="email"
@@ -76,11 +73,15 @@ function SignupForm({ onSignupSuccess }: SignupFormProps)
                     placeholder="Enter your email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    className={inputStyle}
                 />
             </div>
+
             {/* Username */}
-            <div>
-                <label htmlFor="username"> Username </label>
+            <div className="flex flex-col gap-1.5">
+                <label htmlFor="username" className="text-sm font-medium text-gray-300">
+                    Username
+                </label>
                 <input
                     id="username"
                     type="text"
@@ -91,12 +92,15 @@ function SignupForm({ onSignupSuccess }: SignupFormProps)
                     placeholder="Enter your username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
+                    className={inputStyle}
                 />
             </div>
 
             {/* Password */}
-            <div>
-                <label htmlFor="password"> Password </label>
+            <div className="flex flex-col gap-1.5">
+                <label htmlFor="password" className="text-sm font-medium text-gray-300">
+                    Password
+                </label>
                 <input
                     id="password"
                     type="password"
@@ -107,11 +111,17 @@ function SignupForm({ onSignupSuccess }: SignupFormProps)
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    className={inputStyle}
                 />
             </div>
             {/* Confirm Password */}
-            <div>
-                <label htmlFor="confirmPassword"> Confirm Password </label>
+            <div className="flex flex-col gap-1.5">
+                <label
+                    htmlFor="confirmPassword"
+                    className="text-sm font-medium text-gray-300"
+                >
+                    Confirm Password
+                </label>
                 <input
                     id="confirmPassword"
                     type="password"
@@ -119,13 +129,17 @@ function SignupForm({ onSignupSuccess }: SignupFormProps)
                     placeholder="Confirm your password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
+                    className={inputStyle}
                 />
             </div>
 
-            {error && <p>{error}</p>}
+            {error && <p className="text-sm text-red-400">{error}</p>}
 
-            <button type="submit" disabled={isLoading}>
-                {/*HNA N(DRE NDIIRE CHI POP_UP ZWINE AULIEU DE CA OK*/}
+            <button
+                type="submit"
+                disabled={isLoading}
+                className="mt-2 w-full rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-50"
+            >
                 {isLoading ? 'Creating account...' : 'Create account'}
             </button>
         </form>
