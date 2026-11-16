@@ -7,6 +7,17 @@ interface SignupFormProps
 
 function SignupForm({ onSignupSuccess }: SignupFormProps)
 {
+    // Form fields
+    const [email, setEmail] = useState('');
+    const [username, setUsername] = useState('');
+    const [password, setPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
+
+    // Request states
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [success, setSuccess] = useState<string | null>(null);
+    
     return (
         <form>
             {/* Email */}
