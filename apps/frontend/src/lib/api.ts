@@ -18,13 +18,21 @@ export async function apiFetch<T>(
     credentials: "include",
   });
 
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => null);
+	if (!response.ok) {
+		const errorData = await response.json().catch(() => null);
 
-    throw new Error(
-      errorData?.message || `Request failed: ${response.status}`
-    );
-  }
+		const message = errorData?.message;
+
+		if (Array.isArray(message)) {
+			throw new Error(message.join(', '));
+		}
+
+		throw new Error(
+			typeof message === 'string'
+				? message
+				: `Request failed: ${response.status}`
+		);
+	}
 
   if (response.status === 204) {
     return undefined as T;
