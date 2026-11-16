@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { signup } from '../services/auth.service';
 
 interface SignupFormProps
 {
@@ -16,10 +17,54 @@ function SignupForm({ onSignupSuccess }: SignupFormProps)
     // Request states
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [success, setSuccess] = useState<string | null>(null);
-    
+
+    // Handle signup
+    const handleSignup = async(
+        e: React.FormEvent<HTMLFormElement>
+    )   => {
+
+        e.preventDefault();
+
+        setError(null);
+
+        // Check passwords
+        if (password !== confirmPassword)
+        {
+            setError('Passwords do not match');
+            return ;
+        }
+
+        try
+        {
+            setIsLoading(true);
+            const response = await signup({
+                username: username.trim(),
+                email: email.trim().toLowerCase(),
+                password,
+                });
+
+            onSignupSuccess(
+                email.trim().toLowerCase(),
+                response.message
+            )
+        }
+        catch (error)
+        {
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : 'Something went wrong. Please try again'
+            );
+        }
+        finally
+        {
+            setIsLoading(false);
+        }
+
+    }
+
     return (
-        <form>
+        <form onSubmit={handleSignup}>
             {/* Email */}
             <div>
                 <label htmlFor="email"> Email </label>
@@ -29,6 +74,8 @@ function SignupForm({ onSignupSuccess }: SignupFormProps)
                     required
                     maxLength={254}
                     placeholder="Enter your email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                 />
             </div>
             {/* Username */}
@@ -42,6 +89,8 @@ function SignupForm({ onSignupSuccess }: SignupFormProps)
                     maxLength={20}
                     pattern="[a-zA-Z0-9_-]+"
                     placeholder="Enter your username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
                 />
             </div>
 
@@ -56,6 +105,8 @@ function SignupForm({ onSignupSuccess }: SignupFormProps)
                     maxLength={64}
                     pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[\d\W]).+"
                     placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                 />
             </div>
             {/* Confirm Password */}
@@ -66,10 +117,17 @@ function SignupForm({ onSignupSuccess }: SignupFormProps)
                     type="password"
                     required
                     placeholder="Confirm your password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
                 />
             </div>
 
-            <button type="submit">Create account</button>
+            {error && <p>{error}</p>}
+
+            <button type="submit" disabled={isLoading}>
+                {/*HNA N(DRE NDIIRE CHI POP_UP ZWINE AULIEU DE CA OK*/}
+                {isLoading ? 'Creating account...' : 'Create account'}
+            </button>
         </form>
     );
 }
