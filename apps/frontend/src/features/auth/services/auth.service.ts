@@ -6,6 +6,8 @@ import type {
     LoginResponse,
     SignupCredentials,
     SignupResponse,
+    VerifyEmailCredentials,
+    VerifyEmailResponse,
 } from '../types/auth.types';
 
 export async function login(
@@ -49,4 +51,17 @@ export async function signup(
             body: JSON.stringify(credentials), 
         }
     )
+}
+
+//verify-email
+export async function verifyEmail(
+    credentials: VerifyEmailCredentials
+): Promise<VerifyEmailResponse>
+{
+    return apiFetch<VerifyEmailResponse>('/api/v1/auth/verify-email-otp',
+        {
+            method: 'POST',
+            body: JSON.stringify(credentials),
+        }
+    );
 }
