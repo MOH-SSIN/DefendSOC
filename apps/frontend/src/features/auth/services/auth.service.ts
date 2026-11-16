@@ -1,21 +1,14 @@
 import { apiFetch } from '../../../lib/api';
 import type { User } from '../types/auth.types';
 
-export interface LoginCredentials
-{
-    email: string;
-    password: string;
-}
-
-export type LoginResponse =
-    | {
-        message: string;
-        user: User;
-    }
-    | {
-        message: string;
-        requiresTwoFactor: true;
-    };
+import type {
+    LoginCredentials,
+    LoginResponse,
+    SignupCredentials,
+    SignupResponse,
+    VerifyEmailCredentials,
+    VerifyEmailResponse,
+} from '../types/auth.types';
 
 export async function login(
     credentials : LoginCredentials
@@ -28,6 +21,10 @@ export async function login(
         }
     );
 }
+/*
+    si le login retourne requiresTwoFactor: true,
+    l'utilisateur n'est pas encore connecte. apres onchofe hde chi
+*/
 
 export async function logout() :Promise<void>
 {
@@ -43,7 +40,28 @@ export async function getMe(): Promise<User>
     return apiFetch<User>('/api/v1/users/me');
 }
 
-/*
-    si le login retourne requiresTwoFactor: true,
-    l'utilisateur n'est pas encore connecte. apres onchofe hde chi
-*/
+// Signup
+export async function signup(
+    credentials : SignupCredentials
+): Promise<SignupResponse>
+{
+    return apiFetch<SignupResponse>('/api/v1/auth/signup',
+        {
+            method: 'POST',
+            body: JSON.stringify(credentials), 
+        }
+    )
+}
+
+//verify-email
+export async function verifyEmail(
+    credentials: VerifyEmailCredentials
+): Promise<VerifyEmailResponse>
+{
+    return apiFetch<VerifyEmailResponse>('/api/v1/auth/verify-email-otp',
+        {
+            method: 'POST',
+            body: JSON.stringify(credentials),
+        }
+    );
+}

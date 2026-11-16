@@ -6,7 +6,7 @@ import type { User } from "@/features/auth/types/auth.types";
 import type {
     LoginCredentials,
     LoginResponse,
-} from "@/features/auth/services/auth.service";
+} from "@/features/auth/types/auth.types";
 
 export interface AuthContextType {
     user: User | null;

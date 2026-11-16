@@ -7,7 +7,7 @@ import {
     getMe,
 } from "@/features/auth/services/auth.service";
 
-import type { LoginCredentials } from "@/features/auth/services/auth.service";
+import type { LoginCredentials } from "@/features/auth/types/auth.types";
 import { AuthContext } from "./AuthContext";
 
 interface AuthProviderProps
@@ -53,8 +53,12 @@ export function AuthProvider( {children }: AuthProviderProps)
 		const result = await loginService(credentials);
 		
 		if ("user" in result)
-            setUser(result.user);
-        else {
+		{
+			const currentUser = await getMe();
+			setUser(currentUser);
+		}
+        else
+		{
             // Le login nécessite une vérification 2FA
             setUser(null);
         }
