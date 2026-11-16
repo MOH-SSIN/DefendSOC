@@ -41,3 +41,15 @@ export type LoginResponse =
         message: string;
         requiresTwoFactor: true;
     };
+
+//verify-email
+export interface VerifyEmailCredentials
+{
+  email: string;
+  code: string;
+}
+
+export interface VerifyEmailResponse
+{
+  message: string;
+}
