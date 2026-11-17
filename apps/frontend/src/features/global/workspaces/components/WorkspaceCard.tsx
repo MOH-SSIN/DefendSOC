@@ -4,6 +4,8 @@ import type { Workspace } from "../types/workspace.types";
 
 interface WorkspaceCardProps {
 	workspace: Workspace;
+	onDelete: () => void;
+	isDeleting: boolean;
 }
 
 const roleStyles = {
@@ -21,7 +23,7 @@ const roleStyles = {
 	},
 } as const;
 
-function WorkspaceCard({ workspace }: WorkspaceCardProps) {
+function WorkspaceCard({ workspace, onDelete, isDeleting }: WorkspaceCardProps) {
 
 	const navigate = useNavigate();
 	const role = workspace.members[0].role;
@@ -65,31 +67,37 @@ function WorkspaceCard({ workspace }: WorkspaceCardProps) {
 			{/* Footer */}
 			<div className="relative mt-auto flex items-center justify-between pt-1">
 				<div className="flex gap-2">
-					<button
-						type="button"
-						aria-label="Edit workspace"
-						className="
-							grid h-[34px] w-[34px] place-items-center rounded-[9px]
-							border border-white/[0.08] bg-[#0a0b22] text-[#8d9bd0]
-							transition-colors
-							hover:border-[#6d8cff]/40 hover:bg-[#3b82f6]/15 hover:text-[#cfe0ff]
-						"
-					>
-						<Pencil size={16} />
-					</button>
+					{role === "OWNER" && (
+        				<>
+							<button
+								type="button"
+								aria-label="Edit workspace"
+								className="
+									grid h-[34px] w-[34px] place-items-center rounded-[9px]
+									border border-white/[0.08] bg-[#0a0b22] text-[#8d9bd0]
+									transition-colors
+									hover:border-[#6d8cff]/40 hover:bg-[#3b82f6]/15 hover:text-[#cfe0ff]
+								"
+							>
+								<Pencil size={16} />
+							</button>
 
-					<button
-						type="button"
-						aria-label="Delete workspace"
-						className="
-							grid h-[34px] w-[34px] place-items-center rounded-[9px]
-							border border-white/[0.08] bg-[#0a0b22] text-[#8d9bd0]
-							transition-colors
-							hover:border-[#ff4d5e]/45 hover:bg-[#ff4d5e]/10 hover:text-[#ff8a95]
-						"
-					>
-						<Trash2 size={16} />
-					</button>
+							<button
+								type="button"
+								aria-label="Delete workspace"
+								onClick={onDelete}
+								disabled={isDeleting}
+								className="
+									grid h-[34px] w-[34px] place-items-center rounded-[9px]
+									border border-white/[0.08] bg-[#0a0b22] text-[#8d9bd0]
+									transition-colors
+									hover:border-[#ff4d5e]/45 hover:bg-[#ff4d5e]/10 hover:text-[#ff8a95]
+								"
+							>
+								<Trash2 size={16} />
+							</button>
+						</>
+					)}
 				</div>
 
 				<button

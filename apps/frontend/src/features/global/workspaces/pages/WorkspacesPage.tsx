@@ -1,17 +1,24 @@
 import { useEffect, useState } from "react";
 
-import { getWorkspaces } from "../services/workspace.service";
+import { getWorkspaces, deleteWorkspace } from "../services/workspace.service";
+
 import type { Workspace } from "../types/workspace.types";
 
 import WorkspaceCard from "../components/WorkspaceCard";
 import AddWorkspaceCard from "../components/AddWorkspaceCard";
 import CreateWorkspaceModal from "../components/CreateWorkspaceModal";
 
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+
 function WorkspacesPage() {
 	const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [isModalOpen, setIsModalOpen] = useState(false);
+	const [deletingWorkspaceId, setDeletingWorkspaceId] = useState<string | null>(null);
+	const [deleteError, setDeleteError] = useState<string | null>(null);
+	const [workspaceToDelete, setWorkspaceToDelete] =
+    useState<Workspace | null>(null);
 
 	async function fetchWorkspaces() {
 		try {
@@ -26,11 +33,37 @@ function WorkspacesPage() {
 			);
 		}
 	}
+
+	async function handleWorkspaceDelete(workspaceId: string) {
+
+		try {
+			setDeleteError(null);
+			setDeletingWorkspaceId(workspaceId);
+
+			await deleteWorkspace(workspaceId);
+
+			setWorkspaces((currentWorkspaces) =>
+				currentWorkspaces.filter(
+					(workspace) => workspace.id !== workspaceId
+				)
+			);
+		} catch (error) {
+			setDeleteError(
+				error instanceof Error ? error.message : "Something went wrong"
+			);
+		} finally {
+			setDeletingWorkspaceId(null);
+		}
+	}
+
 	useEffect(() => {
 		async function loadWorkspaces() {
-			setLoading(true);
-			await fetchWorkspaces();
-			setLoading(false);
+			try {
+				setLoading(true);
+				await fetchWorkspaces();
+			} finally {
+				setLoading(false);
+			}
 		}
 
 		loadWorkspaces();
@@ -61,9 +94,20 @@ function WorkspacesPage() {
 				Select a workspace to open its SOC console, or create a new one.
 			</p>
 
+			{deleteError && (
+				<p className="mb-4 text-sm text-[#ff7b88]">
+					{deleteError}
+				</p>
+			)}
+
 			<div className="grid grid-cols-[repeat(auto-fill,minmax(290px,1fr))] gap-[22px]">
 				{workspaces.map((workspace) => (
-					<WorkspaceCard key={workspace.id} workspace={workspace} />
+					<WorkspaceCard
+						key={workspace.id}
+						workspace={workspace}
+						onDelete={() => setWorkspaceToDelete(workspace)}
+						isDeleting={deletingWorkspaceId === workspace.id}
+					/>
 				))}
 				<AddWorkspaceCard onClick={() => setIsModalOpen(true)} />
 			</div>
@@ -74,6 +118,21 @@ function WorkspacesPage() {
 					onCreated={handleWorkspaceCreated}
 				/>
 			)}
+
+			<ConfirmDialog
+				isOpen={workspaceToDelete !== null}
+				title="Delete workspace?"
+				message={`Are you sure you want to delete "${workspaceToDelete?.name}"? This action cannot be undone.`}
+				confirmText="Delete workspace"
+				loading={deletingWorkspaceId !== null}
+				onCancel={() => setWorkspaceToDelete(null)}
+				onConfirm={async () => {
+					if (!workspaceToDelete) return;
+
+					await handleWorkspaceDelete(workspaceToDelete.id);
+					setWorkspaceToDelete(null);
+				}}
+			/>
 		</div>
 	);
 }

@@ -23,3 +23,14 @@ export function createWorkspace(
 		body: JSON.stringify(data),
     });
 }
+
+export function deleteWorkspace(
+    workspaceId: string
+): Promise<{ message: string; id: string }> {
+    return apiFetch<{ message: string; id: string }>(
+        `/api/v1/workspaces/${workspaceId}`,
+        {
+            method: "DELETE",
+        }
+    );
+}
