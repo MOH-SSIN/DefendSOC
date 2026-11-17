@@ -1,9 +1,14 @@
 import { Plus } from "lucide-react";
 
-function AddWorkspaceCard() {
+interface AddWorkspaceCardProps {
+    onClick: () => void;
+}
+
+function AddWorkspaceCard({ onClick }: AddWorkspaceCardProps) {
     return (
         <button
         type="button"
+            onClick={onClick}
             className="
                 group flex min-h-[230px] flex-col items-center justify-center gap-3.5
                 rounded-[18px] border-2 border-dashed border-[#3a4a8c]

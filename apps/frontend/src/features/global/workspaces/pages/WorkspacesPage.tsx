@@ -2,34 +2,43 @@ import { useEffect, useState } from "react";
 
 import { getWorkspaces } from "../services/workspace.service";
 import type { Workspace } from "../types/workspace.types";
+
 import WorkspaceCard from "../components/WorkspaceCard";
 import AddWorkspaceCard from "../components/AddWorkspaceCard";
+import CreateWorkspaceModal from "../components/CreateWorkspaceModal";
 
 function WorkspacesPage() {
 	const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const [isModalOpen, setIsModalOpen] = useState(false);
 
+	async function fetchWorkspaces() {
+		try {
+			setError(null);
+
+			const data = await getWorkspaces();
+
+			setWorkspaces(data.workspaces);
+		} catch (error) {
+			setError(
+				error instanceof Error ? error.message : "Something went wrong"
+			);
+		}
+	}
 	useEffect(() => {
-		async function fetchWorkspaces() {
-			try {
-				setLoading(true);
-				setError(null);
-
-				const data = await getWorkspaces();
-
-				setWorkspaces(data.workspaces);
-			} catch (error) {
-				setError(
-					error instanceof Error ? error.message : "Something went wrong"
-				);
-			} finally {
-				setLoading(false);
-			}
+		async function loadWorkspaces() {
+			setLoading(true);
+			await fetchWorkspaces();
+			setLoading(false);
 		}
 
-		fetchWorkspaces();
+		loadWorkspaces();
 	}, []);
+
+	async function handleWorkspaceCreated() {
+		await fetchWorkspaces();
+	}
 
 	if (loading) {
 		return <p className="p-8 text-[#9aa0c3]">Loading workspaces...</p>;
@@ -37,12 +46,6 @@ function WorkspacesPage() {
 
 	if (error) {
 		return <p className="p-8 text-[#ff7b88]">Error: {error}</p>;
-	}
-
-	if (workspaces.length === 0) {
-		return (
-			<p className="p-8 text-[#9aa0c3]">You don't have any workspaces yet.</p>
-		);
 	}
 
 	return (
@@ -62,8 +65,15 @@ function WorkspacesPage() {
 				{workspaces.map((workspace) => (
 					<WorkspaceCard key={workspace.id} workspace={workspace} />
 				))}
-				<AddWorkspaceCard />
+				<AddWorkspaceCard onClick={() => setIsModalOpen(true)} />
 			</div>
+
+			{isModalOpen && (
+				<CreateWorkspaceModal
+					onClose={() => setIsModalOpen(false)}
+					onCreated={handleWorkspaceCreated}
+				/>
+			)}
 		</div>
 	);
 }
