@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { getWorkspaces } from "../services/workspace.service";
 import type { Workspace } from "../types/workspace.types";
 import WorkspaceCard from "../components/WorkspaceCard";
+import AddWorkspaceCard from "../components/AddWorkspaceCard";
 
 function WorkspacesPage() {
 	const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -61,6 +62,7 @@ function WorkspacesPage() {
 				{workspaces.map((workspace) => (
 					<WorkspaceCard key={workspace.id} workspace={workspace} />
 				))}
+				<AddWorkspaceCard />
 			</div>
 		</div>
 	);
