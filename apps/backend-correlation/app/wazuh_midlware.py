@@ -36,7 +36,7 @@ SOURCES = {
 
 app = FastAPI(title="DefendSOC Logs API")
 
-@app.get("/health")
+@app.get("api/v1/correlation/health")
 def health():
     return {"status": "ok"}
 
