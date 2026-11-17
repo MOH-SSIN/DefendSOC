@@ -5,62 +5,65 @@ import type { Workspace } from "../types/workspace.types";
 import WorkspaceCard from "../components/WorkspaceCard";
 
 function WorkspacesPage() {
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+	const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function fetchWorkspaces() {
-      try {
-        setLoading(true);
-        setError(null);
+	useEffect(() => {
+		async function fetchWorkspaces() {
+			try {
+				setLoading(true);
+				setError(null);
 
-        const data = await getWorkspaces();
+				const data = await getWorkspaces();
 
-        setWorkspaces(data.workspaces);
-      } catch (error) {
-        setError(
-          error instanceof Error ? error.message : "Something went wrong"
-        );
-      } finally {
-        setLoading(false);
-      }
-    }
+				setWorkspaces(data.workspaces);
+			} catch (error) {
+				setError(
+					error instanceof Error ? error.message : "Something went wrong"
+				);
+			} finally {
+				setLoading(false);
+			}
+		}
 
-    fetchWorkspaces();
-  }, []);
+		fetchWorkspaces();
+	}, []);
 
-  if (loading) {
-    return <p className="p-8 text-[#9aa0c3]">Loading workspaces...</p>;
-  }
+	if (loading) {
+		return <p className="p-8 text-[#9aa0c3]">Loading workspaces...</p>;
+	}
 
-  if (error) {
-    return <p className="p-8 text-[#ff7b88]">Error: {error}</p>;
-  }
+	if (error) {
+		return <p className="p-8 text-[#ff7b88]">Error: {error}</p>;
+	}
 
-  if (workspaces.length === 0) {
-    return (
-      <p className="p-8 text-[#9aa0c3]">You don't have any workspaces yet.</p>
-    );
-  }
+	if (workspaces.length === 0) {
+		return (
+			<p className="p-8 text-[#9aa0c3]">You don't have any workspaces yet.</p>
+		);
+	}
 
-  return (
-    <div className="p-8">
-      <p className="text-[13px] text-[#6b73a8]">Workspaces</p>
-      <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-white">
-        My workspaces
-      </h1>
-      <p className="mb-6 text-[#9aa0c3]">
-        Select a workspace to open its SOC console, or create a new one.
-      </p>
+	return (
+		<div className="p-8">
+			<p className="text-[13px] text-[#6b73a8]">Workspaces</p>
+			<h1 className="
+                mb-1.5 mt-1 text-[34px] font-bold 
+                leading-tight tracking-tight text-white
+            ">
+				My workspaces
+			</h1>
+			<p className="mb-6 text-[#9aa0c3]">
+				Select a workspace to open its SOC console, or create a new one.
+			</p>
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(290px,1fr))] gap-[22px]">
-        {workspaces.map((workspace) => (
-          <WorkspaceCard key={workspace.id} workspace={workspace} />
-        ))}
-      </div>
-    </div>
-  );
+			<div className="grid grid-cols-[repeat(auto-fill,minmax(290px,1fr))] gap-[22px]">
+				{workspaces.map((workspace) => (
+					<WorkspaceCard key={workspace.id} workspace={workspace} />
+				))}
+			</div>
+		</div>
+	);
 }
 
 export default WorkspacesPage;

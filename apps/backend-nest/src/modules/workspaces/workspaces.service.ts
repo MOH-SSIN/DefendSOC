@@ -104,36 +104,43 @@ export class WorkspacesService {
         const slug = this.generateWorkspaceSlug(dto.name);
         const authToken = this.generateAuthToken();
 
-        const result = await this.prisma.$transaction(async (tx) => {
-
-            const workspace = await tx.workspace.create({
-                data: {
-                    name: dto.name,
-                    slug,
-                    description: dto.description,
-                    authToken,
-                    ownerId: userId,
-                },
-            });
-
-            await tx.workspaceMember.create({
-                data: {
-                    userId: userId,
-                    workspaceId: workspace.id,
-                    role: 'OWNER',
-                    status: 'ACTIVE',
-                },
-            });
-
-            return workspace;
-        });
-        
         await this.sendTokenToFastApi(authToken);
 
-        return {
-            message: 'Workspace successfully created',
-            workspace: result,
-        };
+        try {
+            const result = await this.prisma.$transaction(async (tx) => {
+    
+                const workspace = await tx.workspace.create({
+                    data: {
+                        name: dto.name,
+                        slug,
+                        description: dto.description,
+                        authToken,
+                        ownerId: userId,
+                    },
+                });
+    
+                await tx.workspaceMember.create({
+                    data: {
+                        userId: userId,
+                        workspaceId: workspace.id,
+                        role: 'OWNER',
+                        status: 'ACTIVE',
+                    },
+                });
+    
+                return workspace;
+            });
+    
+            return {
+                message: 'Workspace successfully created',
+                workspace: result,
+            };
+        } catch (dbError) {
+            await this.removeTokenFromFastApi(authToken).catch((err) =>
+                console.error('Failed to rollback token in FastAPI:', err),
+            );
+            throw dbError;
+        }
     }
 
     async findAllForUser(userId: string) {
