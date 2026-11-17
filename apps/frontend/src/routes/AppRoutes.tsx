@@ -67,7 +67,7 @@ function AppRoutes() {
 
         {/* Individual workspace */}
         <Route
-          path="/my-workspace/:workspaceSlug"
+          path="/workspaces/:workspaceSlug"
           element={<WorkspaceRoute />}
         >
           <Route element={<WorkspaceLayout />}>
