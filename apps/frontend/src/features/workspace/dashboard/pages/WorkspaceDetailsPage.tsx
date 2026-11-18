@@ -28,16 +28,16 @@ export default function AlertGlobal()
     };
     //^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ only for testing
     return (
-    <div className="w-full">
-      <section aria-label="Alert statistics" className="mb-[22px] grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-[18px]">
+    <div className="w-full pt-8">
+      <section aria-label="Alert statistics" className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-[18px]">
         <StatCard label="Total alerts" icon="alert" color="#3b82f6" value={s.total} hint="awaiting triage" />
         <StatCard label="False positives" icon="flag" color="#a78bfa" value={s.fp} hint="of all alerts" />
         <StatCard label="Investigating" icon="eye" color="#ffa62b" value={s.inv} hint="Currently being handled" />
         <StatCard label="Resolved" icon="ok" color="#6fd9bb" value={s.res} hint="of all alerts" />
       </section>
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(360px,30%)] items-stretch gap-[22px] max-[1020px]:grid-cols-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(360px,30%)] items-stretch gap-8 max-[1020px]:grid-cols-1">
         <AlertsByTypeCard types={s.types} total={s.total} />
-        <div className="flex flex-col justify-between gap-[22px]">
+        <div className="flex flex-col justify-between gap-8">
           <TriageCard stats={s} />
           {role == "OWNER" ? <SetupCard /> : null}
         </div>
