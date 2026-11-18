@@ -1,5 +1,5 @@
 import PlaceholderPage from '@/components/ui/PlaceholderPage';
-import AlertGlobal from "../../alerts/pages/AlertsPage"
+import AlertGlobal from "./WorkspaceDetailsPage"
 
 function WorkspaceDashboardPage() {
   return <AlertGlobal />;
