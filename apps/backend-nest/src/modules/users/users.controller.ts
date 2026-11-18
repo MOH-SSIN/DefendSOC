@@ -15,13 +15,10 @@ import { ChangePasswordDto } from '../users/dto/change-password.dto.js'
 import { ChangeEmailDto } from '../users/dto/change-email.dto.js'
 import { VerifyEmailChangeDto } from './dto/verify-email-change.dto.js';
 
-
-/*Le UsersController ne gère que les actions des utilisateurs déjà connectés (protégées par un token JWT).*/
-
 @Controller('users')
 @UseGuards(JwtAuthGuard)
-export class UsersController{
-
+export class UsersController
+{
     constructor (private readonly userService : UsersService) {}
 
     @Get('me')

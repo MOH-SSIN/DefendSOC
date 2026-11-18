@@ -30,6 +30,9 @@ export class  JwtStrategy extends PassportStrategy(Strategy)
     //voila une fois token valide cette methode appelee auto
     async validate(payload: JwtPayloadDecoded)
     {
+        if (payload.purpose === '2fa')
+            throw new UnauthorizedException('Invalid access token.');
+
         const user = await this.usersService.findById(payload.sub);
 
         if (!user)

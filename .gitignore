@@ -20,7 +20,7 @@ yarn-debug.log*
 # Environment & Security
 # =========================
 # Keep environment variables out of version control
-INFO-PLUS-IMPORTSNTE.log
+remarques
 .env
 .env.local
 .env.*.local

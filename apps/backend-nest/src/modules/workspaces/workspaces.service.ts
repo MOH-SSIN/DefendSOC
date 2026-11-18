@@ -37,12 +37,18 @@ export class WorkspacesService {
 
     private async sendTokenToFastApi(authToken: string) {
         const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://localhost:8000';
+        const internalSecret = process.env.INTERNAL_WEBHOOK_SECRET;
+
+        if (!internalSecret) {
+            throw new InternalServerErrorException('INTERNAL_WEBHOOK_SECRET is not configured.');
+        }
 
         try {
             const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'X-Internal-Secret': internalSecret,
                 },
                 body: JSON.stringify({
                     authToken: authToken,
@@ -63,12 +69,18 @@ export class WorkspacesService {
 
     private async removeTokenFromFastApi(authToken: string) {
         const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://localhost:8000';
+        const internalSecret = process.env.INTERNAL_WEBHOOK_SECRET;
+
+        if (!internalSecret) {
+            throw new InternalServerErrorException('INTERNAL_WEBHOOK_SECRET is not configured.');
+        }
 
         try {
             const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
+                    'X-Internal-Secret': internalSecret,
                 },
                 body: JSON.stringify({
                     authToken: authToken,
@@ -92,36 +104,43 @@ export class WorkspacesService {
         const slug = this.generateWorkspaceSlug(dto.name);
         const authToken = this.generateAuthToken();
 
-        const result = await this.prisma.$transaction(async (tx) => {
+        //await this.sendTokenToFastApi(authToken);
 
-            const workspace = await tx.workspace.create({
-                data: {
-                    name: dto.name,
-                    slug,
-                    description: dto.description,
-                    authToken,
-                    ownerId: userId,
-                },
+        try {
+            const result = await this.prisma.$transaction(async (tx) => {
+    
+                const workspace = await tx.workspace.create({
+                    data: {
+                        name: dto.name,
+                        slug,
+                        description: dto.description,
+                        authToken,
+                        ownerId: userId,
+                    },
+                });
+    
+                await tx.workspaceMember.create({
+                    data: {
+                        userId: userId,
+                        workspaceId: workspace.id,
+                        role: 'OWNER',
+                        status: 'ACTIVE',
+                    },
+                });
+    
+                return workspace;
             });
-
-            await tx.workspaceMember.create({
-                data: {
-                    userId: userId,
-                    workspaceId: workspace.id,
-                    role: 'OWNER',
-                    status: 'ACTIVE',
-                },
-            });
-
-            return workspace;
-        });
-        
-        await this.sendTokenToFastApi(authToken);
-
-        return {
-            message: 'Workspace successfully created',
-            workspace: result,
-        };
+    
+            return {
+                message: 'Workspace successfully created',
+                workspace: result,
+            };
+        } catch (dbError) {
+            await this.removeTokenFromFastApi(authToken).catch((err) =>
+                console.error('Failed to rollback token in FastAPI:', err),
+            );
+            throw dbError;
+        }
     }
 
     async findAllForUser(userId: string) {
@@ -169,6 +188,17 @@ export class WorkspacesService {
                 description: true,
                 createdAt: true,
                 updatedAt: true,
+                members: {
+                    where: { role: 'OWNER'},
+                    select: {
+                        user: {
+                            select: {
+                                username: true,
+                                email: true,
+                            },
+                        },
+                    },
+                },
             },
         });
 

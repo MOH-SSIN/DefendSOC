@@ -1,0 +1,25 @@
+import { apiFetch } from "@/lib/api";
+import type { WorkspacesResponse, Workspace } from "../types/workspace.types";
+
+export interface CreateWorkspaceDto {
+	name: string;
+	description: string | null;
+}
+
+interface CreateWorkspaceResponse {
+	message: string;
+	workspace: Omit<Workspace, "members">;
+}
+
+export function getWorkspaces(): Promise<WorkspacesResponse> {
+	return apiFetch<WorkspacesResponse>("/api/v1/workspaces");
+}
+
+export function createWorkspace(
+	data: CreateWorkspaceDto
+): Promise<CreateWorkspaceResponse> {
+	return apiFetch<CreateWorkspaceResponse>("/api/v1/workspaces", {
+		method: "POST",
+		body: JSON.stringify(data),
+    });
+}

@@ -1,6 +1,7 @@
 import { Catch, ArgumentsHost } from '@nestjs/common';
 import { BaseWsExceptionFilter } from '@nestjs/websockets';
 import { Socket } from 'socket.io';
+import { WS_EVENTS } from '../constants/events.constant.js';
 
 @Catch()
 export class WsAllExceptionsFilter extends BaseWsExceptionFilter {
@@ -12,7 +13,7 @@ export class WsAllExceptionsFilter extends BaseWsExceptionFilter {
     const message = errorResponse?.message || exception?.message || 'Internal server error';
 
     // Force every single error to be emitted on 'new.error'
-    client.emit('new.error', {
+    client.emit(WS_EVENTS.NEW_ERROR, {
       status: 'VALIDATION_OR_WS_ERROR',
       message: message,
     });

@@ -236,4 +236,38 @@ export class WorkspaceMembersService {
             message: 'Workspace member removed successfully',
         };
     }
+
+    async checkMembership(userId: string, slug: string) {
+        const membership = await this.prisma.workspaceMember.findFirst({
+            where: {
+                userId,
+                status: 'ACTIVE',
+                workspace: {
+                    slug,
+                },
+            },
+            select: {
+                role: true,
+                workspace: {
+                    select: {
+                        authToken: true,
+                    },
+                },
+            },
+        });
+
+        if (!membership) {
+            return {
+                isMember: false,
+                role: null,
+                workspaceAuthToken: null,
+            };
+        }
+
+        return {
+            isMember: true,
+            role: membership.role,
+            workspaceAuthToken: membership.workspace.authToken,
+        };
+    }
 }
