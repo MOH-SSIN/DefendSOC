@@ -65,3 +65,12 @@ export async function verifyEmail(
         }
     );
 }
+
+export async function resendOTP(email: string): Promise<{ message: string }> 
+{
+    return apiFetch<{ message: string }>('/api/v1/auth/resend-otp',
+        {
+            method: 'POST',
+            body: JSON.stringify({ email }),
+        });
+}
