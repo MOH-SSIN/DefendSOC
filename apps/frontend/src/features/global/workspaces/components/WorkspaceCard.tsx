@@ -6,6 +6,7 @@ interface WorkspaceCardProps {
 	workspace: Workspace;
 	onDelete: () => void;
 	onEdit: () => void;
+	onViewDetails: (workspaceId: string) => void;
 	isDeleting: boolean;
 }
 
@@ -24,7 +25,7 @@ const roleStyles = {
 	},
 } as const;
 
-function WorkspaceCard({ workspace, onDelete, onEdit, isDeleting }: WorkspaceCardProps) {
+function WorkspaceCard({ workspace, onDelete, onEdit, onViewDetails, isDeleting }: WorkspaceCardProps) {
 
 	const navigate = useNavigate();
 	const role = workspace.members[0].role;
@@ -32,6 +33,7 @@ function WorkspaceCard({ workspace, onDelete, onEdit, isDeleting }: WorkspaceCar
 
 	return (
 		<div
+			onClick={() => onViewDetails(workspace.id)}
 			className="
 				group relative flex min-h-[230px] flex-col gap-3
 				overflow-hidden rounded-[18px] border border-white/[0.08]
@@ -73,7 +75,10 @@ function WorkspaceCard({ workspace, onDelete, onEdit, isDeleting }: WorkspaceCar
 							<button
 								type="button"
 								aria-label="Edit workspace"
-								onClick={onEdit}
+								onClick={(e) => {
+									e.stopPropagation();
+									onEdit();
+								}}
 								className="
 									grid h-[34px] w-[34px] place-items-center rounded-[9px]
 									border border-white/[0.08] bg-[#0a0b22] text-[#8d9bd0]
@@ -87,7 +92,10 @@ function WorkspaceCard({ workspace, onDelete, onEdit, isDeleting }: WorkspaceCar
 							<button
 								type="button"
 								aria-label="Delete workspace"
-								onClick={onDelete}
+								onClick={(e) => {
+									e.stopPropagation();
+									onDelete();
+								}}
 								disabled={isDeleting}
 								className="
 									grid h-[34px] w-[34px] place-items-center rounded-[9px]

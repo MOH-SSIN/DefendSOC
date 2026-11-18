@@ -7,6 +7,7 @@ import type { Workspace } from "../types/workspace.types";
 import WorkspaceCard from "../components/WorkspaceCard";
 import AddWorkspaceCard from "../components/AddWorkspaceCard";
 import WorkspaceFormModal from "../components/WorkspaceFormModal";
+import WorkspaceDetailsModal from "../components/WorkspaceDetailsModal";
 
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
@@ -21,6 +22,8 @@ function WorkspacesPage() {
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [workspaceToDelete, setWorkspaceToDelete] =
     useState<Workspace | null>(null);
+	const [selectedWorkspaceId, setSelectedWorkspaceId] =
+	useState<string | null>(null);
 
 	async function fetchWorkspaces() {
 		try {
@@ -117,6 +120,7 @@ function WorkspacesPage() {
 						workspace={workspace}
 						onDelete={() => setWorkspaceToDelete(workspace)}
 						onEdit={() => handleEditWorkspace(workspace)}
+						onViewDetails={(workspaceId) => setSelectedWorkspaceId(workspaceId)}
 						isDeleting={deletingWorkspaceId === workspace.id}
 					/>
 				))}
@@ -154,6 +158,13 @@ function WorkspacesPage() {
 					setWorkspaceToDelete(null);
 				}}
 			/>
+
+			{selectedWorkspaceId && (
+				<WorkspaceDetailsModal
+					workspaceId={selectedWorkspaceId}
+					onClose={() => setSelectedWorkspaceId(null)}
+				/>
+			)}
 		</div>
 	);
 }
