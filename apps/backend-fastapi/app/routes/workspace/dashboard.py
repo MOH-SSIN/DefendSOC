@@ -6,9 +6,9 @@ from sqlmodel import Session, func, select
 
 from common.db import get_session
 from common.models import Alert
-
-from ..dependencies import require_workspace_access, token_id_for
-from ..schemas import WorkspaceCtx
+#... insted of .. in line 10 and in line 11 ... and the name from the schemas to schema
+from ...dependencies import require_workspace_access, token_id_for
+from ...schema import WorkspaceCtx
 
 router = APIRouter()
 
@@ -39,7 +39,7 @@ def load_alert_groups(session: Session, token_id: int):
         .group_by(Alert.rule_id, Alert.rule_groups, Alert.rule_description)
     ).all()
 
-@v1.get("/dashboard")
+@router.get("/dashboard")
 def get_dashboard_statistics(
     ctx: WorkspaceCtx = Depends(require_workspace_access),
     session: Session = Depends(get_session),

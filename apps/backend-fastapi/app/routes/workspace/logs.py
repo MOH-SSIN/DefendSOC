@@ -9,7 +9,7 @@ from common.models import Log
 
 from ...dependencies import require_workspace_access, token_id_for
 from ...pagination import paginate
-from ...schemas import WorkspaceCtx
+from ...schema import WorkspaceCtx
 
 router = APIRouter()
 

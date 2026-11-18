@@ -7,7 +7,8 @@ from sqlmodel import Session, select
 from common.models import AuthToken
 
 from .config import INTERNAL_SECRET
-from .schemas import WorkspaceCtx
+# fix the file name form schemas to schema in line 9
+from .schema import WorkspaceCtx
 
 
 def require_internal(authorization: str = Header(default="")):

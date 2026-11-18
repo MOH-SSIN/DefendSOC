@@ -5,7 +5,7 @@ from common.db import get_session
 from common.models import Alert
 
 from ...dependencies import require_workspace_access, token_id_for
-from ...schemas import WorkspaceCtx
+from ...schema import WorkspaceCtx
 
 router = APIRouter()
 

@@ -4,8 +4,9 @@ import httpx
 from fastapi import FastAPI
 
 from .config import NESTJS_URL
-from .routers import internal as internal_router
-from .routers import workspace as workspace_router
+# change the file name from routers to routes inn line 8 and 9
+from .routes import internal as internal_router
+from .routes import workspace as workspace_router
 
 
 @asynccontextmanager
