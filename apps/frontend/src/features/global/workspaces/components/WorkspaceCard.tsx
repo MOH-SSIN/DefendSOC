@@ -5,6 +5,7 @@ import type { Workspace } from "../types/workspace.types";
 interface WorkspaceCardProps {
 	workspace: Workspace;
 	onDelete: () => void;
+	onEdit: () => void;
 	isDeleting: boolean;
 }
 
@@ -23,7 +24,7 @@ const roleStyles = {
 	},
 } as const;
 
-function WorkspaceCard({ workspace, onDelete, isDeleting }: WorkspaceCardProps) {
+function WorkspaceCard({ workspace, onDelete, onEdit, isDeleting }: WorkspaceCardProps) {
 
 	const navigate = useNavigate();
 	const role = workspace.members[0].role;
@@ -72,6 +73,7 @@ function WorkspaceCard({ workspace, onDelete, isDeleting }: WorkspaceCardProps) 
 							<button
 								type="button"
 								aria-label="Edit workspace"
+								onClick={onEdit}
 								className="
 									grid h-[34px] w-[34px] place-items-center rounded-[9px]
 									border border-white/[0.08] bg-[#0a0b22] text-[#8d9bd0]

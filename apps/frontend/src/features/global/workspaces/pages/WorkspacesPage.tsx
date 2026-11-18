@@ -15,6 +15,8 @@ function WorkspacesPage() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [isModalOpen, setIsModalOpen] = useState(false);
+	const [workspaceToEdit, setWorkspaceToEdit] =
+	useState<Workspace | null>(null);
 	const [deletingWorkspaceId, setDeletingWorkspaceId] = useState<string | null>(null);
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [workspaceToDelete, setWorkspaceToDelete] =
@@ -73,6 +75,14 @@ function WorkspacesPage() {
 		await fetchWorkspaces();
 	}
 
+	function handleEditWorkspace(workspace: Workspace) {
+		setWorkspaceToEdit(workspace);
+	}
+
+	async function handleWorkspaceUpdated() {
+		await fetchWorkspaces();
+	}
+
 	if (loading) {
 		return <p className="p-8 text-[#9aa0c3]">Loading workspaces...</p>;
 	}
@@ -106,6 +116,7 @@ function WorkspacesPage() {
 						key={workspace.id}
 						workspace={workspace}
 						onDelete={() => setWorkspaceToDelete(workspace)}
+						onEdit={() => handleEditWorkspace(workspace)}
 						isDeleting={deletingWorkspaceId === workspace.id}
 					/>
 				))}
@@ -117,6 +128,15 @@ function WorkspacesPage() {
 					mode="create"
 					onClose={() => setIsModalOpen(false)}
 					onSaved={handleWorkspaceCreated}
+				/>
+			)}
+
+			{workspaceToEdit && (
+				<WorkspaceFormModal
+					mode="edit"
+					workspace={workspaceToEdit}
+					onClose={() => setWorkspaceToEdit(null)}
+					onSaved={handleWorkspaceUpdated}
 				/>
 			)}
 
