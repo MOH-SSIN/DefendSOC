@@ -1,11 +1,12 @@
 import { useState } from "react";
+import type { DonutChartProps } from "../types/dashboard.types";
 import {percent, fmt} from "./SharedComponents_1";
 
 const R = 70
 const C = 2 * Math.PI * R
 
-export default function DonutChart({ types, total }) {
-  const [active, setActive] = useState(null)
+export default function DonutChart({ types, total }: DonutChartProps) {
+  const [active, setActive] = useState<number | null>(null)
   const withData = types.filter((t) => t.count).length
   const gap = withData > 1 ? 2.5 : 0
 

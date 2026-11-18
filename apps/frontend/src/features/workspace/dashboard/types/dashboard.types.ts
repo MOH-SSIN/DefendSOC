@@ -1,9 +1,9 @@
-export interface PropsTypes
-{
-    stats?: stats;
-    Types?: typesOfalerts;
-    total?: number;
+export interface typesOfalerts {
+    name: string;
+    count: number;
+    color: string;
 }
+
 export interface stats {
     total: number;
     awaiting: number;
@@ -13,8 +13,29 @@ export interface stats {
     types: typesOfalerts[];
 }
 
-export interface typesOfalerts {
-    name: string;
-    count: number;
+export interface StatCardProps {
+    label: string;
+    value: number;
+    hint: string;
+    icon: string;
     color: string;
+}
+
+export interface AlertsByTypeCardProps {
+    types: typesOfalerts[];
+    total: number;
+}
+
+export interface DonutChartProps {
+    types: typesOfalerts[];
+    total: number;
+}
+
+export interface TriageCardProps {
+    stats: stats;
+}
+
+export interface IconProps {
+    name: string;
+    className?: string;
 }

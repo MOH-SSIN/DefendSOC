@@ -28,14 +28,14 @@ export default function AlertGlobal()
     };
     //^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ only for testing
     return (
-    <div className="max-w-[1240px]">
-      <section aria-label="Alert statistics" className="mb-[22px] grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-[18px]">
+    <div className="mx-auto w-full max-w-[1240px] 2xl:max-w-[1600px]">
+      <section aria-label="Alert statistics" className="mb-[22px] grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-[18px]">
         <StatCard label="Total alerts" icon="alert" color="#3b82f6" value={s.total} hint="awaiting triage" />
         <StatCard label="False positives" icon="flag" color="#a78bfa" value={s.fp} hint="of all alerts" />
         <StatCard label="Investigating" icon="eye" color="#ffa62b" value={s.inv} hint="Currently being handled" />
         <StatCard label="Resolved" icon="ok" color="#6fd9bb" value={s.res} hint="of all alerts" />
       </section>
-      <div className="grid grid-cols-[minmax(0,1fr)_360px] items-stretch gap-[22px] max-[1020px]:grid-cols-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_360px] items-stretch gap-[22px] max-[1020px]:grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_420px]">
         <AlertsByTypeCard types={s.types} total={s.total} />
         <div className="flex flex-col justify-between gap-[22px]">
           <TriageCard stats={s} />

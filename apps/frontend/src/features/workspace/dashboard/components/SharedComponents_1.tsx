@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
+import type { IconProps } from '../types/dashboard.types'
 
-export const percent = (n, total) => (total ? Math.round((n / total) * 100) : 0);
-export const fmt = (n) => Number(n ?? 0).toLocaleString('en-US');
+export const percent = (n: number, total: number): number => (total ? Math.round((n / total) * 100) : 0);
+export const fmt = (n: number): string => Number(n ?? 0).toLocaleString('en-US');
 
 
-export function useCountUp(target, enabled = true, duration = 900) {
+export function useCountUp(target: number, enabled = true, duration = 900) {
   const [value, setValue] = useState(enabled ? 0 : target)
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -12,9 +13,9 @@ export function useCountUp(target, enabled = true, duration = 900) {
       setValue(target)
       return
     }
-    let raf
+    let raf : number;
     const t0 = performance.now()
-    const tick = (t) => {
+    const tick = (t: number) => {
       const p = Math.min(1, (t - t0) / duration)
       setValue(Math.round(target * (1 - Math.pow(1 - p, 3))))
       if (p < 1) raf = requestAnimationFrame(tick)
@@ -62,7 +63,7 @@ const paths = {
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
 }
 
-export function Icon({ name, className = 'size-5' }) {
+export function Icon({ name, className = 'size-5' }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`} aria-hidden="true">
       {paths[name]}
