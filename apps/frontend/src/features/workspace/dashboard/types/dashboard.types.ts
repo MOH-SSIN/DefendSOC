@@ -1,3 +1,9 @@
+export interface PropsTypes
+{
+    stats?: stats;
+    Types?: typesOfalerts;
+    total?: number;
+}
 export interface stats {
     total: number;
     awaiting: number;
