@@ -1,7 +1,8 @@
-import PlaceholderPage from '@/components/ui/PlaceholderPage';
-
+/*import PlaceholderPage from '@/components/ui/PlaceholderPage';*/
+import { AlertGlobal } from './AlertDetailsPage';
 function AlertsPage() {
-  return <PlaceholderPage title="Workspace Alerts" />;
+  /*return <PlaceholderPage title=""/>;*/
+  return <AlertGlobal />;
 }
 
 export default AlertsPage;
