@@ -6,7 +6,7 @@ import type { Workspace } from "../types/workspace.types";
 
 import WorkspaceCard from "../components/WorkspaceCard";
 import AddWorkspaceCard from "../components/AddWorkspaceCard";
-import CreateWorkspaceModal from "../components/CreateWorkspaceModal";
+import WorkspaceFormModal from "../components/WorkspaceFormModal";
 
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
@@ -113,9 +113,10 @@ function WorkspacesPage() {
 			</div>
 
 			{isModalOpen && (
-				<CreateWorkspaceModal
+				<WorkspaceFormModal
+					mode="create"
 					onClose={() => setIsModalOpen(false)}
-					onCreated={handleWorkspaceCreated}
+					onSaved={handleWorkspaceCreated}
 				/>
 			)}
 

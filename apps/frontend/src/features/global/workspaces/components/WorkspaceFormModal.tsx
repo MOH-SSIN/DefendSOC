@@ -1,23 +1,41 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 
 import type { SubmitEvent } from "react";
 
-import { createWorkspace } from "../services/workspace.service";
+import { createWorkspace, updateWorkspace } from "../services/workspace.service";
+
+import type { Workspace } from "../types/workspace.types";
+
+type WorkspaceFormMode = "create" | "edit";
 
 interface CreateWorkspaceModalProps {
-	onClose: () => void;
-	onCreated: () => Promise<void>;
+  mode: WorkspaceFormMode;
+  workspace?: Workspace;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
 }
 
-function CreateWorkspaceModal({
+function WorkspaceFormModal({
+	mode,
+	workspace,
 	onClose,
-	onCreated,
+	onSaved,
 }: CreateWorkspaceModalProps) {
-	const [name, setName] = useState("");
-	const [description, setDescription] = useState("");
+	const [name, setName] = useState(workspace?.name ?? "");
+	const [description, setDescription] = useState(
+		workspace?.description ?? ""
+	);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		setName(workspace?.name ?? "");
+		setDescription(workspace?.description ?? "");
+		setError(null);
+	}, [workspace]);
+
+	const isEditing = mode === "edit";
 
 	async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
 		e.preventDefault();
@@ -33,12 +51,19 @@ function CreateWorkspaceModal({
 			setLoading(true);
 			setError(null);
 
-			await createWorkspace({
-				name: trimmedName,
-				description: description.trim() || null,
-			});
+			if (isEditing && workspace) {
+				await updateWorkspace(workspace.id, {
+					name: trimmedName,
+					description: description.trim() || null,
+				});
+			} else {
+				await createWorkspace({
+					name: trimmedName,
+					description: description.trim() || null,
+				});
+			}
 
-			await onCreated();
+			await onSaved();
 			onClose();
 		} catch (error) {
 			setError(
@@ -76,11 +101,13 @@ function CreateWorkspaceModal({
 							id="create-workspace-title"
 							className="text-xl font-semibold text-white"
 						>
-							Create workspace
+							{isEditing ? "Edit workspace" : "Create workspace"}
 						</h2>
 
 						<p className="mt-1 text-sm text-[#9aa0c3]">
-							Give your new workspace a name and description.
+							{isEditing
+								? "Update your workspace information."
+								: "Give your new workspace a name and description."}
 						</p>
 					</div>
 
@@ -176,7 +203,13 @@ function CreateWorkspaceModal({
                                 disabled:cursor-not-allowed disabled:opacity-50
                             "
 						>
-							{loading ? "Creating..." : "Create workspace"}
+						{loading
+						? isEditing
+							? "Saving..."
+							: "Creating..."
+						: isEditing
+							? "Save changes"
+							: "Create workspace"}
 						</button>
 					</div>
 				</form>
@@ -185,4 +218,4 @@ function CreateWorkspaceModal({
 	);
 }
 
-export default CreateWorkspaceModal;
+export default WorkspaceFormModal;

@@ -34,3 +34,19 @@ export function deleteWorkspace(
         }
     );
 }
+
+export function updateWorkspace(
+  workspaceId: string,
+  data: {
+    name: string;
+    description: string | null;
+  }
+): Promise<{ message: string; workspace: Workspace }> {
+  return apiFetch<{ message: string; workspace: Workspace }>(
+    `/api/v1/workspaces/${workspaceId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }
+  );
+}
