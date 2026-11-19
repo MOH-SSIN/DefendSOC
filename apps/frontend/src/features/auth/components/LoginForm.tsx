@@ -1,11 +1,116 @@
+import { useState } from "react";
+import type { FormEvent } from "react";
 
-function SignupForm()
+import FormField from "./common/FormField";
+import { useAuth } from "@/hooks/useAuth";
+
+import type
 {
-    return (
-        <div>
+    LoginCredentials,
+    LoginResponse,
+} from "../types/auth.types";
 
-        </div>
+
+interface LoginFormProps
+{
+    onLoginSuccess: (response: LoginResponse) => void;
+}
+
+function LoginForm({ onLoginSuccess }: LoginFormProps)
+{
+    const { login } = useAuth();
+
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+
+    const [error, setError] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
+
+
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) =>
+    {
+        event.preventDefault();
+        setError("");
+
+        setIsLoading(true);
+
+        try
+        {
+            const credentials: LoginCredentials =
+            {
+                email: email.trim().toLowerCase(),
+                password,
+            };
+            const response = await login(credentials);
+            onLoginSuccess(response);
+        }
+        catch(error)
+        {
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Something went wrong. Please try again!"
+            );
+        }
+        finally
+        {
+            setIsLoading(false);
+        }
+    };
+
+
+    return (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+
+            <FormField
+                label="Email address"
+                name="email"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="Enter your email"
+                autoComplete="email"
+                required
+                maxLength={254}
+                disabled={isLoading}
+            />
+
+            <FormField
+                label="Password"
+                name="password"
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Enter your password"
+                autoComplete="current-password"
+                required
+                showPasswordToggle
+                disabled={isLoading}
+            />
+
+            {error && (
+                <p
+                    role="alert"
+                    className="rounded-lg border border-red-500/30
+                        bg-red-500/10 p-3 text-sm text-red-400"
+                >
+                    {error}
+                </p>
+            )}
+
+            <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full rounded-lg bg-blue-600
+                    px-4 py-3 font-semibold text-white
+                    transition-colors hover:bg-blue-500
+                    disabled:cursor-not-allowed disabled:opacity-50"
+            >
+                {isLoading ? "Signing in..." : "Sign in"}
+            </button>
+
+        </form>
     );
 }
 
-export default SignupForm
+export default LoginForm;
