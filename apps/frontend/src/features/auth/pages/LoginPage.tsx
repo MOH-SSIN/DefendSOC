@@ -1,38 +1,73 @@
+
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import LoginForm from "../components/LoginForm";
+import VerificationModal from "../components/verification/VerificationModal";
+
+import {
+    verifyEmail,
+    resendOTP,
+} from "../services/auth.service";
 
 import type { LoginResponse } from "../types/auth.types";
 
-export default function LoginPage()
-{
+export default function LoginPage() {
     const navigate = useNavigate();
 
-    const handleLoginSuccess = (response: LoginResponse) =>
-    {
-        if ("requiresTwoFactor" in response)
-        {
-            //hna fin andir inch2alh 2fa
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [email, setEmail] = useState("");
+
+    const handleLoginSuccess = (response: LoginResponse) => {
+        if ("requiresTwoFactor" in response) {
+            // hna fin angre 2fa inch2alhe
             return;
         }
+
         navigate("/workspaces");
     };
 
+    const handleEmailNotVerified = async (userEmail: string) => {
+        setEmail(userEmail);
+        setIsModalOpen(true);
+
+        try {
+            await resendOTP(userEmail);
+        } catch (error) {
+            console.error("Failed to send OTP:", error);
+        }
+    };
+
+    // OTP verifier
+    const handleVerify = async (code: string) => {
+        await verifyEmail({
+            email,
+            code,
+        });
+
+        setIsModalOpen(false);
+    };
+
+    // Renvoyer le code OTP
+    const handleResend = async () => {
+        await resendOTP(email);
+    };
 
     return (
         <div className="flex flex-col gap-6">
-
             <div className="text-center">
                 <h1 className="text-3xl font-bold text-white">
                     Welcome back
                 </h1>
-
                 <p className="mt-2 text-sm text-gray-400">
                     Please enter your details
                 </p>
             </div>
 
-            <LoginForm onLoginSuccess={handleLoginSuccess} />
+            <LoginForm
+                onLoginSuccess={handleLoginSuccess}
+                onEmailNotVerified={handleEmailNotVerified}
+            />
 
             <div className="flex justify-end">
                 <Link
@@ -53,6 +88,13 @@ export default function LoginPage()
                 </Link>
             </p>
 
+            <VerificationModal
+                isOpen={isModalOpen}
+                email={email}
+                onClose={() => setIsModalOpen(false)}
+                onVerify={handleVerify}
+                onResend={handleResend}
+            />
         </div>
     );
 }

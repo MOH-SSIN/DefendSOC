@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 
 import FormField from "./common/FormField";
 import { useAuth } from "@/hooks/useAuth";
+import { ApiError } from "@/lib/api";
 
 import type
 {
@@ -14,9 +15,15 @@ import type
 interface LoginFormProps
 {
     onLoginSuccess: (response: LoginResponse) => void;
+    onEmailNotVerified: (email: string) => void;
 }
 
-function LoginForm({ onLoginSuccess }: LoginFormProps)
+function LoginForm(
+    {
+        onLoginSuccess,
+        onEmailNotVerified,
+
+    }: LoginFormProps)
 {
     const { login } = useAuth();
 
@@ -46,6 +53,14 @@ function LoginForm({ onLoginSuccess }: LoginFormProps)
         }
         catch(error)
         {
+            if (
+                error instanceof ApiError &&
+                error.code === "EMAIL_NOT_VERIFIED"
+            )
+            {
+                onEmailNotVerified(email.trim().toLowerCase());
+                return ;
+            }
             setError(
                 error instanceof Error
                     ? error.message
