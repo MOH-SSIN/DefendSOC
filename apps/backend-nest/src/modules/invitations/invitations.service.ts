@@ -163,6 +163,7 @@ export class InvitationsService {
                     {
                         userId: invitedUserId,
                         workspaceId: null,
+                        invitationId: invitation.id,
                         type: 'WORKSPACE_INVITE',
                         title: 'Workspace invitation',
                         message: `You have been invited to ${workspace.name}.`,

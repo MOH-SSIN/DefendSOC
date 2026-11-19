@@ -7,6 +7,7 @@ import { WS_EVENTS } from '../../common/constants/events.constant.js';
 type CreateNotificationInput = {
     userId: string;
     workspaceId?: string | null;
+    invitationId?: string | null;
     type: NotificationType;
     title: string;
     message: string;
@@ -86,6 +87,7 @@ export class NotificationsService {
             data: {
                 userId: data.userId,
                 workspaceId: data.workspaceId ?? null,
+                invitationId: data.invitationId ?? null,
                 type: data.type,
                 title: data.title,
                 message: data.message,

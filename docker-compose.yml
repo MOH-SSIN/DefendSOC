@@ -65,6 +65,19 @@ services:
       DATABASE_URL: postgresql://${UPG_1}:${PG1_PASS}@database-nest:5432/${PG1_DB}
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
+
+      # Email configuration
+      EMAIL_HOST: ${EMAIL_HOST}
+      EMAIL_PORT: ${EMAIL_PORT}
+      EMAIL_USER: ${EMAIL_USER}
+      EMAIL_APP_PASSWORD: ${EMAIL_APP_PASSWORD}
+
+      # Google OAuth
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
+      FRONTEND_URL: ${FRONTEND_URL}
+
     networks:
       - defendsoc-network
     depends_on:
@@ -105,7 +118,8 @@ services:
 
   backend-fastapi:
     build:
-      context: ./apps/backend-fastapi
+      context: ./apps
+      dockerfile: backend-fastapi/Dockerfile
     container_name: defendsoc-backend-fastapi
     restart: unless-stopped
     environment:
@@ -116,12 +130,15 @@ services:
       INTERNAL_API_SECRET: ${INTERNAL_WEBHOOK_SECRET}
     networks:
       - defendsoc-network
-
+    depends_on:
+      database-fastapi:
+        condition: service_healthy
 
   # Replaces logs-api entirely and assumes its responsibilities
   backend-correlation:
     build:
-      context: ./apps/backend-correlation
+      context: ./apps
+      dockerfile: backend-correlation/Dockerfile
     container_name: defendsoc-correlation
     restart: unless-stopped
     expose:

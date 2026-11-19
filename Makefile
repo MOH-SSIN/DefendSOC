@@ -46,10 +46,11 @@ clean:
 	docker compose down --remove-orphans
 
 fclean:
-	@echo "🔥 Total reset: Removing containers, volumes, and images..."
+	@echo "🔥 Total reset: Removing containers, volumes, images and data..."
 	docker compose down -v --rmi all --remove-orphans
 	docker system prune -f --volumes
-	rm -rf $(HOME)/Desktop/Data
+	docker run --rm -v "$(HOME)/Desktop:/host" alpine sh -c 'rm -rf /host/Data'
+# 	rm -rf $(HOME)/Desktop/Data
 
 clean-repo:
 	@echo "🧹 Cleaning up node_modules and dist folders..."

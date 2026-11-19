@@ -95,6 +95,8 @@ model User {
   oauthProvider String? @map("oauth_provider") // e.g., "42", "google"
   oauthId       String? @map("oauth_id")
 
+  @@unique([oauthProvider, oauthId])
+
   // 2FA (8 digits + 3 burnable 8-digit backup codes)
   isTwoFactorEnabled Boolean @default(false) @map("is_two_factor_enabled")
   twoFactorSecret    String? @map("two_factor_secret")
@@ -212,9 +214,10 @@ model Invitation {
   createdAt     DateTime         @default(now()) @map("created_at")
   updatedAt     DateTime         @updatedAt @map("updated_at")
 
-  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  invitedUser User      @relation("InvitationReceiver", fields: [invitedUserId], references: [id], onDelete: Cascade)
-  senderUser  User      @relation("InvitationSender", fields: [senderUserId], references: [id], onDelete: Cascade)
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedUser   User      @relation("InvitationReceiver", fields: [invitedUserId], references: [id], onDelete: Cascade)
+  senderUser    User      @relation("InvitationSender", fields: [senderUserId], references: [id], onDelete: Cascade)
+  notifications Notification[]
 
   @@unique([workspaceId, invitedUserId])
   @@index([workspaceId, status])
@@ -294,6 +297,7 @@ model Notification {
   id          String           @id @default(uuid())
   userId      String           @map("user_id")
   workspaceId String?          @map("workspace_id")
+  invitationId String?          @map("invitation_id")
   type        NotificationType
   title       String
   message     String           @db.Text
@@ -301,9 +305,9 @@ model Notification {
   createdAt   DateTime         @default(now()) @map("created_at")
   updatedAt   DateTime         @updatedAt @map("updated_at")
 
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace  Workspace?  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitation Invitation? @relation(fields: [invitationId], references: [id], onDelete: Cascade)
   @@map("notifications")
 }
 

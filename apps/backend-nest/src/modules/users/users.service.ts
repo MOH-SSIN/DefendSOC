@@ -16,7 +16,7 @@ import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { ChangeEmailDto } from './dto/change-email.dto.js'
 import { randomInt } from 'crypto';
 import { EmailService } from '../email/email.service.js';
-import { ResendOtpDto } from '../auth/dto/resend-otp.dto.js';
+import { OAuthProfile } from '../../common/interfaces/oauth-profile.interface.js';
 import { VerifyEmailChangeDto } from './dto/verify-email-change.dto.js'
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { User } from 'database-nest';
@@ -403,6 +403,121 @@ export class UsersService
             throw new InternalServerErrorException('Failed to create user account');
         }
     }
+
+    //==================================================//
+    //                     OAUTH                        //
+    //==================================================//
+
+    async updateLastLogin(userId: string)
+    {
+        return this.prisma.user.update(
+        {
+            where: { id: userId },
+            data:
+            {
+                lastLoginAt: new Date(),
+            },
+        });
+    }
+
+    private async generateUniqueUsername(source: string): Promise<string>
+    {
+        const localPart = source
+            .split('@')[0]
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+
+        let base = localPart.replace(/[^a-zA-Z0-9_-]/g, '');
+
+        if (base.length < 3)
+            base = 'user';
+
+        base = base.slice(0, 14);
+
+        for (let i = 0; i < 10; i++)
+        {
+            let candidate: string;
+
+            if (i === 0)
+                candidate = base;
+            else
+                candidate = `${base}${randomInt(1000, 10000)}`;
+
+            const existing = await this.findByUsername(candidate);
+
+            if (!existing)
+                return candidate;
+        }
+
+        throw new InternalServerErrorException('Failed to generate a username');
+    }
+
+    async findOrCreateFromOAuth(profile: OAuthProfile): Promise<User>
+    {
+        if (!profile.emailVerified)
+            throw new UnauthorizedException('email_not_verified');
+
+        const email = profile.email.toLowerCase();
+
+        const linkedUser = await this.prisma.user.findFirst(
+        {
+            where:
+            {
+                oauthProvider: profile.provider,
+                oauthId: profile.providerId,
+            },
+        });
+
+        if (linkedUser)
+            return this.updateLastLogin(linkedUser.id);
+
+        const existingUser = await this.findByEmail(email);
+
+        if (existingUser)
+        {
+            if (!existingUser.isEmailVerified)
+                throw new ConflictException('account_conflict');
+
+            if (existingUser.oauthProvider || existingUser.oauthId)//?!
+                throw new ConflictException('account_conflict');
+
+            return this.prisma.user.update(
+            {
+                where: { id: existingUser.id },
+                data:
+                {
+                    oauthProvider: profile.provider,
+                    oauthId: profile.providerId,
+                    lastLoginAt: new Date(),
+                },
+            });
+        }
+
+        const username = await this.generateUniqueUsername(profile.name || email);
+
+        try
+        {
+            return await this.prisma.user.create(
+            {
+                data:
+                {
+                    email,
+                    username,
+                    passwordHash: null,
+                    isEmailVerified: true,
+                    avatarUrl: profile.avatarUrl,
+                    oauthProvider: profile.provider,
+                    oauthId: profile.providerId,
+                    lastLoginAt: new Date(),
+                },
+            });
+        }
+        catch
+        {
+            throw new InternalServerErrorException('Failed to create user account');
+        }
+    }
+
 
     //==================================================//
     //             MISE A JOUR DU PROFIL                //

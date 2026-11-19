@@ -10,12 +10,15 @@ export default function Avatar({
   className = "",
 }: AvatarProps) {
   const { user } = useAuth();
+  let formattedInitials;
 
-  const initials = user?.username.trim().slice(0, 2) ?? "";
+  const initials = user?.username.trim().slice(0, 2);
 
-  const formattedInitials =
+  if (initials) {
+    formattedInitials =
     initials.charAt(0).toUpperCase() +
     initials.charAt(1).toLowerCase();
+  }
 
   const sizeClasses = {
     sm: "h-8 w-8 text-xs",
@@ -29,8 +32,8 @@ export default function Avatar({
     >
       {user?.avatarUrl ? (
         <img
-          src={user.avatarUrl}
-          alt={`${user.username}'s avatar`}
+          src={user?.avatarUrl}
+          alt={`${user?.username}'s avatar`}
           className="h-full w-full object-cover"
         />
       ) : (
