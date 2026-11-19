@@ -113,7 +113,12 @@ export class AuthService
         const user = await this.usersService.validateUser(dto.email, dto.password);
 
         if (!user.isEmailVerified)
-            throw new UnauthorizedException('Please verify your email before logging in.');
+            throw new UnauthorizedException(
+                {
+                    code: 'EMAIL_NOT_VERIFIED',
+                    message: 'Please verify your email before logging in.',
+                }
+            );
 
         // Si la 2FA est activée, créer un tempToken
         if (user.isTwoFactorEnabled)
