@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { getWorkspaces, deleteWorkspace } from "../services/workspace.service";
 
@@ -10,6 +10,15 @@ import WorkspaceFormModal from "../components/WorkspaceFormModal";
 import WorkspaceDetailsModal from "../components/WorkspaceDetailsModal";
 
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import SearchBar from "@/components/ui/SearchBar";
+import FilterDropdown from "@/components/ui/FilterDropdown";
+
+const roleOptions = [
+	{ label: "All", value: "ALL" },
+	{ label: "SOC Admin", value: "SOC_ADMIN" },
+	{ label: "Owner", value: "OWNER" },
+	{ label: "Analyst", value: "ANALYST" },
+];
 
 function WorkspacesPage() {
 	const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -17,13 +26,15 @@ function WorkspacesPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [workspaceToEdit, setWorkspaceToEdit] =
-	useState<Workspace | null>(null);
+		useState<Workspace | null>(null);
 	const [deletingWorkspaceId, setDeletingWorkspaceId] = useState<string | null>(null);
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [workspaceToDelete, setWorkspaceToDelete] =
-    useState<Workspace | null>(null);
+		useState<Workspace | null>(null);
 	const [selectedWorkspaceId, setSelectedWorkspaceId] =
-	useState<string | null>(null);
+		useState<string | null>(null);
+	const [search, setSearch] = useState("");
+	const [roleFilter, setRoleFilter] = useState("ALL");
 
 	async function fetchWorkspaces() {
 		try {
@@ -40,7 +51,6 @@ function WorkspacesPage() {
 	}
 
 	async function handleWorkspaceDelete(workspaceId: string) {
-
 		try {
 			setDeleteError(null);
 			setDeletingWorkspaceId(workspaceId);
@@ -73,6 +83,18 @@ function WorkspacesPage() {
 
 		loadWorkspaces();
 	}, []);
+
+	const filteredWorkspaces = useMemo(() => {
+		const query = search.trim().toLowerCase();
+
+		return workspaces.filter((workspace) => {
+			const role = workspace.members[0]?.role;
+			const matchesRole = roleFilter === "ALL" || role === roleFilter;
+			const matchesName = workspace.name.toLowerCase().includes(query);
+
+			return matchesRole && matchesName;
+		});
+	}, [workspaces, search, roleFilter]);
 
 	async function handleWorkspaceCreated() {
 		await fetchWorkspaces();
@@ -107,14 +129,38 @@ function WorkspacesPage() {
 				Select a workspace to open its SOC console, or create a new one.
 			</p>
 
+			{workspaces.length > 0 && (
+				<div className="mb-6 flex flex-wrap items-center gap-3.5 rounded-2xl border border-white/[0.08] bg-[#0a0b22] p-3">
+					<SearchBar
+						value={search}
+						onChange={setSearch}
+						placeholder="Search workspaces by name"
+						className="min-w-[220px] flex-1"
+					/>
+
+					<FilterDropdown
+						label="Role"
+						value={roleFilter}
+						options={roleOptions}
+						onChange={setRoleFilter}
+					/>
+				</div>
+			)}
+
 			{deleteError && (
 				<p className="mb-4 text-sm text-[#ff7b88]">
 					{deleteError}
 				</p>
 			)}
 
+			{workspaces.length > 0 && filteredWorkspaces.length === 0 && (
+				<p className="mb-6 text-center text-[#9aa0c3]">
+					No workspaces match your filters.
+				</p>
+			)}
+
 			<div className="grid grid-cols-[repeat(auto-fill,minmax(290px,1fr))] gap-[22px]">
-				{workspaces.map((workspace) => (
+				{filteredWorkspaces.map((workspace) => (
 					<WorkspaceCard
 						key={workspace.id}
 						workspace={workspace}
