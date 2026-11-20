@@ -22,3 +22,24 @@ export interface WorkspacesResponse {
 	count: number;
 	workspaces: Workspace[];
 }
+
+export interface WorkspaceOwner {
+  username: string;
+  email: string;
+}
+
+export interface WorkspaceDetails {
+  id: string;
+  name: string;
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+  members: {
+    user: WorkspaceOwner;
+  }[];
+}
+
+export interface WorkspaceDetailsResponse {
+  message: string;
+  workspace: WorkspaceDetails;
+}
