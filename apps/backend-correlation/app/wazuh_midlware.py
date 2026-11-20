@@ -21,8 +21,9 @@ from pathlib import Path
 
 from sqlmodel import Session, select
 
-from db import create_db, engine
-from models import Alert, AuthToken, FileCursor, Log
+from common.db import create_db, engine
+
+from common.models import Alert, AuthToken, FileCursor, Log
 
 import uvicorn
 from fastapi import FastAPI
@@ -36,9 +37,9 @@ SOURCES = {
 
 app = FastAPI(title="DefendSOC Logs API")
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
+#@app.get("/health")
+#def health():
+ #   return {"status": "ok"}
 
 
 # --- helpers -------------------------------------------------------------
@@ -202,6 +203,7 @@ def process(name, token_cache):
 def main():
     if len(sys.argv) != 2 or sys.argv[1] not in SOURCES:
         sys.exit("usage: wazuh_reader.py archives|alerts")
+    create_db()
     name = sys.argv[1]
     token_cache = {}
 
