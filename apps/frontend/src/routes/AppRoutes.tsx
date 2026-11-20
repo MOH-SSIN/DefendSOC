@@ -16,7 +16,7 @@ import LandingPage from '@/features/landing/pages/LandingPage';
 // Authentication
 import LoginPage from '@/features/auth/pages/LoginPage';
 import SignupPage from '@/features/auth/pages/SignupPage';
-import VerifyEmailPage from '@/features/auth/pages/VerifyEmailPage';
+// import VerifyEmailPage from '@/features/auth/pages/VerifyEmailPage';
 
 // Global pages
 import WorkspacesPage from '@/features/global/workspaces/pages/WorkspacesPage';
@@ -49,7 +49,7 @@ function AppRoutes() {
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
-        <Route path="/verify-email" element={<VerifyEmailPage />} />
+        {/* <Route path="/verify-email" element={<VerifyEmailPage />} /> */}
       </Route>
 
       {/* All private routes */}

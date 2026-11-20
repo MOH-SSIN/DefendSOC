@@ -18,6 +18,7 @@ export default function LoginPage()
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [email, setEmail] = useState("");
+    const [isVerified, setIsVerified] = useState(false);
 
     const [autoSendError, setAutoSendError] = useState("");
     const [isLimitReached, setIsLimitReached] = useState(false);
@@ -63,6 +64,7 @@ export default function LoginPage()
         });
 
         setIsModalOpen(false);
+        setIsVerified(true);
     };
 
     // Renvoyer le code OTP
@@ -71,50 +73,77 @@ export default function LoginPage()
         setAutoSendError("");
     };
 
-    return (
-        <div className="flex flex-col gap-6">
-            <div className="text-center">
+return (
+    <div className="flex flex-col gap-6">
+        {isVerified ? (
+            <div className="flex flex-col items-center gap-4 text-center">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10 text-3xl text-green-400">
+                    ✓
+                </div>
+
                 <h1 className="text-3xl font-bold text-white">
-                    Welcome back
+                    Email verified!
                 </h1>
-                <p className="mt-2 text-sm text-gray-400">
-                    Please enter your details
+
+                <p className="text-sm text-gray-400">
+                    Your account has been successfully verified.
+                    You can now log in.
                 </p>
-            </div>
 
-            <LoginForm
-                onLoginSuccess={handleLoginSuccess}
-                onEmailNotVerified={handleEmailNotVerified}
-            />
-
-            <div className="flex justify-end">
-                <Link
-                    to="/forgot-password"
-                    className="text-sm font-medium text-blue-500 hover:underline"
+                <button
+                    type="button"
+                    onClick={() => setIsVerified(false)}
+                    className="w-full rounded-lg bg-blue-600 px-4 py-3 text-center font-semibold text-white hover:bg-blue-500"
                 >
-                    Forgot password?
-                </Link>
+                    Login now
+                </button>
             </div>
+        ) : (
+            <>
+                <div className="text-center">
+                    <h1 className="text-3xl font-bold text-white">
+                        Welcome back
+                    </h1>
+                    <p className="mt-2 text-sm text-gray-400">
+                        Please enter your details
+                    </p>
+                </div>
 
-            <p className="text-center text-sm text-gray-400">
-                Don't have an account?{" "}
-                <Link
-                    to="/signup"
-                    className="font-medium text-blue-500 hover:underline"
-                >
-                    Sign up
-                </Link>
-            </p>
+                <LoginForm
+                    onLoginSuccess={handleLoginSuccess}
+                    onEmailNotVerified={handleEmailNotVerified}
+                />
 
-            <VerificationModal
-                isOpen={isModalOpen}
-                email={email}
-                onClose={() => setIsModalOpen(false)}
-                onVerify={handleVerify}
-                onResend={handleResend}
-                autoSendError={autoSendError}
-                isLimitReached={isLimitReached}
-            />
-        </div>
-    );
+                <div className="flex justify-end">
+                    <Link
+                        to="/forgot-password"
+                        className="text-sm font-medium text-blue-500 hover:underline"
+                    >
+                        Forgot password?
+                    </Link>
+                </div>
+
+                <p className="text-center text-sm text-gray-400">
+                    Don't have an account?{" "}
+                    <Link
+                        to="/signup"
+                        className="font-medium text-blue-500 hover:underline"
+                    >
+                        Sign up
+                    </Link>
+                </p>
+            </>
+        )}
+
+        <VerificationModal
+            isOpen={isModalOpen}
+            email={email}
+            onClose={() => setIsModalOpen(false)}
+            onVerify={handleVerify}
+            onResend={handleResend}
+            autoSendError={autoSendError}
+            isLimitReached={isLimitReached}
+        />
+    </div>
+);
 }
