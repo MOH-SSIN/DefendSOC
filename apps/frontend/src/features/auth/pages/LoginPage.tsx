@@ -18,6 +18,8 @@ export default function LoginPage() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [email, setEmail] = useState("");
 
+    const [autoSendError, setAutoSendError] = useState("");
+
     const handleLoginSuccess = (response: LoginResponse) => {
         if ("requiresTwoFactor" in response) {
             // hna fin angre 2fa inch2alhe
@@ -31,10 +33,18 @@ export default function LoginPage() {
         setEmail(userEmail);
         setIsModalOpen(true);
 
-        try {
+        try
+        {
             await resendOTP(userEmail);
-        } catch (error) {
-            console.error("Failed to send OTP:", error);
+            setAutoSendError("");
+        }
+        catch (error)
+        {
+            setAutoSendError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to send verification code."
+            );
         }
     };
 
@@ -51,6 +61,7 @@ export default function LoginPage() {
     // Renvoyer le code OTP
     const handleResend = async () => {
         await resendOTP(email);
+        setAutoSendError("");
     };
 
     return (
@@ -94,6 +105,7 @@ export default function LoginPage() {
                 onClose={() => setIsModalOpen(false)}
                 onVerify={handleVerify}
                 onResend={handleResend}
+                autoSendError={autoSendError}
             />
         </div>
     );

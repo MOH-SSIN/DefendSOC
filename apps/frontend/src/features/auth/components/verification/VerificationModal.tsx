@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import OTPInput from "./OTPInput";
 import ResendOTP from "./ResendOTP";
@@ -11,6 +12,7 @@ interface VerificationModalProps
     onClose: () => void;
     onVerify: (code: string) => Promise<void>;
     onResend: () => Promise<void>;
+    autoSendError?: string;
 }
 
 export default function VerificationModal(
@@ -20,6 +22,7 @@ export default function VerificationModal(
         onClose,
         onVerify,
         onResend,
+        autoSendError,
     }: VerificationModalProps) 
 {
     const [code, setCode] = useState("");
@@ -140,15 +143,14 @@ export default function VerificationModal(
                             Please sign up again.
                         </p>
 
-                        <button
-                            type="button"
+                        <Link
+                            to="/signup"
                             onClick={onClose}
-                            className="w-full rounded-lg bg-blue-600 px-4 py-3 
-                                font-semibold text-white hover:bg-blue-500"
+                            className="block w-full rounded-lg bg-blue-600 px-4 py-3 text-center font-semibold text-white hover:bg-blue-500"
                         >
                             Sign up again
-                        </button>
-                        </div>
+                        </Link>
+                    </div>
                     ) : (
                     <>
                         <OTPInput
@@ -173,6 +175,11 @@ export default function VerificationModal(
                             </p>
                         )}
 
+                        {autoSendError && (
+                            <p role="alert" className="text-sm text-red-400">
+                                {autoSendError}
+                            </p>
+                        )}
                         <ResendOTP
                             onResend={onResend}
                             onResendSuccess={handleResendSuccess}
