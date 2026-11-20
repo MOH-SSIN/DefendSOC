@@ -2,6 +2,7 @@ import { NavLink, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
 import { workspaceNavigation } from "@/features/workspace/navigation/workspace-navigation";
+import { rolePermissions } from "@/features/workspace/navigation/role-permissions";
 import { useWorkspace } from "@/hooks/useWorkspace";
 
 const linkBaseClasses =
@@ -23,6 +24,11 @@ const inactiveClasses =
 export default function WorkspaceSidebar() {
 	const workspace = useWorkspace();
 	const workspaceName = workspace.name;
+	const role = workspace.members[0].role;
+
+	const visibleNavigation = workspaceNavigation.filter((item) =>
+		rolePermissions[role].includes(item.path)
+	);
 
 	return (
 		<aside className="
@@ -63,7 +69,7 @@ export default function WorkspaceSidebar() {
 
 			<nav aria-label="Workspace navigation" className="relative grid gap-1">
 
-				{workspaceNavigation.map((item) => {
+				{visibleNavigation.map((item) => {
 					const Icon = item.icon;
 
 					return (

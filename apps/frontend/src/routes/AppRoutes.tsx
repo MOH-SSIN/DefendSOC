@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 
 // Layouts
 import LandingLayout from '@/layouts/LandingLayout';
@@ -9,6 +9,7 @@ import WorkspaceLayout from '@/layouts/WorkspaceLayout';
 // Route guards
 import ProtectedRoute from '@/routes/ProtectedRoute';
 import WorkspaceRoute from '@/routes/WorkspaceRoute';
+import RoleGuard from "@/routes/RoleGuard";
 
 // Landing
 import LandingPage from '@/features/landing/pages/LandingPage';
@@ -24,7 +25,6 @@ import AccountPage from '@/features/global/account/pages/AccountPage';
 import NotificationsPage from '@/features/global/notifications/pages/NotificationsPage';
 import DMPage from '@/features/global/dm/pages/DMPage';
 import ProfilePage from '@/features/global/profile/pages/ProfilePage';
-import InvitationsPage from '@/features/global/invitations/pages/InvitationsPage';
 
 // Workspace pages
 import WorkspaceDashboardPage from '@/features/workspace/dashboard/pages/WorkspaceDashboardPage';
@@ -33,61 +33,110 @@ import LogsPage from '@/features/workspace/logs-view/pages/LogsPage';
 import MembersPage from '@/features/workspace/members/pages/MembersPage';
 import SOCChatPage from '@/features/workspace/soc-chat/pages/SOCChatPage';
 import DocsPage from '@/features/workspace/docs/pages/DocsPage';
-import WorkspaceInvitationsPage from '@/features/workspace/invitations/pages/WorkspaceInvitationsPage';
+import InvitationsPage from '@/features/workspace/invitations/pages/InvitationsPage';
 
 // Error page
 import NotFoundPage from '@/pages/NotFoundPage';
 
 function AppRoutes() {
-  return (
-    <Routes>
-      {/* Public landing page */}
-      <Route element={<LandingLayout />}>
-        <Route path="/" element={<LandingPage />} />
-      </Route>
+	return (
+		<Routes>
+			{/* Public landing page */}
+			<Route element={<LandingLayout />}>
+				<Route path="/" element={<LandingPage />} />
+			</Route>
 
-      {/* Authentication pages */}
-      <Route element={<AuthLayout />}>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
-        <Route path="/verify-email" element={<VerifyEmailPage />} />
-      </Route>
+			{/* Authentication pages */}
+			<Route element={<AuthLayout />}>
+				<Route path="/login" element={<LoginPage />} />
+				<Route path="/signup" element={<SignupPage />} />
+				<Route path="/verify-email" element={<VerifyEmailPage />} />
+			</Route>
 
-      {/* All private routes */}
-      <Route element={<ProtectedRoute />}>
+			{/* All private routes */}
+			<Route element={<ProtectedRoute />}>
 
-        {/* Global application */}
-        <Route element={<GlobalLayout />}>
-          <Route path="/workspaces" element={<WorkspacesPage />} />
-          <Route path="/account" element={<AccountPage />} />
-          <Route path="/notifications" element={<NotificationsPage />} />
-          <Route path="/dm" element={<DMPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/invitations" element={<InvitationsPage />} />
-        </Route>
+				{/* Global application */}
+				<Route element={<GlobalLayout />}>
+					<Route path="/workspaces" element={<WorkspacesPage />} />
+					<Route path="/account" element={<AccountPage />} />
+					<Route path="/notifications" element={<NotificationsPage />} />
+					<Route path="/dm" element={<DMPage />} />
+					<Route path="/profile" element={<ProfilePage />} />
+				</Route>
 
-        {/* Individual workspace */}
-        <Route
-          path="/workspaces/:workspaceSlug"
-          element={<WorkspaceRoute />}
-        >
-          <Route element={<WorkspaceLayout />}>
-            <Route index element={<WorkspaceDashboardPage />} />
-            <Route path="alerts" element={<AlertsPage />} />
-            <Route path="logs" element={<LogsPage />} />
-            <Route path="members" element={<MembersPage />} />
-            <Route path="soc-chat" element={<SOCChatPage />} />
-            <Route path="docs" element={<DocsPage />} />
-            <Route path="invitations" element={<WorkspaceInvitationsPage />}
-            />
-          </Route>
-        </Route>
-      </Route>
+				{/* Individual workspace */}
+				<Route
+					path="/workspaces/:workspaceSlug"
+					element={<WorkspaceRoute />}
+				>
+				<Route element={<WorkspaceLayout />}>
+					<Route index element={<Navigate to="dashboard" replace />} />
 
-      {/* Unknown frontend paths */}
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
-  );
+						<Route
+							path="dashboard"
+							element={
+							<RoleGuard path="dashboard">
+								<WorkspaceDashboardPage />
+							</RoleGuard>
+							}
+						/>
+						<Route
+							path="alerts"
+							element={
+								<RoleGuard path="alerts">
+									<AlertsPage />
+								</RoleGuard>
+							}
+						/>
+						<Route
+							path="logs"
+							element={
+								<RoleGuard path="logs">
+									<LogsPage />
+								</RoleGuard>
+							}
+						/>
+						<Route
+						path="members"
+						element={
+							<RoleGuard path="members">
+								<MembersPage />
+							</RoleGuard>
+						}
+						/>
+						<Route
+						path="soc-chat"
+						element={
+							<RoleGuard path="soc-chat">
+								<SOCChatPage />
+							</RoleGuard>
+						}
+						/>
+						<Route
+						path="docs"
+						element={
+							<RoleGuard path="docs">
+								<DocsPage />
+							</RoleGuard>
+						}
+						/>
+						<Route
+						path="invitations"
+						element={
+							<RoleGuard path="invitations">
+								<InvitationsPage />
+							</RoleGuard>
+						}
+						/>
+					</Route>
+				</Route>
+			</Route>
+
+			{/* Unknown frontend paths */}
+			<Route path="*" element={<NotFoundPage />} />
+		</Routes>
+	);
 }
 
 export default AppRoutes;
