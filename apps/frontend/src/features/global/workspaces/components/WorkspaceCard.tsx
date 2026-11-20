@@ -139,7 +139,7 @@ function WorkspaceCard({ workspace, onDelete, onEdit, onViewDetails, isDeleting 
 					disabled={isDisabled}
 					onClick={(e) => {
 						e.stopPropagation();
-						navigate(`/workspaces/${encodeURIComponent(workspace.slug)}`)
+						navigate(`/workspaces/${encodeURIComponent(workspace.slug)}/dashboard`);
 					}}
 					className="
 						flex items-center gap-2.5 text-sm font-semibold text-[#cfe0ff]

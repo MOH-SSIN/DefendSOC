@@ -19,7 +19,7 @@ interface WorkspaceNavigationItem {
 export const workspaceNavigation = [
   {
     label: "Dashboard",
-    path: "",
+    path: "dashboard",
     icon: LayoutDashboard,
   },
   {
