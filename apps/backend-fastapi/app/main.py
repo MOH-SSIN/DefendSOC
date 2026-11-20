@@ -2,9 +2,9 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-from .config import NESTJS_URL
-# change the file name from routers to routes inn line 8 and 9
+from .config import NESTJS_URL, CORS_ORIGINS
 from .routes import internal as internal_router
 from .routes import workspace as workspace_router
 
@@ -17,6 +17,14 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="DefendSOC BACKEND FASTAPI", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/api/v1/workspace/health")
