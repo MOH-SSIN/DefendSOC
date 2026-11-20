@@ -13,6 +13,7 @@ interface VerificationModalProps
     onVerify: (code: string) => Promise<void>;
     onResend: () => Promise<void>;
     autoSendError?: string;
+    isLimitReached?: boolean;
 }
 
 export default function VerificationModal(
@@ -23,6 +24,7 @@ export default function VerificationModal(
         onVerify,
         onResend,
         autoSendError,
+        isLimitReached: externalLimitReached = false,
     }: VerificationModalProps) 
 {
     const [code, setCode] = useState("");
@@ -37,9 +39,9 @@ export default function VerificationModal(
                 setCode("");
                 setError("");
                 setResendMessage("");
-                setIsLimitReached(false);
+                setIsLimitReached(externalLimitReached);
             }
-        }, [isOpen, email]);
+        }, [isOpen, email, externalLimitReached]);
 
     if (!isOpen)
         return null;

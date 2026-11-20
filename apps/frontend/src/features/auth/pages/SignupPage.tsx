@@ -6,8 +6,8 @@ import SignupForm from "../components/SignupForm";
 import VerificationModal from "../components/verification/VerificationModal";
 
 import {
-  verifyEmail,
-  resendOTP,
+    verifyEmail,
+    resendOTP,
 } from "../services/auth.service";
 
 export default function SignupPage()

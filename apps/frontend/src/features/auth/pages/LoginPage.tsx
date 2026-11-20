@@ -12,16 +12,19 @@ import {
 
 import type { LoginResponse } from "../types/auth.types";
 
-export default function LoginPage() {
+export default function LoginPage()
+{
     const navigate = useNavigate();
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [email, setEmail] = useState("");
 
     const [autoSendError, setAutoSendError] = useState("");
+    const [isLimitReached, setIsLimitReached] = useState(false);
 
     const handleLoginSuccess = (response: LoginResponse) => {
-        if ("requiresTwoFactor" in response) {
+        if ("requiresTwoFactor" in response)
+        {
             // hna fin angre 2fa inch2alhe
             return;
         }
@@ -32,6 +35,7 @@ export default function LoginPage() {
     const handleEmailNotVerified = async (userEmail: string) => {
         setEmail(userEmail);
         setIsModalOpen(true);
+        setIsLimitReached(false);
 
         try
         {
@@ -40,11 +44,14 @@ export default function LoginPage() {
         }
         catch (error)
         {
-            setAutoSendError(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to send verification code."
-            );
+             const message = error instanceof Error
+                ? error.message
+                : "Failed to send verification code.";
+            
+            if (message.includes("Maximum OTP resend limit reached"))
+                setIsLimitReached(true);
+            else
+                setAutoSendError(message);
         }
     };
 
@@ -106,6 +113,7 @@ export default function LoginPage() {
                 onVerify={handleVerify}
                 onResend={handleResend}
                 autoSendError={autoSendError}
+                isLimitReached={isLimitReached}
             />
         </div>
     );
