@@ -1,15 +1,48 @@
 
 import { Link } from "react-router-dom";
+import { useState } from "react";
 
 import ForgotPasswordForm from "../components/ForgotPasswordForm";
+import { forgotPassword } from "../services/auth.service";
+import toast from "react-hot-toast";
 
-function ForgotPasswordPage() {
 
-    const handleForgotPassword = async (email: string) => {
-        console.log("Email submitted:", email);
+function ForgotPasswordPage()
+{
+    const [isLoading, setIsLoading] = useState(false);
+    // const [message, setMessage] = useState("");
+    // const [error, setError] = useState("");
 
-        //forgotPassword(email) ici.
-    };
+    const handleForgotPassword = async (email: string) =>
+        {
+            setIsLoading(true);
+            // setMessage("");
+            // setError("");
+
+            try
+            {
+                const response = await forgotPassword(email);
+                // setMessage(response.message);
+                toast.success(response.message);
+            }
+            catch(error)
+            {
+                toast.error(
+                    error instanceof Error
+                        ? error.message
+                        : "Something went wrong. Please try again."
+                );
+                // setError(
+                //     error instanceof Error
+                //         ? error.message
+                //         : "Something went wrong. Please try again."
+                // );
+            }
+            finally
+            {
+                setIsLoading(false);
+            }
+        };
 
     return (
         <div className="flex flex-col gap-6">
@@ -24,7 +57,22 @@ function ForgotPasswordPage() {
                 </p>
             </div>
 
-            <ForgotPasswordForm onSubmit={handleForgotPassword} />
+            <ForgotPasswordForm 
+                onSubmit={handleForgotPassword}
+                isLoading={isLoading}
+                />
+
+            {/* {message && (
+                <p className="text-center text-sm text-green-400">
+                    {message}
+                </p>
+            )}
+
+            {error && (
+                <p className="text-center text-sm text-red-400">
+                    {error}
+                </p>
+            )} */}
 
             <p className="text-center text-sm text-gray-400">
                 Remember your password?{" "}
