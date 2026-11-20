@@ -16,12 +16,19 @@ def require_internal(authorization: str = Header(default="")):
     if not hmac.compare_digest(authorization, expected):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
+# for the project testing
+import os
+# ... at module level:
+DEV_MODE = os.getenv("DEV_MODE") == "1"
+DEV_TOKEN = os.getenv("DEV_AUTH_TOKEN", "demo-token-hash-001")
 
 async def require_workspace_access(
     request: Request,
     workspace_slug: str,
     access_token: str | None = Cookie(default=None),
 ) -> WorkspaceCtx:
+    if DEV_MODE:                                     # ← test shortcut
+        return WorkspaceCtx(auth_token=DEV_TOKEN, role="soc_admin")
     if not access_token:
         raise HTTPException(status_code=401, detail="Missing access token")
     try:
