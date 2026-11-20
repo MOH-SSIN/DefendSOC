@@ -1,3 +1,4 @@
+
 import {
   LayoutDashboard,
   FileText,
@@ -6,6 +7,14 @@ import {
   Users,
   Mail,
 } from "lucide-react";
+
+import type { LucideIcon } from "lucide-react";
+
+interface WorkspaceNavigationItem {
+  label: string;
+  path: string;
+  icon: LucideIcon;
+}
 
 export const workspaceNavigation = [
   {
@@ -38,4 +47,7 @@ export const workspaceNavigation = [
     path: "invitations",
     icon: Mail,
   },
-];
+] satisfies WorkspaceNavigationItem[];
+
+export type WorkspaceNavigationPath =
+  (typeof workspaceNavigation)[number]["path"];
