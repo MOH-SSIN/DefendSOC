@@ -1,3 +1,5 @@
+import type {IconName} from "../../components/Icon"
+
 export interface typesOfalerts {
     name: string;
     count: number;
@@ -17,7 +19,7 @@ export interface StatCardProps {
     label: string;
     value: number;
     hint: string;
-    icon: string;
+    icon: IconName;
     color: string;
 }
 
@@ -33,11 +35,6 @@ export interface DonutChartProps {
 
 export interface TriageCardProps {
     stats: stats;
-}
-
-export interface IconProps {
-    name: string;
-    className?: string;
 }
 
 export interface DashboardResponse {

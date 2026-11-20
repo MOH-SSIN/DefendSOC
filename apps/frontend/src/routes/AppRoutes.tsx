@@ -32,6 +32,7 @@ import AlertsPage from '@/features/workspace/alerts/pages/AlertsPage';
 import LogsPage from '@/features/workspace/logs-view/pages/LogsPage';
 import MembersPage from '@/features/workspace/members/pages/MembersPage';
 import SOCChatPage from '@/features/workspace/soc-chat/pages/SOCChatPage';
+import DocsPage from '@/features/workspace/docs/pages/DocsPage';
 import WorkspaceInvitationsPage from '@/features/workspace/invitations/pages/WorkspaceInvitationsPage';
 
 // Error page
@@ -76,6 +77,7 @@ function AppRoutes() {
             <Route path="logs" element={<LogsPage />} />
             <Route path="members" element={<MembersPage />} />
             <Route path="soc-chat" element={<SOCChatPage />} />
+            <Route path="docs" element={<DocsPage />} />
             <Route path="invitations" element={<WorkspaceInvitationsPage />}
             />
           </Route>

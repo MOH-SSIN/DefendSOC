@@ -1,5 +1,6 @@
 import type { StatCardProps } from "../types/dashboard.types"
-import {Icon, useCountUp, fmt} from "./SharedComponents_1"
+import { useCountUp, fmt} from "./SharedComponents_1"
+import Icon from "../../components/Icon"
 
 export default function StatCard({ label, value, hint, icon, color }: StatCardProps) {
   const shown = useCountUp(value, true)

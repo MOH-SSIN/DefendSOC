@@ -44,10 +44,10 @@ def get_dashboard_statistics(
     ctx: WorkspaceCtx = Depends(require_workspace_access),
     session: Session = Depends(get_session),
 ):
-    
+    tid = token_id_for(session, ctx.auth_token)
     status_rows = session.exec(
         select(Alert.status, func.count())
-        .where(Alert.token_id == ctx.auth_token)
+        .where(Alert.token_id == tid)
         .group_by(Alert.status)
     ).all()
 
@@ -59,7 +59,7 @@ def get_dashboard_statistics(
     type_counts = {name: 0 for name in ALERT_TYPES}
     other_alerts = []
 
-    for rule_id, rule_groups, description, count in load_alert_groups(session, ctx.auth_token):
+    for rule_id, rule_groups, description, count in load_alert_groups(session, tid):
         type_name = get_alert_type(rule_groups)
         type_counts[type_name] += count
 

@@ -48,7 +48,7 @@ export class WorkspacesService {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-Internal-Secret': internalSecret,
+                    'authorization': 'Bearer ' + internalSecret,
                 },
                 body: JSON.stringify({
                     authToken: authToken,
@@ -80,7 +80,7 @@ export class WorkspacesService {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-Internal-Secret': internalSecret,
+                    'authorization': 'Bearer ' + internalSecret,
                 },
                 body: JSON.stringify({
                     authToken: authToken,
@@ -104,7 +104,7 @@ export class WorkspacesService {
         const slug = this.generateWorkspaceSlug(dto.name);
         const authToken = this.generateAuthToken();
 
-        //await this.sendTokenToFastApi(authToken);
+        await this.sendTokenToFastApi(authToken);
 
         try {
             const result = await this.prisma.$transaction(async (tx) => {

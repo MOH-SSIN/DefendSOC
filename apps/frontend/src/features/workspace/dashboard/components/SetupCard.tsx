@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
-import {Icon} from "./SharedComponents_1"
+import Icon from "../../components/Icon"
+import { useWorkspace } from '@/hooks/useWorkspace'
 
 export default function SetupCard() {
+  const { id } = useWorkspace();
   return (
     <aside aria-labelledby="setup-title" className="surface border-[#6d8cff33]! bg-[linear-gradient(160deg,#3b82f61f,#8b5cf60f),var(--color-card)]! p-6">
       <div className="mb-3.5 grid size-[42px] place-items-center rounded-xl border border-[#6d8cff40] bg-brand/13 text-[#8fb4ff]">
@@ -10,10 +12,10 @@ export default function SetupCard() {
       <h3 id="setup-title" className="text-[17px] font-semibold leading-snug tracking-tight">Set up your machine to feed your dashboard</h3>
       <p className="mb-[18px] mt-1.5 text-[13.5px] text-muted">Download the agent script and run it on the machine you want to monitor.</p>
       {/* script */}
-      <a href="/downloads/defendsoc-agent.sh" download className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-[11px] bg-linear-to-br from-brand to-[#6d4df0] text-[14.5px] font-semibold text-white shadow-[0_10px_30px_#3b82f655] transition hover:-translate-y-px hover:shadow-[0_14px_34px_#3b82f677] hover:brightness-110">
+      <a href={`/api/v1/workspaces/${id}/download-script`} download className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-[11px] bg-linear-to-br from-brand to-[#6d4df0] text-[14.5px] font-semibold text-white shadow-[0_10px_30px_#3b82f655] transition hover:-translate-y-px hover:shadow-[0_14px_34px_#3b82f677] hover:brightness-110">
         <Icon name="dl" className="size-[18px]" />Download script
       </a>
-      <Link to={`/workspaces/docs`} className="mt-3.5 flex items-center justify-center gap-[7px] text-[13.5px] font-medium text-[#8fb4ff] hover:text-[#cfe0ff] hover:underline">
+      <Link to={`docs`} className="mt-3.5 flex items-center justify-center gap-[7px] text-[13.5px] font-medium text-[#8fb4ff] hover:text-[#cfe0ff] hover:underline">
         Docs for configuring the agent<Icon name="ext" className="size-[15px]" />
       </Link>
     </aside>

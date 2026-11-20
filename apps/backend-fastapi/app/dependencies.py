@@ -6,7 +6,7 @@ from sqlmodel import Session, select
 
 from common.models import AuthToken
 
-from .config import INTERNAL_SECRET
+from .config import INTERNAL_SECRET, DEV_MODE, DEV_TOKEN_HASH
 # fix the file name form schemas to schema in line 9
 
 from .schema import WorkspaceCtx
@@ -28,8 +28,8 @@ async def require_workspace_access(
     workspace_slug: str,
     access_token: str | None = Cookie(default=None),
 ) -> WorkspaceCtx:
-    if DEV_MODE:                                     # ← test shortcut
-        return WorkspaceCtx(auth_token=DEV_TOKEN, role="soc_admin")
+    if DEV_MODE:
+        return WorkspaceCtx(auth_token=DEV_TOKEN_HASH, role="OWNER")
     if not access_token:
         raise HTTPException(status_code=401, detail="Missing access token")
     try:
@@ -52,7 +52,6 @@ async def require_workspace_access(
 
 
 def token_id_for(session: Session, auth_token: str) -> int:
-    """Resolve the workspace auth-token -> internal token_id, or 404 if unknown."""
     tid = session.exec(
         select(AuthToken.id).where(AuthToken.token_hash == auth_token)
     ).first()

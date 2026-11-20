@@ -56,6 +56,22 @@ export default function AlertGlobal()
     if (isError) return <div className="p-6 text-red-400">Failed to load dashboard</div>;
     if (isPending || !s) return <div className="p-6 text-muted">Loading dashboard…</div>;
 
+        //vvvvvvvvvvvvvvvvvvvvvvvvvv testing only for frontend creation , before including some parts and fetching the real stats via backend
+    // const s: stats = {
+    //     total: 347,
+    //     awaiting: 82,
+    //     fp: 31,
+    //     inv: 96,
+    //     res: 138,
+    //     types: [
+    //         { name: "Port scanning", count: 112, color: "#60a5fa" },
+    //         { name: "SSH bruteforce", count: 76, color: "#f59e0b" },
+    //         { name: "SQLi attack", count: 54, color: "#f87171" },
+    //         { name: "SSRF attack", count: 39, color: "#a78bfa" },
+    //         { name: "Other", count: 66, color: "#6fd9bb" }
+    //     ]
+    // };
+    //^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ only for testing
     return (
     <div className="w-full pt-8">
       <section aria-label="Alert statistics" className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-[18px]">
