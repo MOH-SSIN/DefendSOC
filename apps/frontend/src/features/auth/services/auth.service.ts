@@ -8,6 +8,7 @@ import type {
     SignupResponse,
     VerifyEmailCredentials,
     VerifyEmailResponse,
+    ForgotPasswordResponse,
 } from '../types/auth.types';
 
 export async function login(
@@ -66,11 +67,25 @@ export async function verifyEmail(
     );
 }
 
+//resendOTP
 export async function resendOTP(email: string): Promise<{ message: string }> 
 {
     return apiFetch<{ message: string }>('/api/v1/auth/resend-otp',
         {
             method: 'POST',
+            body: JSON.stringify({ email }),
+        });
+}
+
+//forgot-password
+export async function forgotPassword(
+    email: string
+): Promise<ForgotPasswordResponse>
+{
+    return apiFetch<ForgotPasswordResponse>(
+        '/api/v1/auth/forgot-password',
+        {
+            method : 'POST',
             body: JSON.stringify({ email }),
         });
 }

@@ -53,3 +53,9 @@ export interface VerifyEmailResponse
 {
   message: string;
 }
+
+//forgotPassword
+export interface ForgotPasswordResponse
+{
+    message: string;
+}
