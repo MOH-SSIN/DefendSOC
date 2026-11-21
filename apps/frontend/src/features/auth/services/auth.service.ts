@@ -9,6 +9,8 @@ import type {
     VerifyEmailCredentials,
     VerifyEmailResponse,
     ForgotPasswordResponse,
+    ResetPasswordCredentials,
+    ResetPasswordResponse,
 } from '../types/auth.types';
 
 export async function login(
@@ -88,4 +90,17 @@ export async function forgotPassword(
             method : 'POST',
             body: JSON.stringify({ email }),
         });
+}
+
+export async function resetPassword(
+    credentials: ResetPasswordCredentials
+    ): Promise<ResetPasswordResponse>
+{
+    return apiFetch<ResetPasswordResponse>(
+        "/api/v1/auth/reset-password",
+        {
+            method: "POST",
+            body: JSON.stringify(credentials),
+        }
+    );
 }

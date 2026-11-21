@@ -59,3 +59,16 @@ export interface ForgotPasswordResponse
 {
     message: string;
 }
+
+//resetPassword
+export interface ResetPasswordCredentials 
+{
+    email: string;
+    code: string;
+    newPassword: string;
+}
+
+export interface ResetPasswordResponse
+{
+    message: string;
+}
