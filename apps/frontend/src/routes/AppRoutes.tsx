@@ -113,6 +113,7 @@ function AppRoutes() {
 							</RoleGuard>
 						}
 						/>
+						
 						<Route
 						path="docs"
 						element={
@@ -138,5 +139,4 @@ function AppRoutes() {
 		</Routes>
 	);
 }
-
 export default AppRoutes;

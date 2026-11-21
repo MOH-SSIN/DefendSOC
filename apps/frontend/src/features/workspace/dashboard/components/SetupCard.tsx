@@ -11,11 +11,10 @@ export default function SetupCard() {
       </div>
       <h3 id="setup-title" className="text-[17px] font-semibold leading-snug tracking-tight">Set up your machine to feed your dashboard</h3>
       <p className="mb-[18px] mt-1.5 text-[13.5px] text-muted">Download the agent script and run it on the machine you want to monitor.</p>
-      {/* script */}
       <a href={`/api/v1/workspaces/${id}/download-script`} download className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-[11px] bg-linear-to-br from-brand to-[#6d4df0] text-[14.5px] font-semibold text-white shadow-[0_10px_30px_#3b82f655] transition hover:-translate-y-px hover:shadow-[0_14px_34px_#3b82f677] hover:brightness-110">
         <Icon name="dl" className="size-[18px]" />Download script
       </a>
-      <Link to={`docs`} className="mt-3.5 flex items-center justify-center gap-[7px] text-[13.5px] font-medium text-[#8fb4ff] hover:text-[#cfe0ff] hover:underline">
+      <Link to={`../docs`} className="mt-3.5 flex items-center justify-center gap-[7px] text-[13.5px] font-medium text-[#8fb4ff] hover:text-[#cfe0ff] hover:underline">
         Docs for configuring the agent<Icon name="ext" className="size-[15px]" />
       </Link>
     </aside>

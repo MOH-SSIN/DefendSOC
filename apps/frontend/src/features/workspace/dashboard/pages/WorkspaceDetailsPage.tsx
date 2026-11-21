@@ -24,7 +24,7 @@ const FALLBACK_COLORS = ["#38bdf8", "#e879f9", "#fbbf24", "#34d399", "#f472b6", 
 
 export default function AlertGlobal()
 {
-    const { members, slug } = useWorkspace();
+    const { members, slug, name } = useWorkspace();
     const role = members[0].role;
 
     const { data, isError, isPending } = useQuery({
@@ -74,6 +74,9 @@ export default function AlertGlobal()
     //^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ only for testing
     return (
     <div className="w-full pt-8">
+      <p className="text-[13px] text-[#6b73a8]">{name} / Dashboard</p>
+      <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-white">Dashboard</h1>
+			<p className="mb-6 text-[#9aa0c3]">Overview of the alerts collected from the machines connected to this workspace.</p>
       <section aria-label="Alert statistics" className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-[18px]">
         <StatCard label="Total alerts" icon="alert" color="#3b82f6" value={s.total} hint="awaiting triage" />
         <StatCard label="False positives" icon="flag" color="#a78bfa" value={s.fp} hint="of all alerts" />
