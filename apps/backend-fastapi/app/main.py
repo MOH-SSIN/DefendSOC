@@ -228,7 +228,6 @@ def health_check():
 def _like_escape(q: str) -> str:
     return q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
-
 def paginate(session: Session, stmt, model, before_id: Optional[int], limit: int,
              q: Optional[str] = None, search_cols=()):
     if q and search_cols:

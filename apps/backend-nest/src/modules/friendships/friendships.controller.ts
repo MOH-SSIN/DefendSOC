@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Inject, Get, UseGuards, Param, Query, BadRequestException } from '@nestjs/common';
+import { Controller, Post, Body, Inject, Get, UseGuards, Param, Query, BadRequestException, ParseUUIDPipe } from '@nestjs/common';
 import { ChatGateway } from '../chat/chat.gateway.js';
 import { FriendshipsService } from './friendships.service.js';
 import { RespondFriendRequestDto } from './dto/respond-friend-request.dto.js';
@@ -81,20 +81,14 @@ export class FriendshipsController {
       data: response
     };
   }
-  // =============== Delete FRIENDSHIP =================
+  // =============== Delete Or Cancel FRIENDSHIP =================
   @Post('friend-request-delete/:friendshipId')
-  async deleteFriendship(
-    @CurrentUser('userId') userId: string,
-    @Param('friendshipId') friendshipId: string
+  async deleteFriendRequest(
+    @CurrentUser('id') userId: string,
+    @Param('friendshipId', ParseUUIDPipe) friendshipId: string,
   ) {
-    const response = await this.friendshipsService.deleteFriendship(userId, friendshipId);
-
-    return {
-      success: true,
-      message: 'Friendship deleted successfully',
-      data: response
-    };
+    return this.friendshipsService.deleteFriendship(userId, friendshipId);
   }
 
-  
+
 }

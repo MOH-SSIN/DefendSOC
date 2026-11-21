@@ -119,7 +119,6 @@ DefendSOC/
 
 * **Header Actions:** Quick navigation buttons for `Login` and `Register`.
 
-### 4.
 ### 4.3 Part 2: Workspaces & Multi-Tenancy (Dev 2 Workload)
 
 DefendSOC segregates analytical data into isolated **Workspaces**. Each workspace contains its own security devices, telemetry logs, channels, and member permissions.

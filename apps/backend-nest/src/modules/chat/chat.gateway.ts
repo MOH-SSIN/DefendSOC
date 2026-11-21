@@ -30,6 +30,7 @@ import { TypingIndicatorDto } from './dto/typing-indicator.dto.js';
     credentials: true,
   },
 })
+
 export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server;
@@ -160,7 +161,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     };
   }
 
-  // =========== HANDLE DISCONNECT USER SESSIONS ===================
+  // =========== HANDLE DISCONNECT USER SESSIONS =======================
   handleDisconnect(client: wsJwtGuard.AuthenticatedSocket) {
     const userId = client.data.userId;
     const userSessions = this.activeSessions.get(userId);
@@ -181,6 +182,16 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     const personalRoom = `user_${payload.targetUserId}`;
     console.log(`📡 Emitting notification to room: [${personalRoom}]`);
     this.server.to(personalRoom).emit(WS_EVENTS.NEW_NOTIFICATION, payload.notification);
+  }
+
+  @OnEvent('notification.removed')
+  handleNotificationRemoved(payload: {
+    targetUserId: string;
+    type: string;
+    senderUsername: string;
+  }) {
+    const personalRoom = `user_${payload.targetUserId}`;
+    this.server.to(personalRoom).emit('notification.removed', payload);
   }
 
   @OnEvent(WS_EVENTS.CHANNEL_DYNAMIC_JOIN)
