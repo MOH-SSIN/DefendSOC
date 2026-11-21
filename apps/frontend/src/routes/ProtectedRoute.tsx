@@ -1,18 +1,27 @@
+import { Navigate, Outlet } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { SocketProvider } from '@/contexts/SocketContext';
 
-import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
+function ProtectedRoute() {
+  const { isAuthenticated, isLoading } = useAuth();
 
-function ProtectedRoute()
-{
-	const { isAuthenticated, isLoading } = useAuth();
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#080C14] text-slate-300">
+        Initializing secure session...
+      </div>
+    );
+  }
 
-	if (isLoading)
-		return <div>Loading...</div>;
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
 
-	if (!isAuthenticated)
-		return <Navigate to="/login" replace />;
-
-	return <Outlet />;
+  return (
+    <SocketProvider>
+      <Outlet />
+    </SocketProvider>
+  );
 }
 
 export default ProtectedRoute;

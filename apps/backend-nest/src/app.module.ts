@@ -12,6 +12,7 @@ import { InvitationsModule } from './modules/invitations/invitations.module.js';
 import { ScheduleModule } from '@nestjs/schedule';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { FriendshipsModule } from './modules/friendships/friendships.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { FriendshipsModule } from './modules/friendships/friendships.module.js';
     WorkspacesModule,
     ChatModule,
     FriendshipsModule,
+    NotificationsModule,
     UsersModule,
     EmailModule,
     WorkspaceMembersModule,

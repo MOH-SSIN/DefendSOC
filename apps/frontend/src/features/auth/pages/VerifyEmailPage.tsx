@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom"; // useNavigate
 
 interface VerifyEmailLocationState
 {
@@ -9,7 +9,7 @@ interface VerifyEmailLocationState
 function VerifyEmailPage()
 {
 	const location = useLocation();
-	const navigate = useNavigate();
+	// const navigate = useNavigate();
 
 	const state = location.state as VerifyEmailLocationState | null;
 
@@ -42,16 +42,16 @@ function VerifyEmailPage()
 	}
 
   	// Preparer la navigation
-	const handleVerifySuccess = (successMessage: string) =>
-		{
-			navigate('/login',
-			{
-				state:
-				{
-					message: successMessage,
-				},
-				});
-		};
+	// const handleVerifySuccess = (successMessage: string) =>
+	// 	{
+	// 		navigate('/login',
+	// 		{
+	// 			state:
+	// 			{
+	// 				message: successMessage,
+	// 			},
+	// 			});
+	// 	};
 
 	return (
 		<main className="w-screen min-h-screen flex items-center justify-center bg-gray-950 px-4 py-8 text-white">
