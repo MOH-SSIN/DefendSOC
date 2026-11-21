@@ -20,8 +20,6 @@ def require_internal(authorization: str = Header(default="")):
 # for the project testing
 import os
 # ... at module level:
-DEV_MODE = os.getenv("DEV_MODE") == "1"
-DEV_TOKEN = os.getenv("DEV_AUTH_TOKEN", "demo-token-hash-001")
 
 async def require_workspace_access(
     request: Request,
