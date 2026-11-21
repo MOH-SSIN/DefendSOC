@@ -1,5 +1,7 @@
-import { Bell, Search } from "lucide-react";
+import { useState } from "react";
+import { Bell } from "lucide-react";
 
+import SearchBar from "@/components/ui/SearchBar";
 import ProfileDropdown from "./ProfileDropdown";
 import { NotificationBell } from "../notifications/components/NotificationBell";
 
