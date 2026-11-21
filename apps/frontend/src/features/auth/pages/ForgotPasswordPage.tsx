@@ -1,42 +1,39 @@
 
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 
 import ForgotPasswordForm from "../components/ForgotPasswordForm";
 import { forgotPassword } from "../services/auth.service";
-import toast from "react-hot-toast";
+import { showToast } from "@/components/ui/toast";
 
 
 function ForgotPasswordPage()
 {
     const [isLoading, setIsLoading] = useState(false);
-    // const [message, setMessage] = useState("");
-    // const [error, setError] = useState("");
+
+    const navigate = useNavigate();
 
     const handleForgotPassword = async (email: string) =>
         {
             setIsLoading(true);
-            // setMessage("");
-            // setError("");
 
             try
             {
                 const response = await forgotPassword(email);
-                // setMessage(response.message);
-                toast.success(response.message);
+                showToast.success(response.message);
+
+                navigate("/reset-password",
+                    {
+                        state: { email },
+                    });
             }
             catch(error)
             {
-                toast.error(
+                showToast.error(
                     error instanceof Error
                         ? error.message
                         : "Something went wrong. Please try again."
                 );
-                // setError(
-                //     error instanceof Error
-                //         ? error.message
-                //         : "Something went wrong. Please try again."
-                // );
             }
             finally
             {
@@ -61,18 +58,6 @@ function ForgotPasswordPage()
                 onSubmit={handleForgotPassword}
                 isLoading={isLoading}
                 />
-
-            {/* {message && (
-                <p className="text-center text-sm text-green-400">
-                    {message}
-                </p>
-            )}
-
-            {error && (
-                <p className="text-center text-sm text-red-400">
-                    {error}
-                </p>
-            )} */}
 
             <p className="text-center text-sm text-gray-400">
                 Remember your password?{" "}

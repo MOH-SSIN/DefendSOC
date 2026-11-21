@@ -51,7 +51,7 @@ function ForgotPasswordForm(
                 disabled={isLoading}
                 className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-500"
             >
-                {isLoading ? "Sending..." : "Send reset code"}
+                {isLoading ? "Sending..." : "Continue"}
             </button>
         </form>
     );
