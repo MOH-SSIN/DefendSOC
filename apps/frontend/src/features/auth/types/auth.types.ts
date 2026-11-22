@@ -72,3 +72,15 @@ export interface ResetPasswordResponse
 {
     message: string;
 }
+
+// Verify Login 2FA
+export interface VerifyLogin2faCredentials
+{
+    code: string;
+}
+
+export interface VerifyLogin2faResponse
+{
+    message: string;
+    user: User;
+}
