@@ -54,7 +54,7 @@ export default function GlobalSidebar() {
         ">
 			<div className="
                 pointer-events-none absolute -bottom-[120px]
-                -left-[120px]h-[300px] w-[300px] rounded-full 
+                -left-[120px] h-[300px] w-[300px] rounded-full 
                 bg-[radial-gradient(circle,#6d28d940,#2563eb25_60%,transparent_72%)] blur-[30px]
             " />
 
