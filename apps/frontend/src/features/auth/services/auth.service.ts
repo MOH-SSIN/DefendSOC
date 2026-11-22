@@ -11,6 +11,8 @@ import type {
     ForgotPasswordResponse,
     ResetPasswordCredentials,
     ResetPasswordResponse,
+    VerifyLogin2faCredentials,
+    VerifyLogin2faResponse
 } from '../types/auth.types';
 
 export async function login(
@@ -92,12 +94,27 @@ export async function forgotPassword(
         });
 }
 
+//resetPassword
 export async function resetPassword(
     credentials: ResetPasswordCredentials
     ): Promise<ResetPasswordResponse>
 {
     return apiFetch<ResetPasswordResponse>(
         "/api/v1/auth/reset-password",
+        {
+            method: "POST",
+            body: JSON.stringify(credentials),
+        }
+    );
+}
+
+// Verify Login 2FA
+export async function loginWithTwoFactor(
+    credentials: VerifyLogin2faCredentials
+    ): Promise<VerifyLogin2faResponse> 
+{
+    return apiFetch<VerifyLogin2faResponse> (
+        "/api/v1/auth/2fa/login",
         {
             method: "POST",
             body: JSON.stringify(credentials),
