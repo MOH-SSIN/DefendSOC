@@ -43,10 +43,4 @@ export interface DashboardResponse {
     total_investigating_alerts: number;
     total_resolved_alerts: number;
     alert_types: { name: string; count: number }[];
-    other_alerts: {
-        rule_id: string;
-        rule_description: string;
-        rule_groups: string[];
-        count: number;
-    }[];
 }
