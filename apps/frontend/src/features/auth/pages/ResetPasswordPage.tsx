@@ -154,7 +154,7 @@ function ResetPasswordPage()
 
 		{step === "otp" ? (
 			<p className="text-center text-sm text-gray-400">
-			Wrong email?{" "}
+				Wrong email?{" "}
 			<Link
 				to="/forgot-password"
 				className="font-medium text-blue-500 hover:underline"
@@ -168,7 +168,7 @@ function ResetPasswordPage()
 				onClick={() => setStep("otp")}
 				className="text-center text-sm font-medium text-blue-500 hover:underline"
 			>
-				Change email
+				Back to verification
 			</button>
 		)}
 		</div>

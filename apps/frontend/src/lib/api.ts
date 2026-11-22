@@ -17,6 +17,13 @@ export class ApiError extends Error
     }
 }
 
+let onSessionExpired: (() => void) | null = null;
+
+export function setSessionExpiredHandler(handler: (() => void) | null)
+{
+    onSessionExpired = handler;
+}
+
 export async function apiFetch<T>(
 	url: string,
 	options: RequestInit = {}
@@ -42,6 +49,12 @@ if (!response.ok)
 {
     const errorData = await response.json().catch(() => null);
     const message = errorData?.message;
+
+    if(
+        response.status === 401 &&
+        !url.includes("/auth/login")
+    )
+        onSessionExpired?.();
 
     throw new ApiError(
         Array.isArray(message)

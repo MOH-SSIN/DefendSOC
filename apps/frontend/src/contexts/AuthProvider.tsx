@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { User } from "@/features/auth/types/auth.types";
+import { showToast } from "@/components/ui/toast";
+import { setSessionExpiredHandler } from "@/lib/api";
 
 import {
     login as loginService,
@@ -22,6 +24,25 @@ export function AuthProvider( {children }: AuthProviderProps)
 
 	//verification initiale dyl session
 	const [isLoading, setIsLoading] = useState(true);
+
+	useEffect(() => {
+		setSessionExpiredHandler(() =>
+			{
+				if (user === null)
+					return;
+
+				setUser(null);
+
+				showToast.error(
+					"Your session has expired. Please log in again."
+				);
+			});
+
+			return () =>
+				{
+					setSessionExpiredHandler(null);
+				};
+	}, [user]);
 
 	//si une session existe au demarrage(montage)
 	useEffect(() => {
