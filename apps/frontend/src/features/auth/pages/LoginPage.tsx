@@ -1,3 +1,6 @@
+//2fa
+import TwoFactorModal from "../components/verification/TwoFactorModal";
+import { useAuth } from "@/hooks/useAuth";
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -23,15 +26,26 @@ export default function LoginPage()
     const [autoSendError, setAutoSendError] = useState("");
     const [isLimitReached, setIsLimitReached] = useState(false);
 
+    //2fa
+    const { verifyTwoFactor } = useAuth();
+    const [requiresTwoFactor, setRequiresTwoFactor] = useState(false);
+
     const handleLoginSuccess = (response: LoginResponse) => {
         if ("requiresTwoFactor" in response)
         {
-            // hna fin angre 2fa inch2alhe
+            setRequiresTwoFactor(true);
             return;
         }
 
         navigate("/workspaces");
-    };
+        };
+
+    const handleVerifyTwoFactor = async (code: string) =>
+        {
+            await verifyTwoFactor({ code });
+
+            navigate("/workspaces");
+        };
 
     const handleEmailNotVerified = async (userEmail: string) => {
         setEmail(userEmail);
@@ -73,7 +87,7 @@ export default function LoginPage()
         setAutoSendError("");
     };
 
-return (
+    return (
     <div className="flex flex-col gap-6">
         {isVerified ? (
             <div className="flex flex-col items-center gap-4 text-center">
@@ -143,6 +157,12 @@ return (
             onResend={handleResend}
             autoSendError={autoSendError}
             isLimitReached={isLimitReached}
+        />
+
+        <TwoFactorModal
+            isOpen={requiresTwoFactor}
+            onClose={() => setRequiresTwoFactor(false)}
+            onVerify={handleVerifyTwoFactor}
         />
     </div>
 );
