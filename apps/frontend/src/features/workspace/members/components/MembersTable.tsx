@@ -6,6 +6,7 @@ interface MembersTableProps {
     showRole: boolean;
     onToggleStatus: (member: WorkspaceMember) => void;
     onDelete: (member: WorkspaceMember) => void;
+    disabled?: boolean;
 }
 
 function MembersTable({
@@ -13,6 +14,7 @@ function MembersTable({
     showRole,
     onToggleStatus,
     onDelete,
+    disabled = false,
 }: MembersTableProps) {
     return (
         <div className="
@@ -65,6 +67,7 @@ function MembersTable({
                                 showRole={showRole}
                                 onToggleStatus={onToggleStatus}
                                 onDelete={onDelete}
+                                disabled={disabled}
                             />
                         ))
                     ) : (

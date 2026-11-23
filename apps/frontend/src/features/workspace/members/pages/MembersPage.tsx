@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { useWorkspace } from "@/hooks/useWorkspace";
-import { getWorkspaceMembers } from "../services/members.service";
+import { getWorkspaceMembers, updateWorkspaceMember } from "../services/members.service";
 import type { WorkspaceMember } from "../types/members.types";
 import MembersTable from "../components/MembersTable";
 
@@ -11,6 +11,9 @@ function MembersPage() {
 	const [members, setMembers] = useState<WorkspaceMember[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
+
+    const [actionLoading, setActionLoading] = useState(false);
+    const [actionError, setActionError] = useState("");
 
 	const currentRole = workspace.members[0].role;
 	const showRole = currentRole === "OWNER";
@@ -42,9 +45,41 @@ function MembersPage() {
 		fetchMembers();
 	}, [workspace.id]);
 
-	const handleToggleStatus = (member: WorkspaceMember) => {
-    	console.log("Toggle status:", member.user.username);
-	};
+    async function handleToggleStatus(member: WorkspaceMember) {
+        if (actionLoading) {
+            return;
+        }
+
+        try {
+            setActionLoading(true);
+            setActionError("");
+
+            const newStatus =
+                member.status === "ACTIVE" ? "DISABLED" : "ACTIVE";
+
+            const response = await updateWorkspaceMember(
+                workspace.id,
+                member.user.id,
+                { status: newStatus }
+            );
+
+            setMembers((currentMembers) =>
+                currentMembers.map((currentMember) =>
+                    currentMember.id === response.updatedMember.id
+                        ? response.updatedMember
+                        : currentMember
+                )
+            );
+        } catch (error) {
+            setActionError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to update member status."
+            );
+        } finally {
+            setActionLoading(false);
+        }
+    }
 
 	const handleDelete = (member: WorkspaceMember) => {
 		console.log("Delete member:", member.user.username);
@@ -74,6 +109,13 @@ function MembersPage() {
 				</p>
 			</div>
 
+			{/* Action error */}
+            {actionError && (
+                <p className="mb-4 text-sm text-[#e58a93]">
+                    {actionError}
+                </p>
+            )}
+
 			{loading ? (
 				<p className="text-sm text-[#9aa0c3]">
 					Loading members...
@@ -88,6 +130,7 @@ function MembersPage() {
 					showRole={showRole}
 					onToggleStatus={handleToggleStatus}
 					onDelete={handleDelete}
+					disabled={actionLoading}
 				/>
 			)}
 		</div>

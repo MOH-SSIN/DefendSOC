@@ -6,6 +6,7 @@ interface MemberRowProps {
     showRole: boolean;
     onToggleStatus: (member: WorkspaceMember) => void;
     onDelete: (member: WorkspaceMember) => void;
+    disabled?: boolean;
 }
 
 function MemberRow({
@@ -13,6 +14,7 @@ function MemberRow({
     showRole,
     onToggleStatus,
     onDelete,
+    disabled = false,
 }: MemberRowProps) {
     const roleStyles = {
         OWNER: "text-[#ffa62b]",
@@ -73,6 +75,7 @@ function MemberRow({
                     status={member.status}
                     onToggleStatus={() => onToggleStatus(member)}
                     onDelete={() => onDelete(member)}
+                    disabled={disabled}
                 />
             </td>
         </tr>
