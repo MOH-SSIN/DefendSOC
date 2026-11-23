@@ -10,17 +10,11 @@ import type { stats } from "../types/dashboard.types";
 
 const REFETCH_INTERVAL_MS = 30_000;
 
-const TYPE_COLORS: Record<string, string> = {
-    "SSH Brute Force": "#f59e0b",
-    "SQL Injection": "#f87171",
-    "Malware Detected": "#ef4444",
-    "Privilege Escalation": "#a78bfa",
-    "Port Scan": "#60a5fa",
-    "Suspicious Login": "#fb923c",
-    "Other": "#6fd9bb",
-};
-
-const FALLBACK_COLORS = ["#38bdf8", "#e879f9", "#fbbf24", "#34d399", "#f472b6", "#818cf8"];
+const PALETTE = [
+    "#60a5fa", "#f59e0b", "#f87171", "#a78bfa", "#34d399",
+    "#fb923c", "#38bdf8", "#e879f9", "#fbbf24", "#f472b6",
+    "#818cf8", "#6fd9bb", "#facc15", "#c084fc", "#22d3ee",
+];
 
 export default function AlertGlobal()
 {
@@ -36,11 +30,10 @@ export default function AlertGlobal()
     const s = useMemo<stats | null>(() => {
         if (!data) return null;
 
-        let fallbackIdx = 0;
-        const types = data.alert_types.map((t: { name: string; count: number }) => ({
+        const types = data.alert_types.map((t: { name: string; count: number }, i: number) => ({
             name: t.name,
             count: t.count,
-            color: TYPE_COLORS[t.name] ?? FALLBACK_COLORS[fallbackIdx++ % FALLBACK_COLORS.length],
+            color: PALETTE[i % PALETTE.length],
         }));
 
         return {

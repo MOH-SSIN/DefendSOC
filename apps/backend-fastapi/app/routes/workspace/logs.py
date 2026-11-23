@@ -30,7 +30,7 @@ def get_logs(
     ctx: WorkspaceCtx = Depends(require_workspace_access),
     session: Session = Depends(get_session),
 ):
-    if ctx.role not in ("SOC_ADMIN", "SOC_ANALYST", "OWNER"):
+    if ctx.role not in ("SOC_ADMIN", "SOC_ANALYST"):
         raise HTTPException(status_code=403, detail="Insufficient permissions")
 
     tid = token_id_for(session, ctx.auth_token)
