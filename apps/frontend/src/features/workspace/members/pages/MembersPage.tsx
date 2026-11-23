@@ -3,63 +3,85 @@ import { useEffect, useState } from "react";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { getWorkspaceMembers } from "../services/members.service";
 import type { WorkspaceMember } from "../types/members.types";
+import MembersTable from "../components/MembersTable";
 
 function MembersPage() {
-const workspace = useWorkspace();
+	const workspace = useWorkspace();
 
-const [members, setMembers] = useState<WorkspaceMember[]>([]);
-const [loading, setLoading] = useState(true);
-const [error, setError] = useState("");
+	const [members, setMembers] = useState<WorkspaceMember[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState("");
 
-useEffect(() => {
-	async function fetchMembers() {
-		try {
-			setLoading(true);
-			setError("");
+	const currentRole = workspace.members[0].role;
+	const showRole = currentRole === "OWNER";
 
-			const response = await getWorkspaceMembers(workspace.id);
+	const description = showRole
+		? "Manage SOC admins and analysts in this workspace."
+		: "Manage the analysts in this workspace.";
 
-			setMembers(response.members);
-		} catch (error) {
-			setError(
-				error instanceof Error
-					? error.message
-					: "Failed to fetch workspace members."
-		);
-		} finally {
-			setLoading(false);
+	useEffect(() => {
+		async function fetchMembers() {
+			try {
+				setLoading(true);
+				setError("");
+
+				const response = await getWorkspaceMembers(workspace.id);
+
+				setMembers(response.members);
+			} catch (error) {
+				setError(
+					error instanceof Error
+						? error.message
+						: "Failed to fetch workspace members."
+				);
+			} finally {
+				setLoading(false);
+			}
 		}
-	}
 
-	fetchMembers();
-}, [workspace.id]);
+		fetchMembers();
+	}, [workspace.id]);
 
-if (loading) {
-		return <p>Loading members...</p>;
-}
+	return (
+		<div className="px-6 py-6">
+			<div className="mb-5 flex items-center gap-2 text-sm">
+				<span className="text-[#6b73a8]">
+					{workspace.name}
+				</span>
 
-if (error) {
-		return <p>Error: {error}</p>;
-}
+				<span className="text-[#454b70]">/</span>
 
-return (
-	<div>
-		<h1>Workspace Members</h1>
-
-		<p>Total members: {members.length}</p>
-		<br />
-
-		{members.map((member) => (
-			<div key={member.id}>
-				<p>Username: {member.user.username}</p>
-				<p>Email: {member.user.email}</p>
-				<p>Role: {member.role}</p>
-				<p>Status: {member.status}</p>
-				<hr />
+				<span className="text-[#9aa0c3]">
+					Members
+				</span>
 			</div>
-		))}
-	</div>
-);
+
+			<div className="mb-8">
+				<h1 className="mb-2 text-[34px] font-bold leading-tight text-white">
+					Members
+				</h1>
+
+				<p className="text-sm text-[#9aa0c3]">
+					{description}
+				</p>
+			</div>
+
+			{loading ? (
+				<p className="text-sm text-[#9aa0c3]">
+					Loading members...
+				</p>
+			) : error ? (
+				<p className="text-sm text-[#e58a93]">
+					{error}
+				</p>
+			) : (
+				<MembersTable
+					members={members}
+					showRole={showRole}
+				/>
+			)}
+		</div>
+	);
 }
 
 export default MembersPage;
