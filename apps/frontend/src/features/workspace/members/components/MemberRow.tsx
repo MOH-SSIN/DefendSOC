@@ -1,12 +1,19 @@
-
 import type { WorkspaceMember } from "../types/members.types";
+import MemberActions from "./MemberActions";
 
 interface MemberRowProps {
     member: WorkspaceMember;
     showRole: boolean;
+    onToggleStatus: (member: WorkspaceMember) => void;
+    onDelete: (member: WorkspaceMember) => void;
 }
 
-function MemberRow({ member, showRole }: MemberRowProps) {
+function MemberRow({
+    member,
+    showRole,
+    onToggleStatus,
+    onDelete,
+}: MemberRowProps) {
     const roleStyles = {
         OWNER: "text-[#ffa62b]",
         SOC_ADMIN: "text-[#a78bfa]",
@@ -62,7 +69,11 @@ function MemberRow({ member, showRole }: MemberRowProps) {
 
             {/* Actions */}
             <td className="px-[22px] py-4">
-                <span className="text-sm text-[#6b73a8]">—</span>
+                <MemberActions
+                    status={member.status}
+                    onToggleStatus={() => onToggleStatus(member)}
+                    onDelete={() => onDelete(member)}
+                />
             </td>
         </tr>
     );

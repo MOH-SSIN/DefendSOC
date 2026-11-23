@@ -1,13 +1,19 @@
-
 import type { WorkspaceMember } from "../types/members.types";
 import MemberRow from "./MemberRow";
 
 interface MembersTableProps {
     members: WorkspaceMember[];
     showRole: boolean;
+    onToggleStatus: (member: WorkspaceMember) => void;
+    onDelete: (member: WorkspaceMember) => void;
 }
 
-function MembersTable({ members, showRole }: MembersTableProps) {
+function MembersTable({
+    members,
+    showRole,
+    onToggleStatus,
+    onDelete,
+}: MembersTableProps) {
     return (
         <div className="
             w-full overflow-x-auto rounded-2xl border border-white/[0.08]
@@ -57,6 +63,8 @@ function MembersTable({ members, showRole }: MembersTableProps) {
                                 key={member.id}
                                 member={member}
                                 showRole={showRole}
+                                onToggleStatus={onToggleStatus}
+                                onDelete={onDelete}
                             />
                         ))
                     ) : (

@@ -42,6 +42,14 @@ function MembersPage() {
 		fetchMembers();
 	}, [workspace.id]);
 
+	const handleToggleStatus = (member: WorkspaceMember) => {
+    	console.log("Toggle status:", member.user.username);
+	};
+
+	const handleDelete = (member: WorkspaceMember) => {
+		console.log("Delete member:", member.user.username);
+	};
+
 	return (
 		<div className="px-6 py-6">
 			<div className="mb-5 flex items-center gap-2 text-sm">
@@ -78,6 +86,8 @@ function MembersPage() {
 				<MembersTable
 					members={members}
 					showRole={showRole}
+					onToggleStatus={handleToggleStatus}
+					onDelete={handleDelete}
 				/>
 			)}
 		</div>
