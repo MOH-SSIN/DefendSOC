@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 
 import { useWorkspace } from "@/hooks/useWorkspace";
-import { getWorkspaceMembers, updateWorkspaceMember } from "../services/members.service";
+import { getWorkspaceMembers, updateWorkspaceMember, removeWorkspaceMember } from "../services/members.service";
 import type { WorkspaceMember } from "../types/members.types";
 import MembersTable from "../components/MembersTable";
+
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 function MembersPage() {
 	const workspace = useWorkspace();
@@ -12,6 +14,7 @@ function MembersPage() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
 
+	const [selectedMember, setSelectedMember] = useState<WorkspaceMember | null>(null);
     const [actionLoading, setActionLoading] = useState(false);
     const [actionError, setActionError] = useState("");
 
@@ -81,9 +84,48 @@ function MembersPage() {
         }
     }
 
-	const handleDelete = (member: WorkspaceMember) => {
-		console.log("Delete member:", member.user.username);
-	};
+    function handleDelete(member: WorkspaceMember) {
+        setActionError("");
+        setSelectedMember(member);
+    }
+
+    async function handleConfirmDelete() {
+        if (!selectedMember || actionLoading) {
+            return;
+        }
+
+        try {
+            setActionLoading(true);
+            setActionError("");
+
+            await removeWorkspaceMember(
+                workspace.id,
+                selectedMember.user.id
+            );
+
+            setMembers((currentMembers) =>
+                currentMembers.filter(
+                    (member) => member.id !== selectedMember.id
+                )
+            );
+
+            setSelectedMember(null);
+        } catch (error) {
+            setActionError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to delete member."
+            );
+        } finally {
+            setActionLoading(false);
+        }
+    }
+
+	function handleCancelDelete() {
+        if (!actionLoading) {
+            setSelectedMember(null);
+        }
+    }
 
 	return (
 		<div className="px-6 py-6">
@@ -133,6 +175,17 @@ function MembersPage() {
 					disabled={actionLoading}
 				/>
 			)}
+
+			{/* Delete confirmation */}
+            <ConfirmDialog
+                isOpen={selectedMember !== null}
+                title="Delete member"
+                message={`Are you sure you want to remove ${selectedMember?.user.username ?? "this member"} from this workspace? This action cannot be undone.`}
+                confirmText="Delete"
+                loading={actionLoading}
+                onConfirm={handleConfirmDelete}
+                onCancel={handleCancelDelete}
+            />
 		</div>
 	);
 }
