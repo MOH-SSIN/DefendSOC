@@ -54,7 +54,7 @@ export class InvitationsService {
         senderUserId: string,
         senderRole: WorkspaceRole
     ) {
-        const { email, role, message } = dto;
+        const { identifier, role, message } = dto;
         
         if (
             senderRole === 'SOC_ADMIN' &&
@@ -74,13 +74,18 @@ export class InvitationsService {
             throw new NotFoundException('Workspace not found.');
         }
         
-        const targetUser = await this.prisma.user.findUnique({
-            where: { email },
+        const targetUser = await this.prisma.user.findFirst({
+            where: {
+                OR: [
+                    { username: identifier },
+                    { email: identifier },
+                ],
+            },
         });
 
         if (!targetUser) {
             throw new NotFoundException(
-                `User with email '${email}' does not exist.`,
+                `User with identifier '${identifier}' does not exist.`,
             )
         }
 
