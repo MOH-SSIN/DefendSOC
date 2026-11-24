@@ -2,11 +2,15 @@
 import TwoFactorModal from "../components/verification/TwoFactorModal";
 import { useAuth } from "@/hooks/useAuth";
 
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+{/*4*/}
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { showToast } from "@/components/ui/toast";
 
 import LoginForm from "../components/LoginForm";
 import VerificationModal from "../components/verification/VerificationModal";
+
+import GoogleAuthButton from "../components/GoogleAuthButton";
 
 import {
     verifyEmail,
@@ -29,6 +33,46 @@ export default function LoginPage()
     //2fa
     const { verifyTwoFactor } = useAuth();
     const [requiresTwoFactor, setRequiresTwoFactor] = useState(false);
+
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    // Handle Google OAuth callback
+    useEffect(() => {
+        const twoFactorRequired = searchParams.get("twoFactorRequired");
+        const oauthError = searchParams.get("error");
+
+        // Google login requires 2FA
+        if (twoFactorRequired === "true") {
+            setRequiresTwoFactor(true);
+        }
+
+        // Handle OAuth errors
+        if (oauthError)
+        {
+            const errorMessages: Record<string, string> = {
+                oauth_failed: "Google authentication failed. Please try again.",
+                access_denied: "Google authentication was cancelled.",
+                invalid_state: "Invalid OAuth session. Please try again.",
+            };
+
+            showToast.error(
+                errorMessages[oauthError] ??
+                "Google authentication failed. Please try again."
+            );
+        }
+
+        // Remove query parameters after processing
+        if (oauthError)
+            setSearchParams({}, { replace: true });
+        {/*
+            Pour éviter de traiter à nouveau le même retour OAuth
+            lorsque l'utilisateur rafraîchit la page.
+
+            plus rediriges vers une nouvelle URL ils disparaissent automatiquement.
+            donc le : twoFactorRequired=true disparaît 
+        */}
+
+    }, [searchParams, setSearchParams]);
 
     const handleLoginSuccess = (response: LoginResponse) => {
         if ("requiresTwoFactor" in response)
@@ -59,9 +103,9 @@ export default function LoginPage()
         }
         catch (error)
         {
-             const message = error instanceof Error
-                ? error.message
-                : "Failed to send verification code.";
+                const message = error instanceof Error
+                    ? error.message
+                    : "Failed to send verification code.";
             
             if (message.includes("Maximum OTP resend limit reached"))
                 setIsLimitReached(true);
@@ -121,6 +165,14 @@ export default function LoginPage()
                     <p className="mt-2 text-sm text-gray-400">
                         Please enter your details
                     </p>
+                </div>
+                
+                <GoogleAuthButton />
+
+                <div className="flex items-center gap-3">
+                    <div className="h-px flex-1 bg-gray-700" />
+                    <span className="text-sm text-gray-400">OR</span>
+                    <div className="h-px flex-1 bg-gray-700" />
                 </div>
 
                 <LoginForm
