@@ -10,6 +10,8 @@ import {
     resendOTP,
 } from "../services/auth.service";
 
+import GoogleAuthButton from "../components/GoogleAuthButton";
+
 export default function SignupPage()
 {
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -72,6 +74,14 @@ export default function SignupPage()
                     <p className="mt-2 text-sm text-gray-400">
                     Start your free workspace today
                     </p>
+                </div>
+                
+                <GoogleAuthButton />
+
+                <div className="flex items-center gap-3">
+                    <div className="h-px flex-1 bg-gray-700" />
+                    <span className="text-sm text-gray-400">OR</span>
+                    <div className="h-px flex-1 bg-gray-700" />
                 </div>
 
                 <SignupForm onSignupSuccess={handleSignupSuccess} />
