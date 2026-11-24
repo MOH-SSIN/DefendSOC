@@ -805,15 +805,26 @@ export class UsersService
           return [];
       }
       return await this.prisma.user.findMany({
-          where: {
-              username: {
-                  contains: cleanQuery,
-                  mode: 'insensitive', // ensures that typing "bader" will correctly find "Admin_Bader"
-              },
+        where: {
+            OR: [
+                {
+                    username: {
+                        contains: cleanQuery,
+                        mode: 'insensitive',
+                    },
+                },
+                {
+                    email: {
+                        contains: cleanQuery,
+                        mode: 'insensitive',
+                    },
+                },
+            ],
           },
           select: {
               id: true,
               username: true,
+              email: true,
               avatarUrl: true,
           },
           take: 10, // to prevent massive payloads (10 is a reasonable limit for a dropdown search)
