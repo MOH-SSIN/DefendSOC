@@ -1,4 +1,3 @@
-{/*0*/}
 function GoogleAuthButton()
 {
     const handleGoogleLogin = () => {
