@@ -117,7 +117,7 @@ function WorkspacesPage() {
 	}
 
 	return (
-		<div className="p-8">
+		<div>
 			<p className="text-[13px] text-[#6b73a8]">Workspaces</p>
 			<h1 className="
                 mb-1.5 mt-1 text-[34px] font-bold 

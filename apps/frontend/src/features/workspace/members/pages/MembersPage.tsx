@@ -6,6 +6,8 @@ import type { WorkspaceMember } from "../types/members.types";
 import MembersTable from "../components/MembersTable";
 
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import SearchBar from "@/components/ui/SearchBar";
+import InviteButton from "../components/InviteMemberButton";
 
 function MembersPage() {
 	const workspace = useWorkspace();
@@ -17,6 +19,8 @@ function MembersPage() {
 	const [selectedMember, setSelectedMember] = useState<WorkspaceMember | null>(null);
     const [actionLoading, setActionLoading] = useState(false);
     const [actionError, setActionError] = useState("");
+
+    const [searchQuery, setSearchQuery] = useState("");
 
 	const currentRole = workspace.members[0].role;
 	const showRole = currentRole === "OWNER";
@@ -47,6 +51,15 @@ function MembersPage() {
 
 		fetchMembers();
 	}, [workspace.id]);
+
+    const filteredMembers = members.filter((member) => {
+        const query = searchQuery.trim().toLowerCase();
+
+        return (
+            member.user.username.toLowerCase().includes(query) ||
+            member.user.email.toLowerCase().includes(query)
+        );
+    });
 
     async function handleToggleStatus(member: WorkspaceMember) {
         if (actionLoading) {
@@ -127,9 +140,13 @@ function MembersPage() {
         }
     }
 
+    function handleInvite() {
+        // 
+    }
+
 	return (
-		<div className="px-6 py-6">
-			<div className="mb-5 flex items-center gap-2 text-sm">
+		<div>
+			<div className="flex items-center gap-2 text-sm">
 				<span className="text-[#6b73a8]">
 					{workspace.name}
 				</span>
@@ -151,6 +168,18 @@ function MembersPage() {
 				</p>
 			</div>
 
+            {/* Search and invite */}
+            <div className="mb-5 flex items-center gap-3.5">
+                <SearchBar
+                    value={searchQuery}
+                    onChange={setSearchQuery}
+                    placeholder="Search members..."
+                    className="max-w-[380px] !bg-[#0b0c24]"
+                />
+
+                <InviteButton onClick={handleInvite} />
+            </div>
+
 			{/* Action error */}
             {actionError && (
                 <p className="mb-4 text-sm text-[#e58a93]">
@@ -168,7 +197,7 @@ function MembersPage() {
 				</p>
 			) : (
 				<MembersTable
-					members={members}
+					members={filteredMembers}
 					showRole={showRole}
 					onToggleStatus={handleToggleStatus}
 					onDelete={handleDelete}
