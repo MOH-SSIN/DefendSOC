@@ -3,12 +3,14 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateInvitationDto } from './dto/create-invitation.dto.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { WorkspaceRole, Prisma } from 'database-nest';
+import { UsersService } from '../users/users.service.js';
 
 @Injectable()
 export class InvitationsService {
     constructor (
             private readonly prisma: PrismaService,
             private readonly notificationsService: NotificationsService,
+            private readonly usersService: UsersService,
         ) {}
 
     
@@ -355,6 +357,52 @@ export class InvitationsService {
         return {
             message: 'Invitation cancelled successfully.',
         };
+    }
+
+    async searchUsersForInvitation(
+        workspaceId: string,
+        searchQuery: string,
+        currentUserId: string,
+    ) {
+        const cleanQuery = searchQuery?.trim();
+
+        if (!cleanQuery) {
+            return [];
+        }
+
+        const [members, pendingInvitations] = await Promise.all([
+            this.prisma.workspaceMember.findMany({
+                where: {
+                    workspaceId,
+                },
+                select: {
+                    userId: true,
+                },
+            }),
+
+            this.prisma.invitation.findMany({
+                where: {
+                    workspaceId,
+                    status: 'PENDING',
+                },
+                select: {
+                    invitedUserId: true,
+                },
+            }),
+        ]);
+
+        const excludedUserIds = [
+            currentUserId,
+            ...members.map((member) => member.userId),
+            ...pendingInvitations.map(
+                (invitation) => invitation.invitedUserId
+            ),
+        ];
+
+        return this.usersService.searchUsers(
+            cleanQuery,
+            excludedUserIds
+        );
     }
 }
 
