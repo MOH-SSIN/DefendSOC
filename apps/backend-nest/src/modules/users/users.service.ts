@@ -799,26 +799,33 @@ export class UsersService
     }
   
     //  search for a user
-    async searchUsers(searchQuery: string) {
+    async searchUsers(searchQuery: string, excludedUserIds: string[] = []) {
       const cleanQuery = searchQuery?.trim(); // Guard
-      if (!cleanQuery || cleanQuery.length === 0) {
+      if (!cleanQuery) {
           return [];
       }
       return await this.prisma.user.findMany({
         where: {
-            OR: [
+            AND: [
                 {
-                    username: {
-                        contains: cleanQuery,
-                        mode: 'insensitive',
-                    },
+                    OR: [
+                        {
+                            username: {
+                                contains: cleanQuery,
+                                mode: 'insensitive',
+                            },
+                        },
+                        {
+                            email: {
+                                contains: cleanQuery,
+                                mode: 'insensitive',
+                            },
+                        },
+                    ],
                 },
-                {
-                    email: {
-                        contains: cleanQuery,
-                        mode: 'insensitive',
-                    },
-                },
+                ...(excludedUserIds.length > 0
+                    ? [{ id: { notIn: excludedUserIds } }]
+                    : []),
             ],
           },
           select: {
