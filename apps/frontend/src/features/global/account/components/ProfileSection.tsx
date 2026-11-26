@@ -5,6 +5,8 @@ import { showToast } from "@/components/ui/toast";
 
 import { updateProfile } from "../services/account.service";
 
+import AvatarUpload from "./AvatarUpload";
+
 export default function ProfileSection()
 {
     const { user, setUser } = useAuth();
@@ -14,6 +16,10 @@ export default function ProfileSection()
 
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
+
+    const [avatarFile, setAvatarFile] = useState<File | null>(null);
+
+    const [avatarKey, setAvatarKey] = useState(0);
 
     // Synchroniser les champs avec les informations utilisateur
     useEffect(() =>
@@ -29,17 +35,20 @@ export default function ProfileSection()
             const trimmedUsername = username.trim();
             const trimmedBio = bio.trim();
 
-            if (trimmedUsername.length < 3) {
+            if (trimmedUsername.length < 3)
+            {
                 setError("Username must contain at least 3 characters.");
                 return;
             }
 
-            if (trimmedUsername.length > 20) {
-                setError("Username cannot exceed 20 characters.");
+            if (trimmedUsername.length > 20)
+            {
+                setError("Username cannot exceed 20 characters.hhhhh");
                 return;
             }
 
-            if (trimmedBio.length > 150) {
+            if (trimmedBio.length > 150)
+            {
                 setError("Bio cannot exceed 150 characters.");
                 return;
             }
@@ -49,10 +58,16 @@ export default function ProfileSection()
 
             try
             {
-                const updatedUser = await updateProfile({
-                    username: trimmedUsername,
-                    bio: trimmedBio,
-                });
+                const updatedUser = await updateProfile(
+                    {
+                        username: trimmedUsername,
+                        bio: trimmedBio,
+                    },
+                    avatarFile ?? undefined,
+                );
+                setAvatarFile(null);
+
+                setAvatarKey((previous) => previous + 1);
 
                 setUser(updatedUser);
 
@@ -77,6 +92,13 @@ export default function ProfileSection()
 
     return (
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+
+            {/* Avatar */}
+            <AvatarUpload
+                key={avatarKey}
+                onFileSelect={(file) => setAvatarFile(file)}
+                disabled={isLoading}
+            />
 
             {/* Username */}
             <div className="flex flex-col gap-2">
