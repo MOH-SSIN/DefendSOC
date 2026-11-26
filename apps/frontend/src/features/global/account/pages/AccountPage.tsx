@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 import AccountCard from "../components/accountCard";
 
-// import ProfileSection from "../components/ProfileSection";
+import ProfileSection from "../components/ProfileSection";
 
 function AccountPage()
 {
@@ -55,7 +55,7 @@ function AccountPage()
 						Update how you appear to your teammates.
                     </p>
 
-					{/* <ProfileSection /> */}
+					<ProfileSection />
 					
                 </AccountCard>
 
