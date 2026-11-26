@@ -164,6 +164,7 @@ function WorkspaceFormModal({
 							id="workspace-description"
 							value={description}
 							onChange={(e) => setDescription(e.target.value)}
+							maxLength={255}
 							placeholder="Describe what this workspace is for..."
 							rows={4}
 							className="
@@ -172,6 +173,9 @@ function WorkspaceFormModal({
                                 transition placeholder:text-[#555d83] focus:border-[#3b82f6]
                             "
 						/>
+						<p className="mt-1 text-right text-xs text-[#6b73a8]">
+							{description.length}/255
+						</p>
 					</div>
 
 					{error && (
