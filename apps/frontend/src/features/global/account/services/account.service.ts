@@ -11,14 +11,28 @@ import type {
 
 // Update Profile
 export async function updateProfile(
-    credentials: UpdateProfileCredentials
+    credentials: UpdateProfileCredentials,
+    avatar?: File,
 ) : Promise<UpdateProfileResponse>
 {
+    const formData = new FormData();
+
+    if (credentials.username !== undefined)
+        formData.append("username", credentials.username);
+    if(credentials.bio !== undefined)
+        formData.append("bio", credentials.bio);
+    if (avatar)
+        formData.append("avatar", avatar);
+
     return apiFetch<UpdateProfileResponse> (
         "/api/v1/users/profile",
         {
             method: "PATCH",
-            body: JSON.stringify(credentials),
+            body: formData,
+            /*
+                le navigateur définit automatiquement multipart/form-data
+                    avec une boundary...
+            */
         }
     );
 }
