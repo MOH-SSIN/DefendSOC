@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { getWorkspaceMembers, updateWorkspaceMember, removeWorkspaceMember } from "../services/members.service";
@@ -8,6 +8,13 @@ import MembersTable from "../components/MembersTable";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import SearchBar from "@/components/ui/SearchBar";
 import InviteButton from "../components/InviteMemberButton";
+
+import InviteMemberModal from "../../invitations/components/InviteMemberModal";
+import {
+    searchUsersForInvitation,
+    createInvitation,
+} from "../../invitations/services/workspace-invitations.service";
+import type { CreateInvitationDto } from "../../invitations/types/workspace-invitations.types";
 
 function MembersPage() {
 	const workspace = useWorkspace();
@@ -21,6 +28,8 @@ function MembersPage() {
     const [actionError, setActionError] = useState("");
 
     const [searchQuery, setSearchQuery] = useState("");
+
+    const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
 
 	const currentRole = workspace.members[0].role;
 	const showRole = currentRole === "OWNER";
@@ -141,8 +150,19 @@ function MembersPage() {
     }
 
     function handleInvite() {
-        // 
+        setIsInviteModalOpen(true);
     }
+
+    const handleSearchUsers = useCallback(
+        (query: string) => {
+            return searchUsersForInvitation(workspace.id, query);
+        },
+        [workspace.id]
+    );
+
+    const handleSendInvitation = async (payload: CreateInvitationDto) => {
+        await createInvitation(workspace.id, payload);
+    };
 
 	return (
 		<div>
@@ -215,6 +235,16 @@ function MembersPage() {
                 onConfirm={handleConfirmDelete}
                 onCancel={handleCancelDelete}
             />
+
+            {currentRole !== "ANALYST" && (
+                <InviteMemberModal
+                    isOpen={isInviteModalOpen}
+                    workspaceRole={currentRole}
+                    onClose={() => setIsInviteModalOpen(false)}
+                    onSearchUsers={handleSearchUsers}
+                    onSendInvitation={handleSendInvitation}
+                />
+            )}
 		</div>
 	);
 }
