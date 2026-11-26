@@ -28,6 +28,9 @@ remarques
 *.key
 *.cert
 
+# Uploaded user files
+apps/backend-nest/uploads/
+
 # =========================
 # Monorepo Specifics (DefendSOC)
 # =========================
