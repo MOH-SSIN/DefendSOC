@@ -8,7 +8,7 @@ import MembersTable from "../components/MembersTable";
 
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import SearchBar from "@/components/ui/SearchBar";
-import InviteButton from "../components/InviteMemberButton";
+import InviteButton from "@/features/workspace/invitations/components/InviteMemberButton";
 import ChangeRoleModal from "../components/ChangeRoleModal";
 
 import InviteMemberModal from "../../invitations/components/InviteMemberModal";

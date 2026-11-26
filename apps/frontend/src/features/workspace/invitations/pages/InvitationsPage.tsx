@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useWorkspace } from "@/hooks/useWorkspace";
 
-import InviteMemberButton from "@/features/workspace/members/components/InviteMemberButton";
+import InviteMemberButton from "../components/InviteMemberButton";
 import InviteMemberModal from "../components/InviteMemberModal";
 
 import {
