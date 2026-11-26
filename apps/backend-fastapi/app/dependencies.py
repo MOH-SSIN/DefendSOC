@@ -51,7 +51,7 @@ async def require_workspace_access(
     access_token: str | None = Cookie(default=None),
 ) -> WorkspaceCtx:
     if DEV_MODE:
-        return WorkspaceCtx(auth_token=DEV_TOKEN_HASH, role="OWNER")
+        return WorkspaceCtx(auth_token=DEV_TOKEN_HASH, role="SOC_ADMIN")
 
     if not access_token:
         raise HTTPException(status_code=401, detail="Missing access token")
