@@ -1,24 +1,47 @@
-import { UserCheck, UserX, Trash2 } from "lucide-react";
+import { ArrowLeftRight, UserCheck, UserX, Trash2 } from "lucide-react";
 
 import type { WorkspaceMemberStatus } from "../types/members.types";
 
 interface MemberActionsProps {
     status: WorkspaceMemberStatus;
+    showChangeRole: boolean;
     onToggleStatus: () => void;
     onDelete: () => void;
+    onChangeRole: () => void;
     disabled?: boolean;
 }
 
 function MemberActions({
     status,
+    showChangeRole,
     onToggleStatus,
     onDelete,
+    onChangeRole,
     disabled = false,
 }: MemberActionsProps) {
     const isActive = status === "ACTIVE";
 
     return (
         <div className="flex items-center gap-2">
+            {/* Change Role: OWNER only */}
+            {showChangeRole && (
+                <button
+                    type="button"
+                    onClick={onChangeRole}
+                    disabled={disabled}
+                    title="Change member role"
+                    aria-label="Change member role"
+                    className="
+                        flex h-[34px] w-[34px] items-center justify-center
+                        rounded-lg border border-[#a78bfa]/20
+                        text-[#a78bfa] transition-colors
+                        hover:bg-[#a78bfa]/10
+                        disabled:cursor-not-allowed disabled:opacity-50
+                    "
+                >
+                    <ArrowLeftRight size={16} />
+                </button>
+            )}
             {/* Enable / Disable */}
             <button
                 type="button"

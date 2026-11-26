@@ -6,6 +6,7 @@ interface MemberRowProps {
     showRole: boolean;
     onToggleStatus: (member: WorkspaceMember) => void;
     onDelete: (member: WorkspaceMember) => void;
+    onChangeRole: (member: WorkspaceMember) => void;
     disabled?: boolean;
 }
 
@@ -14,6 +15,7 @@ function MemberRow({
     showRole,
     onToggleStatus,
     onDelete,
+    onChangeRole,
     disabled = false,
 }: MemberRowProps) {
     const roleStyles = {
@@ -73,8 +75,10 @@ function MemberRow({
             <td className="px-[22px] py-4">
                 <MemberActions
                     status={member.status}
+                    showChangeRole={showRole}
                     onToggleStatus={() => onToggleStatus(member)}
                     onDelete={() => onDelete(member)}
+                    onChangeRole={() => onChangeRole(member)}
                     disabled={disabled}
                 />
             </td>

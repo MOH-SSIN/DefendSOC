@@ -3,11 +3,13 @@ import { useEffect, useState, useCallback } from "react";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { getWorkspaceMembers, updateWorkspaceMember, removeWorkspaceMember } from "../services/members.service";
 import type { WorkspaceMember } from "../types/members.types";
+import type { WorkspaceRole } from "@/features/global/workspaces/types/workspace.types"
 import MembersTable from "../components/MembersTable";
 
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import SearchBar from "@/components/ui/SearchBar";
 import InviteButton from "../components/InviteMemberButton";
+import ChangeRoleModal from "../components/ChangeRoleModal";
 
 import InviteMemberModal from "../../invitations/components/InviteMemberModal";
 import {
@@ -15,6 +17,8 @@ import {
     createInvitation,
 } from "../../invitations/services/workspace-invitations.service";
 import type { CreateInvitationDto } from "../../invitations/types/workspace-invitations.types";
+
+type ChangeableRole = Exclude<WorkspaceRole, "OWNER">;
 
 function MembersPage() {
 	const workspace = useWorkspace();
@@ -30,6 +34,8 @@ function MembersPage() {
     const [searchQuery, setSearchQuery] = useState("");
 
     const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+
+    const [selectedRoleMember, setSelectedRoleMember] = useState<WorkspaceMember | null>(null);
 
 	const currentRole = workspace.members[0].role;
 	const showRole = currentRole === "OWNER";
@@ -164,6 +170,53 @@ function MembersPage() {
         await createInvitation(workspace.id, payload);
     };
 
+    function handleChangeRole(member: WorkspaceMember) {
+        setActionError("");
+        setSelectedRoleMember(member);
+    }
+
+    async function handleConfirmRoleChange(newRole: ChangeableRole) {
+        if (!selectedRoleMember || actionLoading) {
+            return;
+        }
+
+        try {
+            setActionLoading(true);
+            setActionError("");
+
+            const response = await updateWorkspaceMember(
+                workspace.id,
+                selectedRoleMember.user.id,
+                { role: newRole }
+            );
+
+            setMembers((currentMembers) =>
+                currentMembers.map((currentMember) =>
+                    currentMember.id === response.updatedMember.id
+                        ? response.updatedMember
+                        : currentMember
+                )
+            );
+
+            setSelectedRoleMember(null);
+        } catch (error) {
+            setActionError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to update member role."
+            );
+        } finally {
+            setActionLoading(false);
+        }
+    }
+
+    function handleCancelRoleChange() {
+        if (!actionLoading) {
+            setSelectedRoleMember(null);
+            setActionError("");
+        }
+    }
+
 	return (
 		<div>
 			<div className="flex items-center gap-2 text-sm">
@@ -201,7 +254,7 @@ function MembersPage() {
             </div>
 
 			{/* Action error */}
-            {actionError && (
+            {actionError && !selectedRoleMember && (
                 <p className="mb-4 text-sm text-[#e58a93]">
                     {actionError}
                 </p>
@@ -221,6 +274,7 @@ function MembersPage() {
 					showRole={showRole}
 					onToggleStatus={handleToggleStatus}
 					onDelete={handleDelete}
+                    onChangeRole={handleChangeRole}
 					disabled={actionLoading}
 				/>
 			)}
@@ -235,6 +289,16 @@ function MembersPage() {
                 onConfirm={handleConfirmDelete}
                 onCancel={handleCancelDelete}
             />
+
+            {showRole && (
+                <ChangeRoleModal
+                    member={selectedRoleMember}
+                    loading={actionLoading}
+                    error={actionError}
+                    onClose={handleCancelRoleChange}
+                    onConfirm={handleConfirmRoleChange}
+                />
+            )}
 
             {currentRole !== "ANALYST" && (
                 <InviteMemberModal
