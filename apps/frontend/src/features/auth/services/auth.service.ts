@@ -12,7 +12,11 @@ import type {
     ResetPasswordCredentials,
     ResetPasswordResponse,
     VerifyLogin2faCredentials,
-    VerifyLogin2faResponse
+    VerifyLogin2faResponse,
+
+    EnableTwoFactorResponse,
+    VerifyTwoFactorSetupCredentials,
+    DisableTwoFactorCredentials,
 } from '../types/auth.types';
 
 export async function login(
@@ -115,6 +119,45 @@ export async function loginWithTwoFactor(
 {
     return apiFetch<VerifyLogin2faResponse> (
         "/api/v1/auth/2fa/login",
+        {
+            method: "POST",
+            body: JSON.stringify(credentials),
+        }
+    );
+}
+
+// Enable Two-Factor Authentication
+export async function enableTwoFactor(): Promise<EnableTwoFactorResponse>
+{
+    return apiFetch<EnableTwoFactorResponse>(
+        "/api/v1/auth/2fa/enable",
+        {
+            method: "POST",
+        }
+    );
+}
+
+// Verify Two-Factor Setup
+export async function verifyTwoFactorSetup(
+    credentials: VerifyTwoFactorSetupCredentials
+): Promise<{ message: string }>
+{
+    return apiFetch<{ message: string }>(
+        "/api/v1/auth/2fa/verify-setup",
+        {
+            method: "POST",
+            body: JSON.stringify(credentials),
+        }
+    );
+}
+
+// Disable Two-Factor Authentication
+export async function disableTwoFactor(
+    credentials: DisableTwoFactorCredentials
+): Promise<{ message: string }>
+{
+    return apiFetch<{ message: string }>(
+        "/api/v1/auth/2fa/disable",
         {
             method: "POST",
             body: JSON.stringify(credentials),

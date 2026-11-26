@@ -84,3 +84,23 @@ export interface VerifyLogin2faResponse
     message: string;
     user: User;
 }
+
+// Enable 2FA Response
+export interface EnableTwoFactorResponse
+{
+    message: string;
+    qrCode: string;
+}
+
+// Verify 2FA Setup
+export interface VerifyTwoFactorSetupCredentials
+{
+    code: string;
+}
+
+// Disable 2FA
+export interface DisableTwoFactorCredentials
+{
+    code: string;
+    password?: string;
+}
