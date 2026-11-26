@@ -55,13 +55,13 @@ function InvitationCard({
     return (
         <article
             className={`
-                grid grid-cols-1 items-center gap-[18px]
+                grid grid-cols-1 items-center gap-5
                 rounded-2xl border border-[#ffffff14]
                 border-l-4 ${roleClass}
                 bg-[linear-gradient(160deg,#ffffff0b,#ffffff03),#0b0c24]
-                p-[22px] sm:grid-cols-2
+                p-4 sm:grid-cols-2 sm:gap-6 sm:p-5
                 lg:grid-cols-[1.1fr_1.4fr_1fr_auto]
-                lg:gap-6 lg:py-[22px] lg:pl-[26px] lg:pr-[26px]
+                lg:gap-6 lg:px-[26px] lg:py-[22px]
                 transition-colors hover:border-t-[#6d8cff44]
             `}
         >
@@ -76,7 +76,11 @@ function InvitationCard({
                 </span>
 
                 <span className="text-[13px] text-[#8d93b8]">
-                    {senderRole === "OWNER" ? "Owner" : senderRole === "SOC_ADMIN" ? "SOC Admin" : "Unknown role"}
+                    {senderRole === "OWNER"
+                        ? "Owner"
+                        : senderRole === "SOC_ADMIN"
+                            ? "SOC Admin"
+                            : "Unknown role"}
                 </span>
             </div>
 
@@ -122,12 +126,13 @@ function InvitationCard({
                 type="button"
                 onClick={() => onCancel(invitation.id)}
                 className="
-                    inline-flex h-[38px] cursor-pointer items-center
-                    justify-center gap-2 whitespace-nowrap rounded-[10px]
-                    border border-[#ff4d5e33] bg-transparent px-4
-                    text-[13.5px] font-semibold text-[#e58a93]
-                    transition-colors hover:border-[#ff4d5e5c]
-                    hover:bg-[#ff4d5e14]
+                    inline-flex h-[38px] w-full cursor-pointer
+                    items-center justify-center gap-2 whitespace-nowrap
+                    rounded-[10px] border border-[#ff4d5e33]
+                    bg-transparent px-4 text-[13.5px] font-semibold
+                    text-[#e58a93] transition-colors
+                    hover:border-[#ff4d5e5c] hover:bg-[#ff4d5e14]
+                    sm:col-span-2 lg:col-span-1 lg:w-auto
                 "
             >
                 <X size={16} />
