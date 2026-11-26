@@ -4,11 +4,13 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 
 import InviteMemberButton from "../components/InviteMemberButton";
 import InviteMemberModal from "../components/InviteMemberModal";
+import InvitationCard from "../components/InvitationCard";
 
 import {
 	searchUsersForInvitation,
 	createInvitation,
 	getWorkspaceInvitations,
+	cancelWorkspaceInvitation,
 } from "../services/workspace-invitations.service";
 
 import type {
@@ -66,6 +68,19 @@ function InvitationsPage() {
 		await loadInvitations();
 	};
 
+	const handleCancelInvitation = async (invitationId: string) => {
+		try {
+			await cancelWorkspaceInvitation(workspace.id, invitationId);
+			await loadInvitations();
+		} catch (error) {
+			setError(
+				error instanceof Error
+					? error.message
+					: "Failed to cancel invitation."
+			);
+		}
+	};
+
 return (
     <div>
         {/* Page header */}
@@ -117,33 +132,15 @@ return (
                 </p>
             </div>
         ) : (
-            <div className="mx-auto max-w-[1040px] space-y-4">
-                {invitations.map((invitation) => (
-                    <div key={invitation.id} className="border-b border-[#ffffff14] py-4">
-                        <p>
-                            Invited user: {invitation.invitedUser.username}
-                        </p>
-
-                        <p>
-                            Email: {invitation.invitedUser.email}
-                        </p>
-
-                        <p>
-                            Role: {invitation.role}
-                        </p>
-
-                        <p>
-                            Sent by: {invitation.senderUser.username}
-                        </p>
-
-                        <p>
-                            Sent at: {new Date(
-                                invitation.createdAt
-                            ).toLocaleString()}
-                        </p>
-                    </div>
-                ))}
-            </div>
+			<div className="mx-auto grid max-w-[1040px] gap-4">
+				{invitations.map((invitation) => (
+					<InvitationCard
+						key={invitation.id}
+						invitation={invitation}
+						onCancel={handleCancelInvitation}
+					/>
+				))}
+			</div>
         )}
 
         {/* Invite modal */}
