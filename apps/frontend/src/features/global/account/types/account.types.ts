@@ -5,7 +5,6 @@ export interface UpdateProfileCredentials
 {
     username?: string;
     bio?: string;
-    avatarUrl?: string;
 }
 
 // Change Password
