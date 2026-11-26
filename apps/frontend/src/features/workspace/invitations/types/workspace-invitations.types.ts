@@ -15,6 +15,12 @@ export interface CreateInvitationDto {
     message?: string;
 }
 
+export interface InvitationUser {
+    id: string;
+    username: string;
+    email: string;
+}
+
 export interface Invitation {
     id: string;
     workspaceId: string;
@@ -25,14 +31,20 @@ export interface Invitation {
     message: string | null;
     createdAt: string;
     updatedAt: string;
-    invitedUser: {
-        id: string;
-        username: string;
-        email: string;
-    };
+    invitedUser: InvitationUser;
+    senderUser: InvitationUser;
 }
 
 export interface CreateInvitationResponse {
     message: string;
     invitation: Invitation;
+}
+
+export interface GetWorkspaceInvitationsResponse {
+    count: number;
+    invitations: Invitation[];
+}
+
+export interface CancelInvitationResponse {
+    message: string;
 }
