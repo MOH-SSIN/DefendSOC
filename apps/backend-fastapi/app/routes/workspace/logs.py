@@ -104,19 +104,3 @@ def get_log_filters(
         "event_types": event_types,
         "sources": sources,
     }
-
-
-@router.get("/logs/{log_id}")
-def get_log(
-    log_id: int,
-    ctx: WorkspaceCtx = Depends(require_workspace_access),
-    session: Session = Depends(get_session),
-):
-    if ctx.role not in ("SOC_ADMIN", "SOC_ANALYST"):
-        raise HTTPException(status_code=403, detail="Insufficient permissions")
-
-    tid = token_id_for(session, ctx.auth_token)
-    log = session.get(Log, log_id)
-    if log is None or log.token_id != tid:
-        raise HTTPException(status_code=404, detail="Log not found")
-    return log
