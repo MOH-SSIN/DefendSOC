@@ -72,16 +72,24 @@ function AvatarUpload({
             {/* Avatar actuel */}
             <div className="relative">
                 {previewUrl ? (
-                    <img
-                        src={previewUrl}
-                        alt="Avatar preview"
-                        className="h-full w-full object-cover"
-                    />
+                    <div className="relative h-[104px] w-[104px] shrink-0">
+                        <div className="h-full w-full overflow-hidden rounded-full">
+                            <img
+                                src={previewUrl}
+                                alt="Avatar preview"
+                                className="h-full w-full object-cover"
+                            />
+                        </div>
+                    </div>
                 ) : (
-                    <Avatar
-                        size="lg"
-                        className="!h-full !w-full"
-                    />
+                    <div className="relative h-[104px] w-[104px] shrink-0">
+                        <div className="h-full w-full overflow-hidden rounded-full">
+                            <Avatar
+                                size="lg"
+                                className="!h-full !w-full"
+                            />
+                        </div>
+                    </div>
                 )}
 
                 {/* Bouton crayon */}
