@@ -1,3 +1,4 @@
+
 import { X } from "lucide-react";
 
 import type { Invitation } from "../types/workspace-invitations.types";
@@ -42,10 +43,6 @@ function InvitationCard({
     invitation,
     onCancel,
 }: InvitationCardProps) {
-    const roleClass = invitation.role === "SOC_ADMIN"
-        ? "border-l-[#a78bfa]"
-        : "border-l-[#38bdf8]";
-
     const sentAt = getRelativeTime(invitation.createdAt);
 
     const senderRole = invitation.senderUser.workspaceMembers.find(
@@ -54,16 +51,15 @@ function InvitationCard({
 
     return (
         <article
-            className={`
+            className="
                 grid grid-cols-1 items-center gap-5
                 rounded-2xl border border-[#ffffff14]
-                border-l-4 ${roleClass}
                 bg-[linear-gradient(160deg,#ffffff0b,#ffffff03),#0b0c24]
                 p-4 sm:grid-cols-2 sm:gap-6 sm:p-5
                 lg:grid-cols-[1.1fr_1.4fr_1fr_auto]
                 lg:gap-6 lg:px-[26px] lg:py-[22px]
                 transition-colors hover:border-t-[#6d8cff44]
-            `}
+            "
         >
             {/* Sender */}
             <div className="flex min-w-0 flex-col gap-0.5">
