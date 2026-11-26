@@ -1,3 +1,5 @@
+import type { WorkspaceRole } from "@/features/global/workspaces/types/workspace.types";
+
 export type InvitationRole = "SOC_ADMIN" | "ANALYST";
 
 export type InvitationStatus = "PENDING";
@@ -21,6 +23,13 @@ export interface InvitationUser {
     email: string;
 }
 
+export interface InvitationSender extends InvitationUser {
+    workspaceMembers: {
+        workspaceId: string;
+        role: WorkspaceRole;
+    }[];
+}
+
 export interface Invitation {
     id: string;
     workspaceId: string;
@@ -32,7 +41,7 @@ export interface Invitation {
     createdAt: string;
     updatedAt: string;
     invitedUser: InvitationUser;
-    senderUser: InvitationUser;
+    senderUser: InvitationSender;
 }
 
 export interface CreateInvitationResponse {

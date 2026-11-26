@@ -228,7 +228,17 @@ export class InvitationsService {
                     select: { id: true, username: true, email: true },
                 },
                 senderUser: {
-                    select: { id: true, username: true, email: true },
+                    select: { 
+                        id: true,
+                        username: true,
+                        email: true,
+                        workspaceMembers: {
+                            select: {
+                                workspaceId: true,
+                                role: true,
+                            },
+                        },
+                    },
                 },
             },
             orderBy: { createdAt: 'desc' },
