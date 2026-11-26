@@ -43,7 +43,7 @@ export class FriendshipsService {
             if (existing.senderId === senderId) {
                 throw new ConflictException('A friend request to this operator is already pending.');
             }
-            throw new ConflictException('This operator has already sent you a request. Accept their pending invitation instead.');
+            throw new ConflictException('This User has already sent you a request. Accept their pending invitation.');
         }
     }
 
@@ -73,7 +73,7 @@ export class FriendshipsService {
             notification: {
                 senderId: senderId,
                 type: NotificationType.FRIEND_REQUEST,
-                title: `New Friend Request from ${friendship.sender.username}`,
+                title: `New Request from ${friendship.sender.username}`,
                 message: message || `${friendship.sender.username} wants to add you as a friend.`,
             },
         });

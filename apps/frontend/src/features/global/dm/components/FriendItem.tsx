@@ -31,9 +31,9 @@ export function FriendItem({
           onSelect();
         }
       }}
-      className={`group flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition ${
+      className={`group flex cursor-pointer items-center justify-between gap-3 border-0 px-0 py-2 transition ${
         isSelected
-          ? 'border-cyan-500/40 bg-cyan-500/10 shadow-[0_0_20px_rgba(6,182,212,0.08)]'
+          ? 'border-cyan-500/40 shadow-[0_0_20px_rgba(6,182,212,0.08)]'
           : 'border-transparent bg-transparent hover:border-slate-800 hover:bg-[#131C31]/80'
       }`}
     >
@@ -69,11 +69,11 @@ export function FriendItem({
               isSelected ? 'text-cyan-300' : 'text-slate-100'
             }`}
           >
-            {friend.username}
+            {friend.username.charAt(0).toUpperCase() + friend.username.slice(1)}
           </p>
           <p className="font-mono text-[10px] tracking-wide uppercase">
             {isOnline ? (
-              <span className="text-emerald-400">ACTIVE NODE</span>
+              <span className="text-emerald-400">ONLINE</span>
             ) : (
               <span className="text-slate-500">OFFLINE</span>
             )}

@@ -815,6 +815,9 @@ export class UsersService
               id: true,
               username: true,
               avatarUrl: true,
+              isEmailVerified: true,
+              email: true,
+              bio: true,
           },
           take: 10, // to prevent massive payloads (10 is a reasonable limit for a dropdown search)
           orderBy: {

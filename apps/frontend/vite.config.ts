@@ -3,14 +3,13 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
 
-const srcPath = fileURLToPath(
-  new URL('./src', import.meta.url)
-);
+const srcPath = fileURLToPath(new URL('./src', import.meta.url));
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
 
-  envDir: '../../.env',
+  // Must be the directory containing .env, not the .env file itself
+  envDir: '../../',
 
   resolve: {
     alias: {
@@ -19,7 +18,7 @@ export default defineConfig({
   },
 
   server: {
-    port: 3173,
+    port: 5173,
     proxy: {
       '/api': {
         target: 'http://localhost:3166',
@@ -28,6 +27,7 @@ export default defineConfig({
       '/socket.io': {
         target: 'http://localhost:3166',
         ws: true,
+        changeOrigin: true,
       },
     },
   },

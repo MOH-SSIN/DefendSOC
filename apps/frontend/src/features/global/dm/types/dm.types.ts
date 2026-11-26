@@ -3,8 +3,10 @@ export type FriendshipStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
 export interface OperatorProfile {
   id: string;
   username: string;
-  email?: string;
+  email: string;
   avatarUrl: string | null;
+  isEmailVerified?: boolean;
+  bio?: string | null;
 }
 
 export interface FriendshipRecord {
@@ -12,13 +14,13 @@ export interface FriendshipRecord {
   senderId: string;
   receiverId: string;
   status: FriendshipStatus;
-  createdAt: string;
-  updatedAt?: string;
   sender?: OperatorProfile;
   receiver?: OperatorProfile;
+  createdAt: string;
+  updatedAt?: string;
 }
 
-export interface FriendRosterEntry {
+export interface FriendEntry {
   friendshipId?: string;
   friend: OperatorProfile;
 }

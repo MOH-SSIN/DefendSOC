@@ -1,5 +1,5 @@
-import { Controller, Post, Body, Inject, Get, UseGuards, Param, Query, BadRequestException, ParseUUIDPipe } from '@nestjs/common';
-import { ChatGateway } from '../chat/chat.gateway.js';
+import { Controller, Post, Body, Inject, Get, UseGuards, Param, Query, BadRequestException, ParseUUIDPipe, UnauthorizedException } from '@nestjs/common';
+// import { ChatGateway } from '../chat/chat.gateway.js';
 import { FriendshipsService } from './friendships.service.js';
 import { RespondFriendRequestDto } from './dto/respond-friend-request.dto.js';
 import { SendFriendRequestDto } from './dto/send-friend-request.dto.js';
@@ -11,8 +11,6 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 export class FriendshipsController {
   constructor(
     private readonly friendshipsService: FriendshipsService,
-    // @Inject(ChatGateway)
-    // private readonly chatGateway: ChatGateway
   ) { }
 
   // =============== GET ALL FRIENDSHIPS =================
@@ -32,7 +30,6 @@ export class FriendshipsController {
     @CurrentUser('userId') id: string,
     @Query('status') status?: string
   ) {
-    console.log(`Fetching all friendships for userId: ${id} with status: ${status}`);
     if (!id) {
       throw new BadRequestException('User ID is required to fetch friendships.');
     }
@@ -42,7 +39,6 @@ export class FriendshipsController {
     if (!['ACCEPTED', 'PENDING', 'REJECTED'].includes(status)) {
       throw new BadRequestException('Invalid status provided. Must be one of ACCEPTED, PENDING, or REJECTED.');
     }
-    console.log(`Fetching all friendship requests for id: ${id} with status: ${status}`);
     return await this.friendshipsService.getFriendshipsByStatus(id, status as 'ACCEPTED' | 'PENDING' | 'REJECTED');
   }
   // =============== SEND FRIENDSHIP REQUESTS =================
@@ -84,9 +80,12 @@ export class FriendshipsController {
   // =============== Delete Or Cancel FRIENDSHIP =================
   @Post('friend-request-delete/:friendshipId')
   async deleteFriendRequest(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('userId') userId: string,
     @Param('friendshipId', ParseUUIDPipe) friendshipId: string,
   ) {
+    if (!userId || typeof userId !== 'string') {
+      throw new UnauthorizedException('Invalid authenticated user ID.');
+    }
     return this.friendshipsService.deleteFriendship(userId, friendshipId);
   }
 
