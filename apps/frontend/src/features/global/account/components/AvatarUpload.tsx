@@ -1,6 +1,10 @@
-import { useRef, useState, type ChangeEvent } from "react";
+import {
+    useEffect,
+    useRef,
+    useState,
+    type ChangeEvent
+} from "react";
 
-// Remplace ce chemin par le chemin réel de ton composant Avatar.
 import Avatar from "@/components/ui/Avatar";
 
 interface AvatarUploadProps
@@ -17,6 +21,17 @@ function AvatarUpload({
     const inputRef = useRef<HTMLInputElement>(null);
 
     const [error, setError] = useState("");
+
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (previewUrl)
+            {
+                URL.revokeObjectURL(previewUrl);
+            }
+        };
+    }, [previewUrl]);
 
     const handleFileChange = (
         event: ChangeEvent<HTMLInputElement>
@@ -44,6 +59,9 @@ function AvatarUpload({
 
         setError("");
 
+        const temporaryUrl = URL.createObjectURL(file);
+        setPreviewUrl(temporaryUrl);
+
         onFileSelect(file);
 
         event.target.value = "";
@@ -53,7 +71,18 @@ function AvatarUpload({
         <div className="flex flex-col items-center gap-3">
             {/* Avatar actuel */}
             <div className="relative">
-                <Avatar size="lg" />
+                {previewUrl ? (
+                    <img
+                        src={previewUrl}
+                        alt="Avatar preview"
+                        className="h-full w-full object-cover"
+                    />
+                ) : (
+                    <Avatar
+                        size="lg"
+                        className="!h-full !w-full"
+                    />
+                )}
 
                 {/* Bouton crayon */}
                 <button
