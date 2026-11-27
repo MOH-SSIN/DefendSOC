@@ -7,19 +7,19 @@ function ProtectedRoute() {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <Loading />
-    );
+	return (
+	  <Loading />
+	);
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+	return <Navigate to="/login" replace />;
   }
 
   return (
-    <SocketProvider>
-      <Outlet />
-    </SocketProvider>
+	<SocketProvider>
+	  <Outlet />
+	</SocketProvider>
   );
 }
 
