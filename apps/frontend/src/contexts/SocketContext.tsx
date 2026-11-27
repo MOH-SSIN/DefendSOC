@@ -141,6 +141,13 @@ export function SocketProvider({ children }: { children: ReactNode }) {
                 if (prev.some((n) => n.id === incoming.id)) return prev;
                 return [incoming, ...prev];
             });
+
+            if (
+                incoming.type === 'FRIEND_REQUEST' ||
+                incoming.type === 'FRIEND_REQUEST_ACCEPTED'
+            ) {
+                window.dispatchEvent(new Event('defendsoc:friends-updated'));
+            }
         };
 
         const handleWsError = (payload: { message?: string } | string) => {
@@ -151,17 +158,31 @@ export function SocketProvider({ children }: { children: ReactNode }) {
             setLastSocketError(msg);
         };
 
-        const handleNotificationRemoved = (payload: { type: string; senderUsername: string }) => {
+        const handleNotificationRemoved = (payload: {
+            type: string;
+            senderUsername: string;
+        }) => {
             setNotifications((prev) =>
                 prev.filter(
                     (n) =>
                         !(
                             n.type === payload.type &&
-                            n.title?.toLowerCase().includes(payload.senderUsername.toLowerCase())
+                            n.title
+                                ?.toLowerCase()
+                                .includes(payload.senderUsername.toLowerCase())
                         )
                 )
             );
-        }
+        };
+
+        const handleFriendshipRemoved = (payload: {
+            friendshipId: string;
+            status: string;
+        }) => {
+            window.dispatchEvent(
+                new CustomEvent('defendsoc:friends-updated', { detail: payload })
+            );
+        };
 
         activeSocket.on('connect', handleConnect);
         activeSocket.on('disconnect', handleDisconnect);
@@ -169,9 +190,11 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         activeSocket.on('online_users_list', handleOnlineUsersList);
         activeSocket.on('presence.update', handlePresenceUpdate);
         activeSocket.on('new.notification', handleIncomingNotification);
+        activeSocket.on('remove.notification', handleNotificationRemoved);
+        activeSocket.on('friendship.removed', handleFriendshipRemoved);
+        activeSocket.on('friendship.dispatch', handleIncomingNotification);
         activeSocket.on('alert.new', handleIncomingNotification);
         activeSocket.on('new.error', handleWsError);
-        activeSocket.on('notification.removed', handleNotificationRemoved);
 
         // 3. Open the authenticated handshake
         if (!activeSocket.connected) {
@@ -188,9 +211,11 @@ export function SocketProvider({ children }: { children: ReactNode }) {
             activeSocket.off('online_users_list', handleOnlineUsersList);
             activeSocket.off('presence.update', handlePresenceUpdate);
             activeSocket.off('new.notification', handleIncomingNotification);
+            activeSocket.off('remove.notification', handleNotificationRemoved);
+            activeSocket.off('friendship.removed', handleFriendshipRemoved);
+            activeSocket.off('friendship.dispatch', handleIncomingNotification);
             activeSocket.off('alert.new', handleIncomingNotification);
             activeSocket.off('new.error', handleWsError);
-            activeSocket.off('notification.removed', handleNotificationRemoved);
             activeSocket.disconnect();
         };
     }, [user, refreshNotifications]);

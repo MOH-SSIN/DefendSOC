@@ -1,8 +1,9 @@
+import { apiFetch } from '@/lib/api';
 import type {
   ChatMessage,
   DirectChannel,
   DmSessionPayload,
-  FriendRosterEntry,
+  FriendEntry,
   FriendshipRecord,
   OperatorProfile,
   RespondFriendRequestPayload,
@@ -31,111 +32,60 @@ function unwrapData<T>(payload: ApiEnvelope<T> | T): T {
 }
 
 export const dmService = {
+  // Pending friend requests "Pending"
   async getPendingRequests(): Promise<FriendshipRecord[]> {
-    const response = await fetch(`${FRIENDS_API}/requests`, {
-      method: 'GET',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-    });
+    const raw = await apiFetch<ApiEnvelope<FriendshipRecord[]> | FriendshipRecord[]>(
+      `${FRIENDS_API}/requests/status?status=PENDING`
+    );
+    const friendships = unwrapData(raw);
 
-    if (!response.ok) {
-      throw new Error('Failed to fetch friend requests');
-    }
-
-    const raw: ApiEnvelope<FriendshipRecord[]> | FriendshipRecord[] =
-      await response.json();
-    const list = unwrapData(raw);
-    return Array.isArray(list) ? list : [];
+    return Array.isArray(friendships) ? friendships : [];
   },
 
-  async getAcceptedFriends(currentUserId: string): Promise<FriendRosterEntry[]> {
-    // 1. Primary endpoint: GET /api/v1/friends
-    const primaryRes = await fetch(FRIENDS_API, {
-      method: 'GET',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+  // Accepted friends "Accepted"
+  async getAcceptedFriends(currentUserId: string): Promise<FriendEntry[]> {
+    const raw = await apiFetch<ApiEnvelope<FriendshipRecord[]> | FriendshipRecord[]>(
+      `${FRIENDS_API}/requests/status?status=ACCEPTED`
+    );
+    const friendships = unwrapData(raw);
+
+    if (!Array.isArray(friendships)) return [];
+
+    return friendships.flatMap((f) => {
+      const friend = f.senderId === currentUserId ? f.receiver : f.sender;
+      return friend ? [{ friendshipId: f.id, friend }] : [];
     });
-
-    if (primaryRes.ok) {
-      const raw = await primaryRes.json();
-      const list = unwrapData<unknown[]>(raw);
-      if (Array.isArray(list)) {
-        return list.map((item: unknown) => {
-          const record = item as FriendshipRecord & OperatorProfile;
-          // Shape A: FriendshipRecord containing sender & receiver
-          if (record.sender && record.receiver) {
-            const friend =
-              record.senderId === currentUserId
-                ? record.receiver
-                : record.sender;
-            return { friendshipId: record.id, friend };
-          }
-          // Shape B: Direct OperatorProfile object
-          return { friend: record };
-        });
-      }
-    }
-
-    // 2. Fallback: derive accepted friends from GET /api/v1/friends/requests
-    const allRequests = await this.getPendingRequests();
-    return allRequests
-      .filter((r) => r.status === 'ACCEPTED')
-      .map((r) => {
-        const friend =
-          r.senderId === currentUserId ? r.receiver : r.sender;
-        return {
-          friendshipId: r.id,
-          friend: friend ?? {
-            id: r.senderId === currentUserId ? r.receiverId : r.senderId,
-            username: 'Operator',
-            avatarUrl: null,
-          },
-        };
-      });
   },
-
-  async searchOperators(query: string): Promise<OperatorProfile[]> {
+  // search for users
+  async searchUser(query: string): Promise<OperatorProfile[]> {
     const trimmed = query.trim();
     if (!trimmed) return [];
 
-    const response = await fetch(
-      `${USERS_API}/search?search=${encodeURIComponent(trimmed)}`,
-      {
-        method: 'GET',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-      }
-    );
-
-    if (!response.ok) {
+    try {
+      const raw = await apiFetch<ApiEnvelope<OperatorProfile[]> | OperatorProfile[]>(
+        `${USERS_API}/search?search=${encodeURIComponent(trimmed)}`
+      );
+      const list = unwrapData(raw);
+      return Array.isArray(list) ? list : [];
+    } catch {
       return [];
     }
-
-    const raw = await response.json();
-    const list = unwrapData<OperatorProfile[]>(raw);
-    return Array.isArray(list) ? list : [];
   },
-
+  // send friend request
   async sendFriendRequest(
     targetId: string,
     message?: string
   ): Promise<{ success: boolean; message?: string }> {
-    const response = await fetch(`${FRIENDS_API}/friend-request-send`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        targetId,
-        ...(message?.trim() ? { message: message.trim() } : {}),
-      }),
-    });
-
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(data?.message || 'Unable to send friend request');
-    }
-
-    return data;
+    return apiFetch<{ success: boolean; message?: string }>(
+      `${FRIENDS_API}/friend-request-send`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          targetId,
+          ...(message?.trim() ? { message: message.trim() } : {}),
+        }),
+      }
+    );
   },
 
   async resolveSenderIdFromNotification(notification: {
@@ -175,63 +125,36 @@ export const dmService = {
   async respondToFriendRequest(
     payload: RespondFriendRequestPayload
   ): Promise<{ success: boolean; message?: string; channelId?: string }> {
-    const response = await fetch(`${FRIENDS_API}/friend-request-respond`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(
-        data?.message || `Failed to ${payload.status.toLowerCase()} request`
-      );
-    }
-
-    return data;
+    return apiFetch<{ success: boolean; message?: string; channelId?: string }>(
+      `${FRIENDS_API}/friend-request-respond`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
   },
 
   async removeOrCancelFriendship(friendshipId: string): Promise<void> {
-    const response = await fetch(
-      `${FRIENDS_API}/friend-request-delete/${friendshipId}`,
-      {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-      }
-    );
-
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      throw new Error(data?.message || 'Failed to update roster connection');
-    }
+    await apiFetch<void>(`${FRIENDS_API}/friend-request-delete/${friendshipId}`, {
+      method: 'POST',
+    });
   },
 
   async openGlobalDmChannel(targetUserId: string): Promise<DmSessionPayload> {
-    const response = await fetch(
-      `${CHAT_API}/dm-chat-channel?targetId=${encodeURIComponent(targetUserId)}`,
-      {
-        method: 'GET',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-      }
+    const raw = await apiFetch<{
+      channelData?: DirectChannel;
+      channel?: DirectChannel;
+      messages?: ChatMessage[];
+    } & DirectChannel>(
+      `${CHAT_API}/dm-chat-channel?targetId=${encodeURIComponent(targetUserId)}`
     );
 
-    const raw = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(raw?.message || 'Unable to initialize encrypted DM room');
-    }
-
-    // Handles { channelData, messages } from ChatController.getDmChatChannel
     const channelObj: DirectChannel = raw.channelData ?? raw.channel ?? raw;
     const resolvedId = channelObj.channelId || channelObj.id;
-
     const rawMessages: ChatMessage[] = Array.isArray(raw.messages)
       ? raw.messages
-      : [];
+      : []; 
 
-    // Ensure chronological order (oldest -> newest)
     const sortedMessages = [...rawMessages].sort(
       (a, b) =>
         new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
@@ -251,26 +174,19 @@ export const dmService = {
     page = 1,
     limit = 30
   ): Promise<ChatMessage[]> {
-    const response = await fetch(
-      `${CHAT_API}/channels/${encodeURIComponent(channelId)}/messages?page=${page}&limit=${limit}`,
-      {
-        method: 'GET',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-      }
-    );
+    try {
+      const raw = await apiFetch<ApiEnvelope<ChatMessage[]> | ChatMessage[]>(
+        `${CHAT_API}/channels/${encodeURIComponent(channelId)}/messages?page=${page}&limit=${limit}`
+      );
+      const list = unwrapData(raw);
+      if (!Array.isArray(list)) return [];
 
-    if (!response.ok) {
+      return [...list].sort(
+        (a, b) =>
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
+    } catch {
       return [];
     }
-
-    const raw = await response.json();
-    const list = unwrapData<ChatMessage[]>(raw);
-    if (!Array.isArray(list)) return [];
-
-    return [...list].sort(
-      (a, b) =>
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    );
   },
 };

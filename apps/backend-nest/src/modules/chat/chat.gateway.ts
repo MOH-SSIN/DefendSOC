@@ -190,8 +190,20 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     type: string;
     senderUsername: string;
   }) {
-    const personalRoom = `user_${payload.targetUserId}`;
-    this.server.to(personalRoom).emit('notification.removed', payload);
+    this.server
+      .to(`user_${payload.targetUserId}`)
+      .emit('notification.removed', payload);
+  }
+
+  @OnEvent('friendship.removed')
+  handleFriendshipRemoved(payload: {
+    targetUserId: string;
+    friendshipId: string;
+    status: string;
+  }) {
+    this.server
+      .to(`user_${payload.targetUserId}`)
+      .emit('friendship.removed', payload);
   }
 
   @OnEvent(WS_EVENTS.CHANNEL_DYNAMIC_JOIN)

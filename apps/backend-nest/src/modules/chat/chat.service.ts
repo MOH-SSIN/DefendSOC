@@ -57,28 +57,35 @@ export class ChatService {
 
     // ================= GET CHANNEL MESSAGES =================
     async getChannelMessages(channelId: string, userId: string, limit: number) {
-        console.log(`💬 Fetching messages for channel ${channelId} by user ${userId}`);
         const messages = await this.prisma.message.findMany({
             where: { channelId },
-            orderBy: { createdAt: 'desc' },
             take: limit,
+            orderBy: { createdAt: 'desc' },
             include: {
                 sender: {
-                    select: { username: true, avatarUrl: true },
+                    select: {
+                        id: true,
+                        username: true,
+                        avatarUrl: true,
+                    },
                 },
             },
         });
-        console.log(`💬 Retrieved ${messages.length} messages for channel ${channelId} by user ${userId}`);
-        // 3. Reverse the array
-        return messages.map(msg => ({
-            id: msg.id,
-            content: msg.content,
-            createdAt: msg.createdAt,
-            sender: {
-                username: msg.sender.username,
-                avatarUrl: msg.sender.avatarUrl,
-            },
-        })).reverse();
+
+        return messages
+            .map((msg) => ({
+                id: msg.id,
+                channelId: msg.channelId,
+                senderId: msg.senderId,
+                content: msg.content,
+                createdAt: msg.createdAt,
+                sender: {
+                    id: msg.sender.id,
+                    username: msg.sender.username,
+                    avatarUrl: msg.sender.avatarUrl,
+                },
+            }))
+            .reverse();
     }
 
     // ================= WORKSPACE DM CHANNELS =================

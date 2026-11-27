@@ -1,8 +1,9 @@
-import { MessageSquare, UserMinus } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import type { OperatorProfile } from '../types/dm.types';
+import UserAvatar from '@/components/ui/UserAvatar';
 
 interface FriendItemProps {
-  friend: OperatorProfile;
+  friend: OperatorProfile & { bio?: string | null; email?: string | null };
   friendshipId?: string;
   isOnline: boolean;
   isSelected: boolean;
@@ -18,7 +19,10 @@ export function FriendItem({
   onSelect,
   onRemove,
 }: FriendItemProps) {
-  const initials = friend.username.slice(0, 2).toUpperCase();
+  const displayName =
+    friend.username.charAt(0).toUpperCase() + friend.username.slice(1);
+  const subtitle =
+    friend.bio?.trim() || friend.email?.trim() || 'Direct encrypted channel';
 
   return (
     <div
@@ -31,79 +35,55 @@ export function FriendItem({
           onSelect();
         }
       }}
-      className={`group flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition ${
+      className={`group relative flex cursor-pointer items-center justify-between gap-3 rounded-2xl px-3.5 py-3 transition-all duration-150 ${
         isSelected
-          ? 'border-cyan-500/40 bg-cyan-500/10 shadow-[0_0_20px_rgba(6,182,212,0.08)]'
-          : 'border-transparent bg-transparent hover:border-slate-800 hover:bg-[#131C31]/80'
+          ? 'bg-[#192334] shadow-[inset_3px_0_0_0_#38bdf8]'
+          : 'bg-transparent hover:bg-[#131B2B]'
       }`}
     >
+      {/* Left: Rounded-Square Avatar + Status Dot */}
       <div className="flex min-w-0 items-center gap-3">
-        {/* Avatar + Live Presence Dot */}
-        <div className="relative shrink-0">
-          {friend.avatarUrl ? (
-            <img
-              src={friend.avatarUrl}
-              alt={friend.username}
-              className="h-9 w-9 rounded-lg border border-slate-700 object-cover"
-            />
-          ) : (
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-[#0F172A] font-mono text-xs font-bold text-cyan-400">
-              {initials}
-            </div>
-          )}
-
+        <div className="relative shrink-0 [&_img]:rounded-xl [&>div]:rounded-xl">
+          <UserAvatar operator={friend} size="md" />
           <span
-            title={isOnline ? 'Online' : 'Offline'}
-            className={`absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#0B1120] ${
-              isOnline
-                ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]'
-                : 'bg-slate-600'
-            }`}
+            className={`absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full ring-2 ${
+              isSelected
+                ? 'ring-[#192334]'
+                : 'ring-[#0B101B] group-hover:ring-[#131B2B]'
+            } ${isOnline ? 'bg-emerald-400' : 'bg-slate-600'}`}
           />
         </div>
 
-        {/* Operator Name & Telemetry Status */}
-        <div className="min-w-0">
-          <p
-            className={`truncate text-xs font-semibold ${
-              isSelected ? 'text-cyan-300' : 'text-slate-100'
-            }`}
-          >
-            {friend.username}
+        {/* Name + Bio / Email Subtitle */}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold tracking-tight text-slate-100 group-hover:text-white">
+            {displayName}
           </p>
-          <p className="font-mono text-[10px] tracking-wide uppercase">
-            {isOnline ? (
-              <span className="text-emerald-400">ACTIVE NODE</span>
-            ) : (
-              <span className="text-slate-500">OFFLINE</span>
-            )}
-          </p>
+          <p className="mt-0.5 truncate text-xs text-slate-400">{subtitle}</p>
         </div>
       </div>
 
-      {/* Quick Actions */}
-      <div className="flex shrink-0 items-center gap-1">
+      {/* Right: Online Label / Hover Remove Button */}
+      <div className="flex shrink-0 items-center gap-1.5">
         <span
-          className={`rounded-md p-1.5 transition ${
-            isSelected
-              ? 'text-cyan-400'
-              : 'text-slate-500 group-hover:text-cyan-400'
-          }`}
+          className={`text-[11px] font-medium ${
+            isOnline ? 'text-emerald-400' : 'text-slate-500'
+          } ${onRemove && friendshipId ? 'group-hover:hidden' : ''}`}
         >
-          <MessageSquare className="h-3.5 w-3.5" />
+          {isOnline ? 'Online' : 'Offline'}
         </span>
 
-        {friendshipId && onRemove && (
+        {onRemove && friendshipId && (
           <button
             type="button"
-            title="Remove from roster"
+            title="Remove friend"
             onClick={(e) => {
               e.stopPropagation();
               onRemove(friendshipId);
             }}
-            className="rounded-md p-1.5 text-slate-500 opacity-0 transition hover:bg-rose-500/15 hover:text-rose-400 group-hover:opacity-100"
+            className="hidden h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-400 group-hover:inline-flex"
           >
-            <UserMinus className="h-3.5 w-3.5" />
+            <Trash2 className="h-3.5 w-3.5" />
           </button>
         )}
       </div>

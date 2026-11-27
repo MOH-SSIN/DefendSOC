@@ -2,6 +2,7 @@ import { useState } from "react";
 import SearchBar from "@/components/ui/SearchBar";
 import ProfileDropdown from "./ProfileDropdown";
 import { NotificationBell } from "../notifications/components/NotificationBell";
+import SearchBar from "@/components/ui/SearchBar";
 
 export default function GlobalTopbar() {
     const [searchQuery, setSearchQuery] = useState("");

@@ -8,7 +8,8 @@ const srcPath = fileURLToPath(new URL('./src', import.meta.url));
 export default defineConfig({
   plugins: [react(), tailwindcss()],
 
-  envDir: '../../.env',
+  // Must be the directory containing .env, not the .env file itself
+  envDir: '../../',
 
   resolve: {
     alias: {

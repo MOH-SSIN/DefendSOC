@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ChatGateway } from '../chat/chat.gateway.js';
 import { ChannelType, FriendshipStatus, NotificationType } from 'database-nest';
@@ -43,7 +43,7 @@ export class FriendshipsService {
             if (existing.senderId === senderId) {
                 throw new ConflictException('A friend request to this operator is already pending.');
             }
-            throw new ConflictException('This operator has already sent you a request. Accept their pending invitation instead.');
+            throw new ConflictException('This User has already sent you a request. Accept their pending invitation.');
         }
     }
 
@@ -73,7 +73,7 @@ export class FriendshipsService {
             notification: {
                 senderId: senderId,
                 type: NotificationType.FRIEND_REQUEST,
-                title: `New Friend Request from ${friendship.sender.username}`,
+                title: `New Request from ${friendship.sender.username}`,
                 message: message || `${friendship.sender.username} wants to add you as a friend.`,
             },
         });
@@ -167,6 +167,20 @@ export class FriendshipsService {
                 channelId: newChannel.id
             });
 
+            // Mark receiver's bell notification as read
+            await this.prisma.notification.updateMany({
+                where: {
+                    userId: receiverId,
+                    type: NotificationType.FRIEND_REQUEST,
+                    isRead: false,
+                    OR: [
+                        { title: { contains: friendship.sender.username, mode: 'insensitive' } },
+                        { message: { contains: friendship.sender.username, mode: 'insensitive' } },
+                    ],
+                },
+                data: { isRead: true },
+            });
+
             return {
                 action: NotificationType.FRIEND_ACCEPTED,
                 message: 'Friend request accepted successfully!',
@@ -187,8 +201,8 @@ export class FriendshipsService {
                 status: status
             },
             include: {
-                sender: { select: { id: true, username: true, avatarUrl: true } },
-                receiver: { select: { id: true, username: true, avatarUrl: true } },
+                sender: { select: { id: true, bio: true, email: true, username: true, avatarUrl: true } },
+                receiver: { select: { id: true, bio: true, email: true, username: true, avatarUrl: true } },
             }
         });
 
@@ -214,7 +228,11 @@ export class FriendshipsService {
 
     // ================ DELETE FRIENDSHIP =================
     async deleteFriendship(userId: string, friendshipId: string) {
-        // 1. Locate the friendship and include sender username to match the notification
+        if (!userId || typeof userId !== 'string') {
+            throw new UnauthorizedException('Invalid authenticated user ID.');
+        }
+
+        // 1. Locate the friendship and include sender details
         const friendship = await this.prisma.friendship.findUnique({
             where: { id: friendshipId },
             include: {
@@ -233,22 +251,37 @@ export class FriendshipsService {
             );
         }
 
-        // 3. Atomic Transaction: delete the Friendship AND the receiver's unread notification
+        const isPending = friendship.status === FriendshipStatus.PENDING;
+        const otherUserId =
+            friendship.senderId === userId
+                ? friendship.receiverId
+                : friendship.senderId;
+
+        // 3. Atomic Transaction: delete Friendship + matching FRIEND_REQUEST notification
         const deletedNotifications = await this.prisma.$transaction(async (tx) => {
             await tx.friendship.delete({
                 where: { id: friendshipId },
             });
 
-            if (friendship.status === FriendshipStatus.PENDING) {
+            if (isPending) {
                 return tx.notification.deleteMany({
                     where: {
                         userId: friendship.receiverId,
                         type: NotificationType.FRIEND_REQUEST,
-                        isRead: false,
-                        title: {
-                            contains: friendship.sender.username,
-                            mode: 'insensitive',
-                        },
+                        OR: [
+                            {
+                                title: {
+                                    contains: friendship.sender.username,
+                                    mode: 'insensitive',
+                                },
+                            },
+                            {
+                                message: {
+                                    contains: friendship.sender.username,
+                                    mode: 'insensitive',
+                                },
+                            },
+                        ],
                     },
                 });
             }
@@ -256,11 +289,9 @@ export class FriendshipsService {
             return { count: 0 };
         });
 
-        // 4. Notify the receiver's open tabs so their bell badge updates live
-        if (
-            friendship.status === FriendshipStatus.PENDING &&
-            deletedNotifications.count > 0
-        ) {
+        // 4. Real-time sync for the other user
+        if (isPending) {
+            // Remove the bell notification on the receiver's open tabs
             this.eventEmitter.emit('notification.removed', {
                 targetUserId: friendship.receiverId,
                 type: NotificationType.FRIEND_REQUEST,
@@ -268,13 +299,20 @@ export class FriendshipsService {
             });
         }
 
+        // Update the other user's /dm sidebar (pending tab OR active friends roster)
+        this.eventEmitter.emit('friendship.removed', {
+            targetUserId: otherUserId,
+            friendshipId: friendship.id,
+            status: friendship.status,
+        });
+
         return {
             success: true,
-            message: 'Friend request and associated notification removed.',
+            message: isPending
+                ? 'Friend request and associated notification removed.'
+                : 'Friend removed from your roster.',
         };
     }
-
-
 
 }
 
