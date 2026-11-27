@@ -6,7 +6,7 @@ from common.models import AuthToken
 
 from ..dependencies import require_internal
 
-router = APIRouter(prefix="/api/v1/internal", dependencies=[Depends(require_internal)])
+router = APIRouter(prefix="/api/internal", dependencies=[Depends(require_internal)])
 
 
 @router.post("/auth-token", status_code=201)

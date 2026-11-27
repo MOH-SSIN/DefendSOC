@@ -63,7 +63,7 @@ async def require_workspace_access(
 
     try:
         resp = await request.app.state.http.post(
-            "/api/internal/validate",
+            "/api/v1/internal/validate",
             headers={"Authorization": f"Bearer {INTERNAL_SECRET}"},
             json={"access_token": access_token, "workspace_slug": workspace_slug},
         )
