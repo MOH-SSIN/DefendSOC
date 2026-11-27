@@ -3,6 +3,8 @@ import { useAuth } from "@/hooks/useAuth";
 import AccountCard from "../components/accountCard";
 import ProfileSection from "../components/profile-section/ProfileSection";
 
+import ChangePasswordSection from "../components/password-section/ChangePasswordSection";
+
 function AccountPage()
 {
     const { user, isLoading } = useAuth();
@@ -60,6 +62,8 @@ function AccountPage()
                     <p className="text-sm text-[#9aa0c3]">
                         Use a long, unique password that you don’t use anywhere else.
                     </p>
+                    
+                    <ChangePasswordSection />
                 </AccountCard>
 
                 <AccountCard title="Change email">
