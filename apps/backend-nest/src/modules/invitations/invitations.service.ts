@@ -3,12 +3,14 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateInvitationDto } from './dto/create-invitation.dto.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { WorkspaceRole, Prisma } from 'database-nest';
+import { UsersService } from '../users/users.service.js';
 
 @Injectable()
 export class InvitationsService {
     constructor (
             private readonly prisma: PrismaService,
             private readonly notificationsService: NotificationsService,
+            private readonly usersService: UsersService,
         ) {}
 
     
@@ -54,7 +56,7 @@ export class InvitationsService {
         senderUserId: string,
         senderRole: WorkspaceRole
     ) {
-        const { email, role, message } = dto;
+        const { identifier, role, message } = dto;
         
         if (
             senderRole === 'SOC_ADMIN' &&
@@ -74,13 +76,18 @@ export class InvitationsService {
             throw new NotFoundException('Workspace not found.');
         }
         
-        const targetUser = await this.prisma.user.findUnique({
-            where: { email },
+        const targetUser = await this.prisma.user.findFirst({
+            where: {
+                OR: [
+                    { username: identifier },
+                    { email: identifier },
+                ],
+            },
         });
 
         if (!targetUser) {
             throw new NotFoundException(
-                `User with email '${email}' does not exist.`,
+                `User with identifier '${identifier}' does not exist.`,
             )
         }
 
@@ -221,7 +228,17 @@ export class InvitationsService {
                     select: { id: true, username: true, email: true },
                 },
                 senderUser: {
-                    select: { id: true, username: true, email: true },
+                    select: { 
+                        id: true,
+                        username: true,
+                        email: true,
+                        workspaceMembers: {
+                            select: {
+                                workspaceId: true,
+                                role: true,
+                            },
+                        },
+                    },
                 },
             },
             orderBy: { createdAt: 'desc' },
@@ -350,6 +367,52 @@ export class InvitationsService {
         return {
             message: 'Invitation cancelled successfully.',
         };
+    }
+
+    async searchUsersForInvitation(
+        workspaceId: string,
+        searchQuery: string,
+        currentUserId: string,
+    ) {
+        const cleanQuery = searchQuery?.trim();
+
+        if (!cleanQuery) {
+            return [];
+        }
+
+        const [members, pendingInvitations] = await Promise.all([
+            this.prisma.workspaceMember.findMany({
+                where: {
+                    workspaceId,
+                },
+                select: {
+                    userId: true,
+                },
+            }),
+
+            this.prisma.invitation.findMany({
+                where: {
+                    workspaceId,
+                    status: 'PENDING',
+                },
+                select: {
+                    invitedUserId: true,
+                },
+            }),
+        ]);
+
+        const excludedUserIds = [
+            currentUserId,
+            ...members.map((member) => member.userId),
+            ...pendingInvitations.map(
+                (invitation) => invitation.invitedUserId
+            ),
+        ];
+
+        return this.usersService.searchUsers(
+            cleanQuery,
+            excludedUserIds
+        );
     }
 }
 

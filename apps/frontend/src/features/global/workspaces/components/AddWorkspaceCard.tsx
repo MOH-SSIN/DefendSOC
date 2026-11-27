@@ -12,12 +12,12 @@ function AddWorkspaceCard({ onClick }: AddWorkspaceCardProps) {
             className="
                 group flex min-h-[230px] flex-col items-center justify-center gap-3.5
                 rounded-[18px] border-2 border-dashed border-[#3a4a8c]
-                bg-transparent p-[22px] text-center text-[#9aa0c3]
+                bg-transparent p-[22px] text-center text-text-muted
                 outline-none transition-all duration-200
                 hover:border-[#6d8cff]
                 hover:bg-[linear-gradient(160deg,rgba(59,130,246,0.12),rgba(139,92,246,0.10))]
                 hover:text-[#cfe0ff]
-                focus-visible:border-[#6d8cff] focus-visible:ring-2 focus-visible:ring-[#3b82f6]/40
+                focus-visible:border-[#6d8cff] focus-visible:ring-2 focus-visible:ring-primary/40
             "
         >
             <span
@@ -27,14 +27,14 @@ function AddWorkspaceCard({ onClick }: AddWorkspaceCardProps) {
                     transition-all duration-200
                     group-hover:border-transparent
                     group-hover:bg-[linear-gradient(135deg,#3b82f6,#6d4df0)]
-                    group-hover:text-white
+                    group-hover:text-text
                     group-hover:shadow-[0_10px_30px_rgba(59,130,246,0.47)]
                 "
             >
                 <Plus size={24} />
             </span>
 
-            <span className="text-base font-semibold text-[#e9ecff]">
+            <span className="text-base font-semibold text-text">
                 Create New Workspace
             </span>
 
