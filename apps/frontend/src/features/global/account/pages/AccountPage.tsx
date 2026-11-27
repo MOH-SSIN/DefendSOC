@@ -5,6 +5,8 @@ import ProfileSection from "../components/profile-section/ProfileSection";
 
 import ChangePasswordSection from "../components/password-section/ChangePasswordSection";
 
+import ChangeEmailSection from "../components/email-section/ChangeEmailSection";
+
 function AccountPage()
 {
     const { user, isLoading } = useAuth();
@@ -17,7 +19,8 @@ function AccountPage()
         );
     }
 
-    if (!user) return null;
+    if (!user)
+        return null;
 
     const memberSince = new Intl.DateTimeFormat("en-GB", {
         day: "numeric",
@@ -26,7 +29,7 @@ function AccountPage()
     }).format(new Date(user.createdAt));
 
     return (
-        <div className="mx-auto flex w-full max-w-[1040px] flex-col px-4 py-8">
+        <div className=" flex w-full max-w-[1040px] flex-col">
 
             {/* Account Header */}
             <div className="mb-7 flex flex-col gap-2">
@@ -59,7 +62,7 @@ function AccountPage()
                 </AccountCard>
 
                 <AccountCard title="Change password">
-                    <p className="text-sm text-[#9aa0c3]">
+                    <p className="mb-6 text-sm text-[#9aa0c3]">
                         Use a long, unique password that you don’t use anywhere else.
                     </p>
                     
@@ -67,19 +70,15 @@ function AccountPage()
                 </AccountCard>
 
                 <AccountCard title="Change email">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm text-[#9aa0c3]">
-                            Your current email
-                        </span>
-
-                        <span className="text-base font-semibold text-[#e9ecff]">
+                    <p className="mb-6 text-sm text-[#9aa0c3]">
+                        Your current email{" "}
+                        <span className="font-semibold text-[#e9ecff]">
                             {user.email}
                         </span>
-
-                        <span className="text-sm text-[#9aa0c3]">
-                            Confirm your password to change it.
-                        </span>
-                    </div>
+                        . Confirm your password to change it.
+                    </p>
+                    
+                    <ChangeEmailSection />
                 </AccountCard>
 
             </div>
