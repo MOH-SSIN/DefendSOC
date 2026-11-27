@@ -12,11 +12,16 @@ const USERS_API = '/api/v1/users';
 
 
 1. Flow 1: Send / Add Friend Request (User A to User B)
-![alt text](addFriend.png)
+![alt text](RequestFriends.png)
 
 2. Flow 2: Accept / Reject Request (User B $\rightarrow$ User A)
+![alt text](Accept_Reject.png)
 
+3. Flow 3: Cancel Outbound Pending Request (User A cancels before User B responds)
+![alt text](Cancel.png)
 
+4. Flow 4: Remove Existing Friend (User A removes User B from friends )
+![alt text](RemoveFriend.png)
 
 
 

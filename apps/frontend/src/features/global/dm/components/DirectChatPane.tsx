@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  History,
   Loader2,
   Lock,
   Send,
@@ -10,6 +9,7 @@ import {
 import { useSocket } from '@/hooks/useSocket';
 import { dmService } from '../services/dm.service';
 import type { ChatMessage, OperatorProfile } from '../types/dm.types';
+import UserAvatar from '@/components/ui/UserAvatar';
 
 interface DirectChatPaneProps {
   currentUser: OperatorProfile;
@@ -25,10 +25,15 @@ interface TypingEventPayload {
 }
 
 function formatMessageTime(isoDate: string): string {
+  if (!isoDate) return '';
   return new Date(isoDate).toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+function resolveSenderId(msg: ChatMessage): string | undefined {
+  return msg.senderId ?? msg.sender?.id;
 }
 
 export function DirectChatPane({
@@ -42,9 +47,6 @@ export function DirectChatPane({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [isLoadingChannel, setIsLoadingChannel] = useState(true);
-  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
-  const [page, setPage] = useState(1);
-  const [hasMoreHistory, setHasMoreHistory] = useState(true);
   const [isFriendTyping, setIsFriendTyping] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -61,18 +63,20 @@ export function DirectChatPane({
       setErrorMsg(null);
       setChannelId(null);
       setMessages([]);
-      setPage(1);
-      setHasMoreHistory(true);
+      setDraft('');
       setIsFriendTyping(false);
+      isTypingEmittedRef.current = false;
+
+      if (typingTimeoutRef.current) {
+        window.clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = null;
+      }
 
       try {
         const session = await dmService.openGlobalDmChannel(friend.id);
         if (isCancelled) return;
         setChannelId(session.channel.id);
         setMessages(session.messages);
-        if (session.messages.length < 10) {
-          setHasMoreHistory(false);
-        }
       } catch (err) {
         if (isCancelled) return;
         setErrorMsg(
@@ -93,7 +97,7 @@ export function DirectChatPane({
 
   // 2. Subscribe socket to the room & listen for live messages + typing
   useEffect(() => {
-    if (!socket || !channelId) return;
+    if (!socket || !channelId || !isConnected) return;
 
     socket.emit('join_dm', {
       channelId,
@@ -103,11 +107,13 @@ export function DirectChatPane({
 
     const handleIncomingMessage = (incoming: ChatMessage) => {
       if (incoming.channelId !== channelId) return;
+
       setMessages((prev) => {
         if (prev.some((m) => m.id === incoming.id)) return prev;
         return [...prev, incoming];
       });
-      if (incoming.senderId === friend.id) {
+
+      if (resolveSenderId(incoming) === friend.id) {
         setIsFriendTyping(false);
       }
     };
@@ -119,16 +125,33 @@ export function DirectChatPane({
       }
     };
 
+    const handleSocketError = (payload: { message?: string }) => {
+      if (payload?.message) {
+        setErrorMsg(payload.message);
+      }
+    };
+
     socket.on('message.sent', handleIncomingMessage);
     socket.on('new_message', handleIncomingMessage);
     socket.on('typing_indicator', handleTypingIndicator);
+    socket.on('new.error', handleSocketError);
 
     return () => {
       socket.off('message.sent', handleIncomingMessage);
       socket.off('new_message', handleIncomingMessage);
       socket.off('typing_indicator', handleTypingIndicator);
+      socket.off('new.error', handleSocketError);
+
+      if (typingTimeoutRef.current) {
+        window.clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = null;
+      }
+      if (isTypingEmittedRef.current) {
+        socket.emit('typing_start', { channelId, isTyping: false });
+        isTypingEmittedRef.current = false;
+      }
     };
-  }, [socket, channelId, friend.id]);
+  }, [socket, channelId, isConnected, friend.id]);
 
   // Auto-scroll to newest message
   useEffect(() => {
@@ -137,15 +160,24 @@ export function DirectChatPane({
 
   const stopTypingSignal = useCallback(() => {
     if (!socket || !channelId || !isTypingEmittedRef.current) return;
-    socket.emit('typing_stop', { channelId, isTyping: false });
+    socket.emit('typing_start', { channelId, isTyping: false });
     isTypingEmittedRef.current = false;
   }, [socket, channelId]);
 
   const handleDraftChange = (value: string) => {
     setDraft(value);
-    if (!socket || !channelId) return;
+    if (!socket || !channelId || !isConnected) return;
 
-    if (!isTypingEmittedRef.current && value.trim().length > 0) {
+    if (value.trim().length === 0) {
+      if (typingTimeoutRef.current) {
+        window.clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = null;
+      }
+      stopTypingSignal();
+      return;
+    }
+
+    if (!isTypingEmittedRef.current) {
       socket.emit('typing_start', { channelId, isTyping: true });
       isTypingEmittedRef.current = true;
     }
@@ -162,7 +194,7 @@ export function DirectChatPane({
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     const content = draft.trim();
-    if (!content || !socket || !channelId) return;
+    if (!content || !socket || !channelId || !isConnected) return;
 
     socket.emit('send_message', {
       channelId,
@@ -170,28 +202,11 @@ export function DirectChatPane({
     });
 
     setDraft('');
-    stopTypingSignal();
-  };
-
-  const handleLoadEarlier = async () => {
-    if (!channelId || isLoadingOlder || !hasMoreHistory) return;
-    setIsLoadingOlder(true);
-    try {
-      const nextPage = page + 1;
-      const older = await dmService.getChannelMessages(channelId, nextPage, 25);
-      if (older.length === 0) {
-        setHasMoreHistory(false);
-        return;
-      }
-      setPage(nextPage);
-      setMessages((prev) => {
-        const existingIds = new Set(prev.map((m) => m.id));
-        const uniqueOlder = older.filter((m) => !existingIds.has(m.id));
-        return [...uniqueOlder, ...prev];
-      });
-    } finally {
-      setIsLoadingOlder(false);
+    if (typingTimeoutRef.current) {
+      window.clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = null;
     }
+    stopTypingSignal();
   };
 
   return (
@@ -210,17 +225,7 @@ export function DirectChatPane({
           )}
 
           <div className="relative">
-            {friend.avatarUrl ? (
-              <img
-                src={friend.avatarUrl}
-                alt={friend.username}
-                className="h-9 w-9 rounded-lg border border-slate-700 object-cover"
-              />
-            ) : (
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-500/30 bg-cyan-500/10 font-mono text-xs font-bold text-cyan-400">
-                {friend.username.slice(0, 2).toUpperCase()}
-              </div>
-            )}
+            <UserAvatar operator={friend} size="md" />
             <span
               className={`absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#0B1120] ${
                 isOnline ? 'bg-emerald-400' : 'bg-slate-600'
@@ -231,7 +236,8 @@ export function DirectChatPane({
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-semibold text-slate-100">
-                {friend.username}
+                {friend.username.charAt(0).toUpperCase() +
+                  friend.username.slice(1)}
               </h3>
               <span className="inline-flex items-center gap-1 rounded-md border border-cyan-500/25 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[10px] text-cyan-400">
                 <Lock className="h-2.5 w-2.5" />
@@ -263,24 +269,6 @@ export function DirectChatPane({
           </div>
         ) : (
           <>
-            {hasMoreHistory && messages.length >= 10 && (
-              <div className="flex justify-center pb-2">
-                <button
-                  type="button"
-                  disabled={isLoadingOlder}
-                  onClick={() => void handleLoadEarlier()}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-[#0F172A] px-3 py-1 text-[11px] font-medium text-slate-300 transition hover:border-cyan-500/40 hover:text-cyan-300 disabled:opacity-50"
-                >
-                  {isLoadingOlder ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <History className="h-3 w-3" />
-                  )}
-                  Load earlier transmissions
-                </button>
-              </div>
-            )}
-
             {messages.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center text-center">
                 <p className="text-xs font-medium text-slate-300">
@@ -292,7 +280,7 @@ export function DirectChatPane({
               </div>
             ) : (
               messages.map((msg) => {
-                const isOwn = msg.senderId === currentUser.id;
+                const isOwn = resolveSenderId(msg) === currentUser.id;
                 return (
                   <div
                     key={msg.id}

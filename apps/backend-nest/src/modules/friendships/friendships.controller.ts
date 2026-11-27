@@ -77,15 +77,13 @@ export class FriendshipsController {
       data: response
     };
   }
-  // =============== Delete Or Cancel FRIENDSHIP =================
+
+  // =============== DELETE FRIENDSHIP REQUESTS =================
   @Post('friend-request-delete/:friendshipId')
   async deleteFriendRequest(
     @CurrentUser('userId') userId: string,
     @Param('friendshipId', ParseUUIDPipe) friendshipId: string,
   ) {
-    if (!userId || typeof userId !== 'string') {
-      throw new UnauthorizedException('Invalid authenticated user ID.');
-    }
     return this.friendshipsService.deleteFriendship(userId, friendshipId);
   }
 

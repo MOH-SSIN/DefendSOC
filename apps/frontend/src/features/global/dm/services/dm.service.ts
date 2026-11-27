@@ -153,7 +153,7 @@ export const dmService = {
     const resolvedId = channelObj.channelId || channelObj.id;
     const rawMessages: ChatMessage[] = Array.isArray(raw.messages)
       ? raw.messages
-      : [];
+      : []; 
 
     const sortedMessages = [...rawMessages].sort(
       (a, b) =>
