@@ -32,6 +32,7 @@ import AlertsPage from '@/features/workspace/alerts/pages/AlertsPage';
 import LogsPage from '@/features/workspace/logs-view/pages/LogsPage';
 import MembersPage from '@/features/workspace/members/pages/MembersPage';
 import SOCChatPage from '@/features/workspace/soc-chat/pages/SOCChatPage';
+import DocsPage from '@/features/workspace/docs/pages/DocsPage';
 import InvitationsPage from '@/features/workspace/invitations/pages/InvitationsPage';
 
 // Error page
@@ -112,6 +113,15 @@ function AppRoutes() {
 							</RoleGuard>
 						}
 						/>
+						
+						<Route
+						path="docs"
+						element={
+							<RoleGuard path="docs">
+								<DocsPage />
+							</RoleGuard>
+						}
+						/>
 						<Route
 						path="invitations"
 						element={
@@ -129,5 +139,4 @@ function AppRoutes() {
 		</Routes>
 	);
 }
-
 export default AppRoutes;

@@ -1,6 +1,7 @@
+import type { AlertsByTypeCardProps } from "../types/dashboard.types"
 import DonutChart from "./DonutChart"
 
-export default function AlertsByTypeCard({ types, total}) {
+export default function AlertsByTypeCard({ types, total}: AlertsByTypeCardProps) {
   return (
     <section className="surface flex flex-col p-6">
       <h2 className="text-lg font-semibold leading-snug tracking-tight">Alerts by type</h2>

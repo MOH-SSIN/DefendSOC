@@ -1,33 +1,3 @@
-import { useEffect, useState } from 'react'
-
-export const percent = (n, total) => (total ? Math.round((n / total) * 100) : 0);
-export const fmt = (n) => Number(n ?? 0).toLocaleString('en-US');
-
-
-export function useCountUp(target, enabled = true, duration = 900) {
-  const [value, setValue] = useState(enabled ? 0 : target)
-  useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!enabled || reduce || !target) {
-      setValue(target)
-      return
-    }
-    let raf
-    const t0 = performance.now()
-    const tick = (t) => {
-      const p = Math.min(1, (t - t0) / duration)
-      setValue(Math.round(target * (1 - Math.pow(1 - p, 3))))
-      if (p < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [target, enabled, duration])
-  return value
-}
-
-
-
-
 
 const paths = {
   workspaces: <><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /><path d="M13 17h8M17 13v8" /></>,
@@ -62,12 +32,17 @@ const paths = {
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
 }
 
-export function Icon({ name, className = 'size-5' }) {
+export type IconName = keyof typeof paths;
+
+export interface IconProps {
+    name: IconName;
+    className?: string;
+}
+
+export default function Icon({ name, className = 'size-5' }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`} aria-hidden="true">
       {paths[name]}
     </svg>
   )
 }
-
-

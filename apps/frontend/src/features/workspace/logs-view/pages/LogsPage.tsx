@@ -1,7 +1,5 @@
-import PlaceholderPage from '@/components/ui/PlaceholderPage';
+import LogDetailsPage from "./LogDetailsPage";
 
-function LogsPage() {
-  return <PlaceholderPage title="Workspace Logs" />;
+export default function LogsPage() {
+    return(<LogDetailsPage/>);
 }
-
-export default LogsPage;

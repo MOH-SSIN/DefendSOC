@@ -1,7 +1,9 @@
-import {Icon, useCountUp, fmt} from "./SharedComponents_1"
+import type { StatCardProps } from "../types/dashboard.types"
+import { useCountUp, fmt} from "./SharedComponents_1"
+import Icon from "../../components/Icon"
 
-export default function StatCard({ label, value, hint, icon, color, animate }) {
-  const shown = useCountUp(value, animate)
+export default function StatCard({ label, value, hint, icon, color }: StatCardProps) {
+  const shown = useCountUp(value, true)
   return (
     <div style={{ 'color': color }} className="surface relative flex flex-col gap-1.5 overflow-hidden py-5 pl-[26px] pr-[22px] transition hover:-translate-y-0.5 hover:border-[#6d8cff44]">
       <span className="absolute inset-y-0 left-0 w-1 bg-linear-to-b from-(--c) to-transparent" />
