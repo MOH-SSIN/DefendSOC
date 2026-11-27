@@ -98,6 +98,13 @@ export interface VerifyTwoFactorSetupCredentials
     code: string;
 }
 
+// Verify 2FA Setup Response
+export interface VerifyTwoFactorSetupResponse
+{
+    message: string;
+    backupCodes: string[];
+}
+
 // Disable 2FA
 export interface DisableTwoFactorCredentials
 {

@@ -17,6 +17,8 @@ import type {
     EnableTwoFactorResponse,
     VerifyTwoFactorSetupCredentials,
     DisableTwoFactorCredentials,
+
+    VerifyTwoFactorSetupResponse,
 } from '../types/auth.types';
 
 export async function login(
@@ -140,9 +142,9 @@ export async function enableTwoFactor(): Promise<EnableTwoFactorResponse>
 // Verify Two-Factor Setup
 export async function verifyTwoFactorSetup(
     credentials: VerifyTwoFactorSetupCredentials
-): Promise<{ message: string }>
+): Promise<VerifyTwoFactorSetupResponse>
 {
-    return apiFetch<{ message: string }>(
+    return apiFetch<VerifyTwoFactorSetupResponse>(
         "/api/v1/auth/2fa/verify-setup",
         {
             method: "POST",
