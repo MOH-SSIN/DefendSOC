@@ -5,7 +5,7 @@ NAME = DefendSOC
 all: up
 
 # 1. Full Production Stack (Single-Command 42 Mandate)
-up:
+up: wazuh-certs
 	@echo "📁 Ensuring persistent data directories exist..."
 	mkdir -p $(HOME)/Desktop/Data/nest
 	mkdir -p $(HOME)/Desktop/Data/fastapi
@@ -67,4 +67,4 @@ clean-repo:
 
 re: fclean up
 
-.PHONY: all up up-database show-database-logs exec-database logs down clean fclean clean-repo re
+.PHONY: wazuh-certs all up up-database show-database-logs exec-database logs down clean fclean clean-repo re

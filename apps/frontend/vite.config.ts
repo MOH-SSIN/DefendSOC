@@ -3,9 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
 
-const srcPath = fileURLToPath(
-  new URL('./src', import.meta.url)
-);
+const srcPath = fileURLToPath(new URL('./src', import.meta.url));
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -19,10 +17,14 @@ export default defineConfig({
   },
 
   server: {
-    port: 3173,
+    port: 5173,
     proxy: {
+      '/api/v1/workspace/': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
       '/api': {
-        target: 'http://localhost:3000',
+        target: 'http://localhost:3166',
         changeOrigin: true,
       },
       "/uploads": {
@@ -32,6 +34,7 @@ export default defineConfig({
       '/socket.io': {
         target: 'http://localhost:3166',
         ws: true,
+        changeOrigin: true,
       },
     },
   },

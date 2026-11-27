@@ -1,61 +1,218 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { getWorkspaces } from "../services/workspace.service";
+import { getWorkspaces, deleteWorkspace } from "../services/workspace.service";
+
 import type { Workspace } from "../types/workspace.types";
 
+import WorkspaceCard from "../components/WorkspaceCard";
+import AddWorkspaceCard from "../components/AddWorkspaceCard";
+import WorkspaceFormModal from "../components/WorkspaceFormModal";
+import WorkspaceDetailsModal from "../components/WorkspaceDetailsModal";
+
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import SearchBar from "@/components/ui/SearchBar";
+import FilterDropdown from "@/components/ui/FilterDropdown";
+
+const roleOptions = [
+	{ label: "All", value: "ALL" },
+	{ label: "SOC Admin", value: "SOC_ADMIN" },
+	{ label: "Owner", value: "OWNER" },
+	{ label: "Analyst", value: "ANALYST" },
+];
+
 function WorkspacesPage() {
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+	const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
+	const [isModalOpen, setIsModalOpen] = useState(false);
+	const [workspaceToEdit, setWorkspaceToEdit] =
+		useState<Workspace | null>(null);
+	const [deletingWorkspaceId, setDeletingWorkspaceId] = useState<string | null>(null);
+	const [deleteError, setDeleteError] = useState<string | null>(null);
+	const [workspaceToDelete, setWorkspaceToDelete] =
+		useState<Workspace | null>(null);
+	const [selectedWorkspaceId, setSelectedWorkspaceId] =
+		useState<string | null>(null);
+	const [search, setSearch] = useState("");
+	const [roleFilter, setRoleFilter] = useState("ALL");
 
-  useEffect(() => {
-    async function fetchWorkspaces() {
-      try {
-        setLoading(true);
-        setError(null);
+	async function fetchWorkspaces() {
+		try {
+			setError(null);
 
-        const data = await getWorkspaces();
+			const data = await getWorkspaces();
 
-        setWorkspaces(data.workspaces);
-      } catch (error) {
-        setError(
-          error instanceof Error
-            ? error.message
-            : "Something went wrong"
-        );
-      } finally {
-        setLoading(false);
-      }
-    }
+			setWorkspaces(data.workspaces);
+		} catch (error) {
+			setError(
+				error instanceof Error ? error.message : "Something went wrong"
+			);
+		}
+	}
 
-    fetchWorkspaces();
-  }, []);
+	async function handleWorkspaceDelete(workspaceId: string) {
+		try {
+			setDeleteError(null);
+			setDeletingWorkspaceId(workspaceId);
 
-  if (loading) {
-    return <p>Loading workspaces...</p>;
-  }
+			await deleteWorkspace(workspaceId);
 
-  if (error) {
-    return <p>Error: {error}</p>;
-  }
+			setWorkspaces((currentWorkspaces) =>
+				currentWorkspaces.filter(
+					(workspace) => workspace.id !== workspaceId
+				)
+			);
+		} catch (error) {
+			setDeleteError(
+				error instanceof Error ? error.message : "Something went wrong"
+			);
+		} finally {
+			setDeletingWorkspaceId(null);
+		}
+	}
 
-  if (workspaces.length === 0) {
-    return <p>You don't have any workspaces yet.</p>;
-  }
+	useEffect(() => {
+		async function loadWorkspaces() {
+			try {
+				setLoading(true);
+				await fetchWorkspaces();
+			} finally {
+				setLoading(false);
+			}
+		}
 
-  return (
-    <div>
-      <h1>My Workspaces</h1>
+		loadWorkspaces();
+	}, []);
 
-      {workspaces.map((workspace) => (
-        <div key={workspace.id}>
-          <h2>{workspace.name}</h2>
-          <p>{workspace.description || "No description"}</p>
-          <p>Your role: {workspace.members[0]?.role}</p>
-        </div>
-      ))}
-    </div>
-  );
+	const filteredWorkspaces = useMemo(() => {
+		const query = search.trim().toLowerCase();
+
+		return workspaces.filter((workspace) => {
+			const role = workspace.members[0]?.role;
+			const matchesRole = roleFilter === "ALL" || role === roleFilter;
+			const matchesName = workspace.name.toLowerCase().includes(query);
+
+			return matchesRole && matchesName;
+		});
+	}, [workspaces, search, roleFilter]);
+
+	async function handleWorkspaceCreated() {
+		await fetchWorkspaces();
+	}
+
+	function handleEditWorkspace(workspace: Workspace) {
+		setWorkspaceToEdit(workspace);
+	}
+
+	async function handleWorkspaceUpdated() {
+		await fetchWorkspaces();
+	}
+
+	if (loading) {
+		return <p className="p-8 text-text-muted">Loading workspaces...</p>;
+	}
+
+	if (error) {
+		return <p className="p-8 text-danger-text">Error: {error}</p>;
+	}
+
+	return (
+		<div>
+			<p className="text-[13px] text-text-faint">Workspaces</p>
+			<h1 className="
+                mb-1.5 mt-1 text-[34px] font-bold 
+                leading-tight tracking-tight text-text
+            ">
+				My workspaces
+			</h1>
+			<p className="mb-6 text-text-muted">
+				Select a workspace to open its SOC console, or create a new one.
+			</p>
+
+			{workspaces.length > 0 && (
+				<div className="mb-6 flex flex-wrap items-center gap-3.5 rounded-2xl border border-border bg-card p-3">
+					<SearchBar
+						value={search}
+						onChange={setSearch}
+						placeholder="Search workspaces by name"
+						className="min-w-[220px] flex-1"
+					/>
+
+					<FilterDropdown
+						label="Role"
+						value={roleFilter}
+						options={roleOptions}
+						onChange={setRoleFilter}
+					/>
+				</div>
+			)}
+
+			{deleteError && (
+				<p className="mb-4 text-sm text-danger-text">
+					{deleteError}
+				</p>
+			)}
+
+			{workspaces.length > 0 && filteredWorkspaces.length === 0 && (
+				<p className="mb-6 text-center text-text-muted">
+					No workspaces match your filters.
+				</p>
+			)}
+
+			<div className="grid grid-cols-[repeat(auto-fill,minmax(290px,1fr))] gap-[22px]">
+				{filteredWorkspaces.map((workspace) => (
+					<WorkspaceCard
+						key={workspace.id}
+						workspace={workspace}
+						onDelete={() => setWorkspaceToDelete(workspace)}
+						onEdit={() => handleEditWorkspace(workspace)}
+						onViewDetails={(workspaceId) => setSelectedWorkspaceId(workspaceId)}
+						isDeleting={deletingWorkspaceId === workspace.id}
+					/>
+				))}
+				<AddWorkspaceCard onClick={() => setIsModalOpen(true)} />
+			</div>
+
+			{isModalOpen && (
+				<WorkspaceFormModal
+					mode="create"
+					onClose={() => setIsModalOpen(false)}
+					onSaved={handleWorkspaceCreated}
+				/>
+			)}
+
+			{workspaceToEdit && (
+				<WorkspaceFormModal
+					mode="edit"
+					workspace={workspaceToEdit}
+					onClose={() => setWorkspaceToEdit(null)}
+					onSaved={handleWorkspaceUpdated}
+				/>
+			)}
+
+			<ConfirmDialog
+				isOpen={workspaceToDelete !== null}
+				title="Delete workspace?"
+				message={`Are you sure you want to delete "${workspaceToDelete?.name}"? This action cannot be undone.`}
+				confirmText="Delete workspace"
+				loading={deletingWorkspaceId !== null}
+				onCancel={() => setWorkspaceToDelete(null)}
+				onConfirm={async () => {
+					if (!workspaceToDelete) return;
+
+					await handleWorkspaceDelete(workspaceToDelete.id);
+					setWorkspaceToDelete(null);
+				}}
+			/>
+
+			{selectedWorkspaceId && (
+				<WorkspaceDetailsModal
+					workspaceId={selectedWorkspaceId}
+					onClose={() => setSelectedWorkspaceId(null)}
+				/>
+			)}
+		</div>
+	);
 }
 
 export default WorkspacesPage;

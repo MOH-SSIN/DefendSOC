@@ -818,21 +818,39 @@ export class UsersService
     }
   
     //  search for a user
-    async searchUsers(searchQuery: string) {
+    async searchUsers(searchQuery: string, excludedUserIds: string[] = []) {
       const cleanQuery = searchQuery?.trim(); // Guard
-      if (!cleanQuery || cleanQuery.length === 0) {
+      if (!cleanQuery) {
           return [];
       }
       return await this.prisma.user.findMany({
-          where: {
-              username: {
-                  contains: cleanQuery,
-                  mode: 'insensitive', // ensures that typing "bader" will correctly find "Admin_Bader"
-              },
+        where: {
+            AND: [
+                {
+                    OR: [
+                        {
+                            username: {
+                                contains: cleanQuery,
+                                mode: 'insensitive',
+                            },
+                        },
+                        {
+                            email: {
+                                contains: cleanQuery,
+                                mode: 'insensitive',
+                            },
+                        },
+                    ],
+                },
+                ...(excludedUserIds.length > 0
+                    ? [{ id: { notIn: excludedUserIds } }]
+                    : []),
+            ],
           },
           select: {
               id: true,
               username: true,
+              email: true,
               avatarUrl: true,
           },
           take: 10, // to prevent massive payloads (10 is a reasonable limit for a dropdown search)

@@ -13,6 +13,8 @@ volumes:
     name: defendsoc_sec_data
   wazuh-archives:
     name: wazuh_archives_volume
+  wazuh-indexer-data:
+    name: wazuh_indexer_data
 
 services:
   # --- API GATEWAY ---
@@ -118,9 +120,12 @@ services:
 
   backend-fastapi:
     build:
-      context: ./apps/backend-fastapi
+      context: ./apps
+      dockerfile: backend-fastapi/Dockerfile
     container_name: defendsoc-backend-fastapi
     restart: unless-stopped
+    ports:
+      - "8000:8000"
     environment:
       DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}
       DEV_MODE: "1"
@@ -131,12 +136,15 @@ services:
       INTERNAL_API_SECRET: ${INTERNAL_WEBHOOK_SECRET}
     networks:
       - defendsoc-network
-
+    depends_on:
+      database-fastapi:
+        condition: service_healthy
 
   # Replaces logs-api entirely and assumes its responsibilities
   backend-correlation:
     build:
-      context: ./apps/backend-correlation
+      context: ./apps
+      dockerfile: backend-correlation/Dockerfile
     container_name: defendsoc-correlation
     restart: unless-stopped
     expose:
@@ -219,7 +227,7 @@ services:
   #     - wazuh-manager
 
   wazuh-manager:
-    build: 
+    build:
       context: ./apps/wazuh-manager
     container_name: defendsoc-wazuh-manager
     restart: unless-stopped

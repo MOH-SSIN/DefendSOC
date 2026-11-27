@@ -26,38 +26,52 @@ export class WorkspaceMembersService {
         return membership;
     }
 
-    async findAll(workspaceId: string, requesterRole: WorkspaceRole) {
-        const members = await this.prisma.workspaceMember.findMany({
-            where: {
-                workspaceId,
-                ...(requesterRole === 'ANALYST'
-                    ? { status: 'ACTIVE' }
-                    : {}),
-            },
-            select: {
-                id: true,
-                role: true,
-                status: true,
-                createdAt: true,
-                user: {
-                    select: {
-                        id: true,
-                        username: true,
-                        email: true,
-                    },
-                },
-            },
-            orderBy: {
-                createdAt: 'asc',
-            },
-        });
 
-        return {
-            message: 'Workspace members retrieved successfully',
-            count: members.length,
-            members,
-        };
-    }
+	async findAll(workspaceId: string, requesterRole: WorkspaceRole) {
+		const where: Prisma.WorkspaceMemberWhereInput = {
+			workspaceId,
+		};
+
+		if (requesterRole === 'OWNER') {
+			where.role = {
+				in: ['SOC_ADMIN', 'ANALYST'],
+			};
+		} else if (requesterRole === 'SOC_ADMIN') {
+			where.role = 'ANALYST';
+		} else if (requesterRole === 'ANALYST') {
+			where.role = {
+				in: ['SOC_ADMIN', 'ANALYST'],
+			};
+			where.status = 'ACTIVE';
+		}
+
+		const members = await this.prisma.workspaceMember.findMany({
+			where,
+			select: {
+				id: true,
+				role: true,
+				status: true,
+				createdAt: true,
+				user: {
+					select: {
+						id: true,
+						username: true,
+						email: true,
+					},
+				},
+			},
+			orderBy: {
+				createdAt: 'asc',
+			},
+		});
+
+		return {
+			message: 'Workspace members retrieved successfully',
+			count: members.length,
+			members,
+		};
+	}
+
 
     async updateMember (
         workspaceId: string,

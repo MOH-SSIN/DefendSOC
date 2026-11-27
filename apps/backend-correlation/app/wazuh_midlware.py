@@ -21,8 +21,9 @@ from pathlib import Path
 
 from sqlmodel import Session, select
 
-from db import create_db, engine
-from models import Alert, AuthToken, FileCursor, Log
+from common.db import create_db, engine
+
+from common.models import Alert, AuthToken, FileCursor, Log
 
 import uvicorn
 from fastapi import FastAPI
@@ -36,12 +37,21 @@ SOURCES = {
 
 app = FastAPI(title="DefendSOC Logs API")
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
 
 # --- helpers -------------------------------------------------------------
+
+def extract_fields(rec: dict) -> dict:
+    data = rec.get("data") or {}
+    win  = (data.get("win") or {}).get("eventdata") or {}
+    dec  = (rec.get("decoder") or {}).get("name")
+    return {
+        "src_ip":     data.get("srcip")   or data.get("src_ip")  or win.get("ipAddress"),
+        "dst_ip":     data.get("dstip")   or data.get("dest_ip") or data.get("dst_ip"),
+        "username":   data.get("srcuser") or data.get("dstuser") or data.get("user")
+                       or win.get("targetUserName"),
+        "event_type": data.get("event_type") or dec,
+        "source":     dec or (rec.get("rule", {}).get("groups") or [None])[0],
+    }
 
 def strip_nul(value):
     """PostgreSQL JSONB can't store \\u0000; replace it with U+FFFD."""
@@ -74,6 +84,7 @@ def strip_token(rec: dict) -> None:
 # --- storing one record (pure SQLModel) ----------------------------------
 
 def store_archive(session, rec, token_id) -> int:
+    f = extract_fields(rec)
     session.add(Log(
         token_id=token_id,
         agent_id=rec["agent"]["id"],
@@ -81,6 +92,8 @@ def store_archive(session, rec, token_id) -> int:
         decoder=(rec.get("decoder") or {}).get("name"),
         location=rec.get("location"),
         full_log=rec.get("full_log"),
+        source=f["source"], event_type=f["event_type"],
+        src_ip=f["src_ip"], dst_ip=f["dst_ip"], username=f["username"],
         event=rec,
     ))
     return 1
@@ -88,13 +101,13 @@ def store_archive(session, rec, token_id) -> int:
 
 def store_alert(session, rec, token_id) -> int:
     wid = str(rec.get("id"))
-    # Skip if we already have this alert (accurate count; harmless on re-reads).
     if session.exec(select(Alert.id).where(Alert.wazuh_alert_id == wid)).first() is not None:
         return 0
 
     rule = rec.get("rule") or {}
     level = rule.get("level")
     groups = rule.get("groups")
+    f = extract_fields(rec)
     session.add(Alert(
         wazuh_alert_id=wid,
         token_id=token_id,
@@ -105,10 +118,10 @@ def store_alert(session, rec, token_id) -> int:
         rule_groups=[str(g) for g in groups] if isinstance(groups, list) else None,
         event_time=parse_time(rec.get("timestamp")),
         full_log=rec.get("full_log"),
+        src_ip=f["src_ip"], event_type=f["event_type"],
         alert=rec,
     ))
     return 1
-
 
 HANDLERS = {"archives": store_archive, "alerts": store_alert}
 
@@ -202,6 +215,7 @@ def process(name, token_cache):
 def main():
     if len(sys.argv) != 2 or sys.argv[1] not in SOURCES:
         sys.exit("usage: wazuh_reader.py archives|alerts")
+    create_db()
     name = sys.argv[1]
     token_cache = {}
 

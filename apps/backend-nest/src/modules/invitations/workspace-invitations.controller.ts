@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Delete, UseGuards, ParseUUIDPipe, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Delete, UseGuards, ParseUUIDPipe, Req, Query } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { WorkspaceRolesGuard } from '../../common/guards/workspace-roles.guard.js';
 import { InvitationsService } from './invitations.service.js';
@@ -49,6 +49,20 @@ export class WorkspaceInvitationsController {
             workspaceId,
             invitationId,
             request.workspaceMember.role,
+        );
+    }
+
+    @Get('search')
+    @Roles('OWNER', 'SOC_ADMIN')
+    async searchUsers(
+        @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+        @Query('search') search: string,
+        @CurrentUser('userId') currentUserId: string,
+    ) {
+        return this.invitationService.searchUsersForInvitation(
+            workspaceId,
+            search,
+            currentUserId,
         );
     }
 }
