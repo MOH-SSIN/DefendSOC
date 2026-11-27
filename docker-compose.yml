@@ -123,6 +123,8 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}
+      DEV_MODE: "1"
+      DEV_TOKEN_HASH: "demo-token-hash-001"
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
       NESTJS_BACKEND_URL: http://backend-nest:3166
@@ -147,6 +149,7 @@ services:
       # Volumes mapped over from the legacy logs-api
       - ./tokens.json:/etc/logs-api/tokens.json:ro
       - wazuh-alerts:/wazuh-logs/alerts:ro
+      - wazuh-archives:/wazuh-logs/archives:ro
       - ./data/wazuh/input:/var/log/defendsoc
     networks:
       - defendsoc-network
@@ -157,12 +160,78 @@ services:
         condition: service_started
 
   # --- PLANE C: LOGGING ENGINE ---
+  # One-shot TLS cert generator. Run via `make wazuh-certs` (profile "setup").
+  # wazuh-certs-generator:
+  #   image: wazuh/wazuh-certs-generator:0.0.2
+  #   profiles: ["setup"]
+  #   hostname: wazuh-certs-generator
+  #   volumes:
+  #     - ./apps/wazuh-indexer/certs:/certificates
+  #     - ./apps/wazuh-indexer/config/certs.yml:/config/certs.yml:ro
+
+  # wazuh-indexer:
+  #   image: wazuh/wazuh-indexer:4.14.8
+  #   container_name: defendsoc-wazuh-indexer
+  #   restart: unless-stopped
+  #   hostname: wazuh.indexer
+  #   environment:
+  #     OPENSEARCH_JAVA_OPTS: "-Xms1g -Xmx1g"
+  #   ulimits:
+  #     memlock:
+  #       soft: -1
+  #       hard: -1
+  #     nofile:
+  #       soft: 65536
+  #       hard: 65536
+  #   expose:
+  #     - "9200"
+  #   volumes:
+  #     - ./apps/wazuh-indexer/certs/root-ca.pem:/usr/share/wazuh-indexer/config/certs/root-ca.pem:ro
+  #     - ./apps/wazuh-indexer/certs/wazuh.indexer-key.pem:/usr/share/wazuh-indexer/config/certs/indexer.key:ro
+  #     - ./apps/wazuh-indexer/certs/wazuh.indexer.pem:/usr/share/wazuh-indexer/config/certs/indexer.pem:ro
+  #     - ./apps/wazuh-indexer/certs/admin.pem:/usr/share/wazuh-indexer/config/certs/admin.pem:ro
+  #     - ./apps/wazuh-indexer/certs/admin-key.pem:/usr/share/wazuh-indexer/config/certs/admin-key.pem:ro
+  #     - ./apps/wazuh-indexer/config/wazuh.indexer.yml:/usr/share/wazuh-indexer/config/opensearch.yml:ro
+  #   networks:
+  #     - defendsoc-network
+  # wazuh-dashboard:
+  #   image: wazuh/wazuh-dashboard:4.14.8
+  #   container_name: defendsoc-wazuh-dashboard
+  #   restart: unless-stopped
+  #   hostname: wazuh.dashboard
+  #   ports:
+  #     - "5601:5601"
+  #   environment:
+  #     OPENSEARCH_HOSTS: https://wazuh.indexer:9200
+  #     WAZUH_API_URL: https://wazuh.manager
+  #     DASHBOARD_USERNAME: kibanaserver
+  #     DASHBOARD_PASSWORD: kibanaserver
+  #     API_USERNAME: wazuh-wui
+  #     API_PASSWORD: wazuh-wui
+  #   volumes:
+  #     - ./apps/wazuh-indexer/certs/root-ca.pem:/usr/share/wazuh-dashboard/certs/root-ca.pem:ro
+  #     - ./apps/wazuh-dashboard/config/opensearch_dashboards.yml:/usr/share/wazuh-dashboard/config/opensearch_dashboards.yml
+  #     - ./apps/wazuh-dashboard/config/wazuh.yml:/usr/share/wazuh-dashboard/data/wazuh/config/wazuh.yml:ro
+  #   networks:
+  #     - defendsoc-network
+  #   depends_on:
+  #     - wazuh-indexer
+  #     - wazuh-manager
+
   wazuh-manager:
     build: 
       context: ./apps/wazuh-manager
     container_name: defendsoc-wazuh-manager
     restart: unless-stopped
-    hostname: wazuh-manager
+    hostname: wazuh.manager
+    # environment:
+      # INDEXER_URL: https://wazuh.indexer:9200
+      # INDEXER_USERNAME: ${INDEXER_USERNAME:-admin}
+      # INDEXER_PASSWORD: ${INDEXER_PASSWORD:-SecretPassword}
+      # FILEBEAT_SSL_VERIFICATION_MODE: full
+      # SSL_CERTIFICATE_AUTHORITIES: /etc/ssl/root-ca.pem
+      # SSL_CERTIFICATE: /etc/ssl/filebeat.pem
+      # SSL_KEY: /etc/ssl/filebeat.key
     ports:
       - "1517:1514/tcp"
       - "1517:1514/udp"
@@ -170,9 +239,13 @@ services:
       - "5514:514/udp"
     volumes:
       - wazuh-alerts:/var/ossec/logs/alerts
-      - wazuh-archives:/var/ossec/logs/archives    
-      - ./wazuh/config/etc/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
-      - ./wazuh/config/etc/rules/local_rules.xml:/wazuh-config-mount/etc/rules/local_rules.xml:ro
+      - wazuh-archives:/var/ossec/logs/archives
+      # - ./apps/wazuh-indexer/certs/root-ca.pem:/etc/ssl/root-ca.pem:ro
+      # - ./apps/wazuh-indexer/certs/wazuh.manager.pem:/etc/ssl/filebeat.pem:ro
+      # - ./apps/wazuh-indexer/certs/wazuh.manager-key.pem:/etc/ssl/filebeat.key:ro
+      - ./apps/wazuh-manager/config/etc/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
+      - ./apps/wazuh-manager/config/etc/rules/local_rules.xml:/wazuh-config-mount/etc/rules/local_rules.xml:ro
     networks:
       - defendsoc-network
-
+    # depends_on:
+    #   - wazuh-indexer
