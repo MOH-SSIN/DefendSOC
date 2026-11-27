@@ -20,8 +20,16 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      '/api/v1/workspace/': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://localhost:3166',
+        changeOrigin: true,
+      },
+      "/uploads": {
+        target: 'http://localhost:3000',
         changeOrigin: true,
       },
       '/socket.io': {

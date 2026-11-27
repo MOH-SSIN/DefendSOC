@@ -1,9 +1,56 @@
 @import "tailwindcss";
 
+/* ============================================================
+   DESIGN TOKENS
+   Every color or font in the app should come from here.
+   Tailwind v4 turns each --color-xxx into utilities:
+   bg-xxx, text-xxx, border-xxx, ring-xxx, and opacity like bg-primary/10
+   ============================================================ */
+@theme {
+    /* ── Layout backgrounds ── */
+    --color-page:          #050514; /* bg-page: background of every page */
+    --color-sidebar:       #070818; /* bg-sidebar: Global and Workspace sidebars */
+    --color-topbar:        #050514; /* bg-topbar: Global and Workspace topbars */
+
+    /* ── Cards, modals, inputs ── */
+    --color-card:          #0b0c24; /* bg-card: cards, dropdown menus */
+    --color-modal:         #0b0c24; /* bg-modal: every modal */
+    --color-input:         #070818; /* bg-input: fields inside modals */
+    --color-border:        #ffffff14; /* border-border: default hairline */
+
+    /* ── Text ── */
+    --color-text:          #e9ecff; /* text-text: titles, names, values */
+    --color-text-muted:    #9aa0c3; /* text-text-muted: descriptions */
+    --color-text-faint:    #6b73a8; /* text-text-faint: placeholders, hints */
+
+    /* ── Buttons ── */
+    --color-primary:       #3b82f6; /* bg-primary: Save, Create, Send invite, active nav */
+    --color-primary-hover: #2563eb; /* hover:bg-primary-hover */
+    --color-danger:        #ff4d5e; /* bg-danger, border-danger: Delete, Remove, Cancel */
+    --color-danger-text:   #ff7b88; /* text-danger-text: red labels, Logout */
+
+    /* ── Roles ── */
+    --color-role-owner:    #ffa62b; /* OWNER */
+    --color-role-admin:    #a78bfa; /* SOC_ADMIN */
+    --color-role-analyst:  #38bdf8; /* ANALYST */
+
+    /* ── Status ── */
+    --color-success:       #6fd9bb; /* resolved, accepted, active */
+    --color-warning:       #ffa62b; /* pending, investigating */
+
+    /* ── Fonts ── */
+    --font-sans: -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+    --font-mono: var(--font-sans);
+}
+
 @layer base {
-  html,
-  body,
-  #root {
-    @apply w-full min-h-screen m-0;
-  }
+    html,
+    body,
+    #root {
+        @apply w-full min-h-screen m-0;
+    }
+    /* default page look: every screen inherits this */
+    body {
+        @apply bg-page text-text font-sans;
+    }
 }

@@ -1,3 +1,29 @@
+
+export class ApiError extends Error
+{
+    public readonly code?: string;
+    public readonly status?: number;
+
+    constructor(
+        message: string,
+        code?: string,
+        status?: number,
+    ) {
+        super(message);
+
+        this.name = "ApiError";
+        this.code = code;
+        this.status = status;
+    }
+}
+
+let onSessionExpired: (() => void) | null = null;
+
+export function setSessionExpiredHandler(handler: (() => void) | null)
+{
+    onSessionExpired = handler;
+}
+
 export async function apiFetch<T>(
 	url: string,
 	options: RequestInit = {}
@@ -19,21 +45,27 @@ export async function apiFetch<T>(
 		credentials: "include",
 	});
 
-	if (!response.ok) {
-		const errorData = await response.json().catch(() => null);
+if (!response.ok)
+{
+    const errorData = await response.json().catch(() => null);
+    const message = errorData?.message;
 
-		const message = errorData?.message;
+    if(
+        response.status === 401 &&
+        !url.includes("/auth/login")
+    )
+        onSessionExpired?.();
 
-		if (Array.isArray(message)) {
-			throw new Error(message.join(', '));
-		}
-
-		throw new Error(
-			typeof message === 'string'
-				? message
-				: `Request failed: ${response.status}`
-		);
-	}
+    throw new ApiError(
+        Array.isArray(message)
+            ? message.join(", ")
+            : typeof message === "string"
+                ? message
+                : `Request failed: ${response.status}`,
+        errorData?.code,
+        response.status,
+    );
+}
 
 	if (response.status === 204)
 	{

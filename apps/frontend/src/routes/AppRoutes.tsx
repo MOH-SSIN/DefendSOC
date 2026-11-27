@@ -17,14 +17,15 @@ import LandingPage from '@/features/landing/pages/LandingPage';
 // Authentication
 import LoginPage from '@/features/auth/pages/LoginPage';
 import SignupPage from '@/features/auth/pages/SignupPage';
-import VerifyEmailPage from '@/features/auth/pages/VerifyEmailPage';
+import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage";
+import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
+// import VerifyEmailPage from '@/features/auth/pages/VerifyEmailPage';
 
 // Global pages
 import WorkspacesPage from '@/features/global/workspaces/pages/WorkspacesPage';
 import AccountPage from '@/features/global/account/pages/AccountPage';
 import NotificationsPage from '@/features/global/notifications/pages/NotificationsPage';
 import DMPage from '@/features/global/dm/pages/DMPage';
-import ProfilePage from '@/features/global/profile/pages/ProfilePage';
 
 // Workspace pages
 import WorkspaceDashboardPage from '@/features/workspace/dashboard/pages/WorkspaceDashboardPage';
@@ -32,6 +33,7 @@ import AlertsPage from '@/features/workspace/alerts/pages/AlertsPage';
 import LogsPage from '@/features/workspace/logs-view/pages/LogsPage';
 import MembersPage from '@/features/workspace/members/pages/MembersPage';
 import SOCChatPage from '@/features/workspace/soc-chat/pages/SOCChatPage';
+import DocsPage from '@/features/workspace/docs/pages/DocsPage';
 import InvitationsPage from '@/features/workspace/invitations/pages/InvitationsPage';
 
 // Error page
@@ -45,12 +47,14 @@ function AppRoutes() {
 				<Route path="/" element={<LandingPage />} />
 			</Route>
 
-			{/* Authentication pages */}
-			<Route element={<AuthLayout />}>
-				<Route path="/login" element={<LoginPage />} />
-				<Route path="/signup" element={<SignupPage />} />
-				<Route path="/verify-email" element={<VerifyEmailPage />} />
-			</Route>
+      {/* Authentication pages */}
+      <Route element={<AuthLayout />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />}
+/>
+      </Route>
 
 			{/* All private routes */}
 			<Route element={<ProtectedRoute />}>
@@ -61,7 +65,6 @@ function AppRoutes() {
 					<Route path="/account" element={<AccountPage />} />
 					<Route path="/notifications" element={<NotificationsPage />} />
 					<Route path="/friends-dms" element={<DMPage />} />
-					<Route path="/profile" element={<ProfilePage />} />
 				</Route>
 
 				{/* Individual workspace */}
@@ -112,6 +115,15 @@ function AppRoutes() {
 							</RoleGuard>
 						}
 						/>
+						
+						<Route
+						path="docs"
+						element={
+							<RoleGuard path="docs">
+								<DocsPage />
+							</RoleGuard>
+						}
+						/>
 						<Route
 						path="invitations"
 						element={
@@ -129,5 +141,4 @@ function AppRoutes() {
 		</Routes>
 	);
 }
-
 export default AppRoutes;

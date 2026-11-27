@@ -523,7 +523,10 @@ export class UsersService
     //             MISE A JOUR DU PROFIL                //
     //==================================================//
 
-    async updateProfile(userId: string, data: UpdateProfileDto)
+    async updateProfile(
+        userId: string,
+        data: UpdateProfileDto,
+        file?: Express.Multer.File)
     {
         //bloque User si fait une username deja exist
         if (data.username)
@@ -534,12 +537,28 @@ export class UsersService
                 throw new ConflictException('Username is already taken');
         }
 
-        //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
+        // Preparer les Donne li ghadi enregistre
+        const updateData: {
+            username?: string;
+            bio?: string;
+            avatarUrl?: string;
+        } = {};
+
+        if (data.username !== undefined)
+            updateData.username = data.username;
+
+        if (data.bio !== undefined)
+            updateData.bio = data.bio;
+
+        // Si un fichier est envoyé, préparer son URL
+        if (file)
+            updateData.avatarUrl = `/uploads/avatars/${file.filename}`;
+        
         try
         {
             return await this.prisma.user.update({
                 where: { id: userId },
-                data,
+                data: updateData,
                 select: userPublicSelect,
             });
         }
@@ -799,18 +818,45 @@ export class UsersService
     }
   
     //  search for a user
-    async searchUsersByUsernameEmail(searchQuery: string) {
-        if (!searchQuery || searchQuery.trim() === '') {
-            throw new BadRequestException('Search query cannot be empty');
-        }
-        return this.prisma.user.findMany({
-            where: {
-                OR: [
-                    { username: { contains: searchQuery, mode: 'insensitive' } },
-                    { email: { contains: searchQuery, mode: 'insensitive' } },
-                ],
-            },
-            select: userPublicSelect,
-        });
+    async searchUsers(searchQuery: string, excludedUserIds: string[] = []) {
+      const cleanQuery = searchQuery?.trim(); // Guard
+      if (!cleanQuery) {
+          return [];
+      }
+      return await this.prisma.user.findMany({
+        where: {
+            AND: [
+                {
+                    OR: [
+                        {
+                            username: {
+                                contains: cleanQuery,
+                                mode: 'insensitive',
+                            },
+                        },
+                        {
+                            email: {
+                                contains: cleanQuery,
+                                mode: 'insensitive',
+                            },
+                        },
+                    ],
+                },
+                ...(excludedUserIds.length > 0
+                    ? [{ id: { notIn: excludedUserIds } }]
+                    : []),
+            ],
+          },
+          select: {
+              id: true,
+              username: true,
+              email: true,
+              avatarUrl: true,
+          },
+          take: 10, // to prevent massive payloads (10 is a reasonable limit for a dropdown search)
+          orderBy: {
+              username: 'asc', // the results are sorted alphabetically ascending by username
+          },
+      });
     }
 }
