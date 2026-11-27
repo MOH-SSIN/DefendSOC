@@ -22,6 +22,7 @@ async function main() {
       id: SEED_IDS.BADER_USER_ID,
       email: 'bader@defendsoc.com',
       username: 'bader',
+      password: 'password123', // In a real app,
       avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=bader',
       isEmailVerified: true,
     },

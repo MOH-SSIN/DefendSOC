@@ -58,7 +58,7 @@ export default function ProfileDropdown() {
 				aria-expanded={isOpen}
 				className="
                     flex items-center gap-[10px] rounded-full
-                    border border-white/[0.08] bg-[#0b0c24]
+                    border border-border bg-card
                     py-1 pl-1 pr-3 transition-colors
                     hover:border-white/20 max-[860px]:pr-1
                 "
@@ -71,7 +71,7 @@ export default function ProfileDropdown() {
 
 				<ChevronDown
 					size={16}
-					className={`text-[#9aa0c3] transition-transform max-[860px]:hidden ${
+					className={`text-text-muted transition-transform max-[860px]:hidden ${
 						isOpen ? "rotate-180" : ""
 					}`}
 				/>
@@ -83,11 +83,11 @@ export default function ProfileDropdown() {
 					role="menu"
 					className="
                         absolute right-0 top-[calc(100%+10px)] z-50 w-[210px]
-                        rounded-[14px] border border-white/[0.12] bg-[#0d0f2b]
+                        rounded-[14px] border border-white/[0.12] bg-card
                         p-[6px] shadow-[0_24px_60px_#02030fcc]
                     "
 				>
-					<p className="px-3 pb-[6px] pt-2 text-xs text-[#9aa0c3]">
+					<p className="px-3 pb-[6px] pt-2 text-xs text-text-muted">
 						Signed in as {user?.username}
 					</p>
 
@@ -97,15 +97,15 @@ export default function ProfileDropdown() {
 						onClick={() => setIsOpen(false)}
 						className="
                             flex items-center gap-[11px] rounded-[9px]
-                            px-3 py-[10px] text-sm text-[#c4c9ec]
-                            hover:bg-white/[0.05] hover:text-white
+                            px-3 py-[10px] text-sm text-text-muted
+                            hover:bg-white/[0.05] hover:text-text
                         "
 					>
 						<UserRoundCog size={18} />
 						Account
 					</Link>
 
-					<div className="my-[6px] border-t border-white/[0.08]" />
+					<div className="my-[6px] border-t border-border" />
 
 					<button
 						type="button"
@@ -113,8 +113,8 @@ export default function ProfileDropdown() {
 						onClick={handleLogout}
 						className="
                             flex w-full items-center gap-[11px] rounded-[9px]
-                            px-3 py-[10px] text-left text-sm text-[#c4c9ec]
-                            hover:bg-white/[0.05] hover:text-[#ff7b88]
+                            px-3 py-[10px] text-left text-sm text-text-muted
+                            hover:bg-white/[0.05] hover:text-danger-text
                         "
 					>
 						<LogOut size={18} />

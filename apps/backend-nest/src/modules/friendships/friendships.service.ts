@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, ConflictException } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ChatGateway } from '../chat/chat.gateway.js';
 import { ChannelType, FriendshipStatus, NotificationType } from 'database-nest';
@@ -56,35 +56,26 @@ export class FriendshipsService {
         await this.verifyUsersExist(senderId, targetId);
         await this.verifyFriendshipExist(senderId, targetId);
 
-        const [friendship, notification] = await this.prisma.$transaction(async (tx) => {
-            const record = await tx.friendship.create({
-                data: {
-                    senderId,
-                    receiverId: targetId,
-                    status: FriendshipStatus.PENDING,
-                    message: message || null,
-                },
-                include: {
-                    sender: { select: { id: true, username: true, avatarUrl: true } },
-                },
-            });
-
-            const notif = await tx.notification.create({
-                data: {
-                    userId: targetId,
-                    type: NotificationType.FRIEND_REQUEST,
-                    title: 'New Friend Request from ' + record.sender.username,
-                    message: message || `${record.sender.username} wants to add you to their .`,
-                    isRead: false,
-                },
-            });
-
-            return [record, notif];
+        const friendship = await this.prisma.friendship.create({
+            data: {
+                senderId,
+                receiverId: targetId,
+                status: FriendshipStatus.PENDING,
+                message: message || null,
+            },
+            include: {
+                sender: { select: { id: true, username: true, avatarUrl: true } },
+            },
         });
 
-        this.eventEmitter.emit(WS_EVENTS.NOTIFICATION_DISPATCH, {
+        await this.eventEmitter.emitAsync(WS_EVENTS.NOTIFICATION_DISPATCH, {
             targetUserId: targetId,
-            notification,
+            notification: {
+                senderId: senderId,
+                type: NotificationType.FRIEND_REQUEST,
+                title: `New Friend Request from ${friendship.sender.username}`,
+                message: message || `${friendship.sender.username} wants to add you as a friend.`,
+            },
         });
 
         console.log(`💾 Friendship request saved in DB: ${friendship.id}`);
@@ -223,32 +214,64 @@ export class FriendshipsService {
 
     // ================ DELETE FRIENDSHIP =================
     async deleteFriendship(userId: string, friendshipId: string) {
+        // 1. Locate the friendship and include sender username to match the notification
         const friendship = await this.prisma.friendship.findUnique({
-            where: { id: friendshipId }
+            where: { id: friendshipId },
+            include: {
+                sender: { select: { id: true, username: true } },
+            },
         });
 
         if (!friendship) {
-            throw new BadRequestException('Friendship not found.');
+            throw new NotFoundException('Friendship or pending request not found.');
         }
 
+        // 2. Security check: only the sender or receiver can cancel/remove it
         if (friendship.senderId !== userId && friendship.receiverId !== userId) {
-            throw new BadRequestException('You are not authorized to delete this friendship.');
+            throw new ForbiddenException(
+                'You are not authorized to cancel or remove this connection.',
+            );
         }
 
-        await this.prisma.friendship.delete({
-            where: { id: friendshipId }
+        // 3. Atomic Transaction: delete the Friendship AND the receiver's unread notification
+        const deletedNotifications = await this.prisma.$transaction(async (tx) => {
+            await tx.friendship.delete({
+                where: { id: friendshipId },
+            });
+
+            if (friendship.status === FriendshipStatus.PENDING) {
+                return tx.notification.deleteMany({
+                    where: {
+                        userId: friendship.receiverId,
+                        type: NotificationType.FRIEND_REQUEST,
+                        isRead: false,
+                        title: {
+                            contains: friendship.sender.username,
+                            mode: 'insensitive',
+                        },
+                    },
+                });
+            }
+
+            return { count: 0 };
         });
 
-        this.eventEmitter.emit(WS_EVENTS.NOTIFICATION_DISPATCH, {
-            targetUserId: friendship.senderId === userId ? friendship.receiverId : friendship.senderId,
-            notification: {
-                type: NotificationType.FRIEND_REJECTED,
-                title: 'Friendship Regected/Deleted',
-                message: `Your friendship with ${friendship.senderId === userId ? friendship.receiverId : friendship.senderId} has been deleted.`,
-            }
-        });
-        console.log(`🗑️ Friendship ${friendshipId} deleted by user ${userId}.`);
-        return { message: 'Friendship deleted successfully.' };
+        // 4. Notify the receiver's open tabs so their bell badge updates live
+        if (
+            friendship.status === FriendshipStatus.PENDING &&
+            deletedNotifications.count > 0
+        ) {
+            this.eventEmitter.emit('notification.removed', {
+                targetUserId: friendship.receiverId,
+                type: NotificationType.FRIEND_REQUEST,
+                senderUsername: friendship.sender.username,
+            });
+        }
+
+        return {
+            success: true,
+            message: 'Friend request and associated notification removed.',
+        };
     }
 
 
