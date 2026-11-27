@@ -17,7 +17,7 @@ wazuh-certs:
 	@if [ ! -f apps/wazuh-indexer/certs/root-ca.pem ]; then \
 		echo "🔐 Generating Wazuh certificates..."; \
 		docker compose --profile setup run --rm wazuh-certs-generator && \
-		sudo chown -R 1000:1000 apps/wazuh-indexer/certs && chmod 644 apps/wazuh-indexer/certs/*; \
+		chown -R 1000:1000 apps/wazuh-indexer/certs && chmod 644 apps/wazuh-indexer/certs/*; \
 	fi
 
 # 2. Hybrid Dev Mode (Only Postgres in Docker, run NestJS & Vite on Host)

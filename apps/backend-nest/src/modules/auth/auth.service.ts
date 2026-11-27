@@ -113,7 +113,12 @@ export class AuthService
         const user = await this.usersService.validateUser(dto.email, dto.password);
 
         if (!user.isEmailVerified)
-            throw new UnauthorizedException('Please verify your email before logging in.');
+            throw new UnauthorizedException(
+                {
+                    code: 'EMAIL_NOT_VERIFIED',
+                    message: 'Please verify your email before logging in.',
+                }
+            );
 
         // Si la 2FA est activée, créer un tempToken
         if (user.isTwoFactorEnabled)
@@ -449,12 +454,12 @@ export class AuthService
         return {message: 'Logout successful.'};
     }
 
-    //abriquer 3 codes
+    //abriquer 8 codes
     private generateBackupCodes(): string[]
     {
         const codes: string[] = [];
 
-        for (let i = 0; i < 3; i++)
+        for (let i = 0; i < 8; i++)
         {
             const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
             codes.push(code);
@@ -518,13 +523,13 @@ export class AuthService
         code: string,
     ): Promise<boolean>
     {
-        if (code.length === 8)
+        if (!secret)
             return this.consumeBackupCode(userId, code);
 
-        if (!secret)
-            return false;
+        if (await this.twoFactorService.verifyCode(secret, code))
+            return true;
 
-        return this.twoFactorService.verifyCode(secret, code);
+        return this.consumeBackupCode(userId, code);
     }
 
     async regenerateBackupCodes(userId: string, code: string)

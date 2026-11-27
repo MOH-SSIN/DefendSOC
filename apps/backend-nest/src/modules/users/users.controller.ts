@@ -4,7 +4,10 @@ import {
     Get,
     Query,
     Body,
-    Patch
+    Patch,
+
+    UseInterceptors,
+    UploadedFile,
 } from '@nestjs/common';
 import { UsersService } from './users.service.js'
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
@@ -14,6 +17,8 @@ import { UpdateProfileDto } from '../users/dto/update-profile.dto.js'
 import { ChangePasswordDto } from '../users/dto/change-password.dto.js'
 import { ChangeEmailDto } from '../users/dto/change-email.dto.js'
 import { VerifyEmailChangeDto } from './dto/verify-email-change.dto.js';
+
+import { AvatarUploadInterceptor } from '../../common/interceptors/avatar-upload.interceptor.js';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard)
@@ -33,12 +38,17 @@ export class UsersController
     }
 
     @Patch('profile')
+    @UseInterceptors(AvatarUploadInterceptor)
     async updateProfile(
         @CurrentUser('userId') userId: string,
         @Body() dto: UpdateProfileDto,
-        )
+        @UploadedFile() file?: Express.Multer.File
+    )
     {
-        return this.userService.updateProfile(userId, dto);
+        return this.userService.updateProfile(
+            userId,
+            dto,
+            file);
     }
 
     @Patch('password')
