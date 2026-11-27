@@ -11,7 +11,7 @@ const REFETCH_INTERVAL_MS = 30_000;
 
 function useDebounce(value: string, ms: number): string {
     const [debounced, setDebounced] = useState(value);
-    const timer = useRef<ReturnType<typeof setTimeout>>();
+    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
     useEffect(() => {
         timer.current = setTimeout(() => setDebounced(value), ms);

@@ -3,7 +3,7 @@ import { percent } from "./SharedComponents_1"
 
 export default function TriageCard({ stats }: TriageCardProps) {
   const { total, res, inv, fp } = stats
-  const w = (n) => `${total ? (n / total) * 100 : 0}%`
+  const w = (n : number) => `${total ? (n / total) * 100 : 0}%`
   return (
     <section className="surface grid gap-3 p-6">
       <div>
