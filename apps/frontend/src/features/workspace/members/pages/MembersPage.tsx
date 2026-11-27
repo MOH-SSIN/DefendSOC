@@ -220,23 +220,23 @@ function MembersPage() {
 	return (
 		<div>
 			<div className="flex items-center gap-2 text-sm">
-				<span className="text-[#6b73a8]">
+				<span className="text-text-faint">
 					{workspace.name}
 				</span>
 
-				<span className="text-[#454b70]">/</span>
+				<span className="text-text-faint">/</span>
 
-				<span className="text-[#9aa0c3]">
+				<span className="text-text-muted">
 					Members
 				</span>
 			</div>
 
 			<div className="mb-8">
-				<h1 className="mb-2 text-[34px] font-bold leading-tight text-white">
+				<h1 className="mb-2 text-[34px] font-bold leading-tight text-text">
 					Members
 				</h1>
 
-				<p className="text-sm text-[#9aa0c3]">
+				<p className="text-sm text-text-muted">
 					{description}
 				</p>
 			</div>
@@ -247,7 +247,7 @@ function MembersPage() {
                     value={searchQuery}
                     onChange={setSearchQuery}
                     placeholder="Search members..."
-                    className="max-w-[380px] !bg-[#0b0c24]"
+                    className="max-w-[380px] !bg-card"
                 />
 
                 <InviteButton onClick={handleInvite} />
@@ -255,17 +255,17 @@ function MembersPage() {
 
 			{/* Action error */}
             {actionError && !selectedRoleMember && (
-                <p className="mb-4 text-sm text-[#e58a93]">
+                <p className="mb-4 text-sm text-danger-text">
                     {actionError}
                 </p>
             )}
 
 			{loading ? (
-				<p className="text-sm text-[#9aa0c3]">
+				<p className="text-sm text-text-muted">
 					Loading members...
 				</p>
 			) : error ? (
-				<p className="text-sm text-[#e58a93]">
+				<p className="text-sm text-danger-text">
 					{error}
 				</p>
 			) : (

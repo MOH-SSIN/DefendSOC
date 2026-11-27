@@ -43,17 +43,17 @@ function ChangeRoleModal({
             <div
                 className="
                     w-full max-w-[440px] rounded-2xl
-                    border border-white/[0.08] bg-[#0b0c24]
+                    border border-border bg-modal
                     p-6 shadow-2xl
                 "
             >
-                <h2 className="text-lg font-bold text-white">
+                <h2 className="text-lg font-bold text-text">
                     Change member role
                 </h2>
 
-                <p className="mt-2 text-sm text-[#9aa0c3]">
+                <p className="mt-2 text-sm text-text-muted">
                     Select a new role for{" "}
-                    <span className="font-semibold text-white">
+                    <span className="font-semibold text-text">
                         {member.user.username}
                     </span>.
                 </p>
@@ -61,7 +61,7 @@ function ChangeRoleModal({
                 <div className="mt-6">
                     <label
                         htmlFor="member-role"
-                        className="mb-2 block text-sm font-medium text-[#9aa0c3]"
+                        className="mb-2 block text-sm font-medium text-text-muted"
                     >
                         Role
                     </label>
@@ -74,10 +74,10 @@ function ChangeRoleModal({
                         }
                         disabled={loading}
                         className="
-                            w-full rounded-lg border border-white/[0.08]
-                            bg-[#070818] px-4 py-3 text-sm text-white
+                            w-full rounded-lg border border-border
+                            bg-input px-4 py-3 text-sm text-text
                             outline-none transition-colors
-                            focus:border-[#3b82f6]
+                            focus:border-primary
                             disabled:cursor-not-allowed disabled:opacity-50
                         "
                     >
@@ -87,7 +87,7 @@ function ChangeRoleModal({
                 </div>
 
                 {error && (
-                    <p className="mt-4 text-sm text-[#e58a93]">
+                    <p className="mt-4 text-sm text-danger-text">
                         {error}
                     </p>
                 )}
@@ -98,8 +98,8 @@ function ChangeRoleModal({
                         onClick={onClose}
                         disabled={loading}
                         className="
-                            rounded-lg border border-white/[0.08]
-                            px-4 py-2.5 text-sm font-semibold text-[#aab0d0]
+                            rounded-lg border border-border
+                            px-4 py-2.5 text-sm font-semibold text-text-muted
                             transition-colors hover:bg-white/[0.04]
                             disabled:cursor-not-allowed disabled:opacity-50
                         "
@@ -112,9 +112,9 @@ function ChangeRoleModal({
                         onClick={() => onConfirm(selectedRole)}
                         disabled={loading || selectedRole === member.role}
                         className="
-                            rounded-lg bg-[#3b82f6] px-4 py-2.5
-                            text-sm font-semibold text-white
-                            transition-colors hover:bg-[#2563eb]
+                            rounded-lg bg-primary px-4 py-2.5
+                            text-sm font-semibold text-text
+                            transition-colors hover:bg-primary-hover
                             disabled:cursor-not-allowed disabled:opacity-50
                         "
                     >

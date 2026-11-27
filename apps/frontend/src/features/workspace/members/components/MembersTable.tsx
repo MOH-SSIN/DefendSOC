@@ -20,16 +20,16 @@ function MembersTable({
 }: MembersTableProps) {
     return (
         <div className="
-            w-full overflow-x-auto rounded-2xl border border-white/[0.08]
-            bg-gradient-to-b from-[#0d0e29] to-[#0b0c24]
+            w-full overflow-x-auto rounded-2xl border border-border
+            bg-gradient-to-b from-[#0d0e29] to-card
         ">
             <table className="w-full min-w-[560px] border-collapse text-left">
                 {/* header */}
                 <thead>
-                    <tr className="border-b border-white/[0.08]">
+                    <tr className="border-b border-border">
                         <th className="
                             px-[22px] py-4 text-xs font-semibold
-                            uppercase tracking-[0.12em] text-[#6b73a8]
+                            uppercase tracking-[0.12em] text-text-faint
                         ">
                             Member
                         </th>
@@ -37,7 +37,7 @@ function MembersTable({
                         {showRole && (
                             <th className="
                                 px-[22px] py-4 text-xs font-semibold
-                                uppercase tracking-[0.12em] text-[#6b73a8]
+                                uppercase tracking-[0.12em] text-text-faint
                             ">
                                 Role
                             </th>
@@ -45,14 +45,14 @@ function MembersTable({
 
                         <th className="
                             px-[22px] py-4 text-xs font-semibold
-                            uppercase tracking-[0.12em] text-[#6b73a8]
+                            uppercase tracking-[0.12em] text-text-faint
                         ">
                             Status
                         </th>
 
                         <th className="
                             px-[22px] py-4 text-xs font-semibold
-                            uppercase tracking-[0.12em] text-[#6b73a8]
+                            uppercase tracking-[0.12em] text-text-faint
                         ">
                             Actions
                         </th>
@@ -77,7 +77,7 @@ function MembersTable({
                         <tr>
                             <td
                                 colSpan={showRole ? 4 : 3}
-                                className="px-6 py-12 text-center text-sm text-[#858bac]"
+                                className="px-6 py-12 text-center text-sm text-text-muted"
                             >
                                 No members found.
                             </td>

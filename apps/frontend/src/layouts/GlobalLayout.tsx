@@ -7,7 +7,7 @@ export default function GlobalLayout() {
 	return (
 		<div className="
             flex h-screen overflow-hidden
-            bg-[#050514] font-sans text-[#e9ecff]
+            bg-page font-sans text-text
         ">
 
 			<GlobalSidebar />

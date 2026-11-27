@@ -33,9 +33,9 @@ function MemberActions({
                     aria-label="Change member role"
                     className="
                         flex h-[34px] w-[34px] items-center justify-center
-                        rounded-lg border border-[#a78bfa]/20
-                        text-[#a78bfa] transition-colors
-                        hover:bg-[#a78bfa]/10
+                        rounded-lg border border-role-admin/20
+                        text-role-admin transition-colors
+                        hover:bg-role-admin/10
                         disabled:cursor-not-allowed disabled:opacity-50
                     "
                 >
@@ -55,8 +55,8 @@ function MemberActions({
                     disabled:cursor-not-allowed disabled:opacity-50
                     ${
                         isActive
-                            ? "border-[#e0b674]/20 text-[#e0b674] hover:bg-[#e0b674]/10"
-                            : "border-[#6fd9bb]/20 text-[#6fd9bb] hover:bg-[#6fd9bb]/10"
+                            ? "border-warning/20 text-warning hover:bg-warning/10"
+                            : "border-success/20 text-success hover:bg-success/10"
                     }
                 `}
             >
@@ -76,9 +76,9 @@ function MemberActions({
                 aria-label="Delete member"
                 className="
                     flex h-[34px] w-[34px] items-center justify-center
-                    rounded-lg border border-[#e58a93]/20
-                    text-[#e58a93] transition-colors
-                    hover:bg-[#e58a93]/10
+                    rounded-lg border border-danger/20
+                    text-danger-text transition-colors
+                    hover:bg-danger/10
                     disabled:cursor-not-allowed disabled:opacity-50
                 "
             >

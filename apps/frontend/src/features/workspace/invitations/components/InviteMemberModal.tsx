@@ -162,18 +162,18 @@ function InviteMemberModal({
             <div
                 className="
                     w-full max-w-[480px] rounded-2xl
-                    border border-white/[0.08]
-                    bg-[#0b0c24] p-6 shadow-2xl
+                    border border-border
+                    bg-modal p-6 shadow-2xl
                 "
             >
                 {/* Header */}
                 <div className="mb-6 flex items-center justify-between">
                     <div>
-                        <h2 className="text-xl font-semibold text-white">
+                        <h2 className="text-xl font-semibold text-text">
                             Invite a member
                         </h2>
 
-                        <p className="mt-1 text-sm text-[#858bac]">
+                        <p className="mt-1 text-sm text-text-muted">
                             Send an invitation to join this workspace.
                         </p>
                     </div>
@@ -183,9 +183,9 @@ function InviteMemberModal({
                         onClick={onClose}
                         disabled={isSubmitting}
                         className="
-                            rounded-lg p-2 text-[#858bac]
+                            rounded-lg p-2 text-text-muted
                             transition hover:bg-white/[0.06]
-                            hover:text-white disabled:cursor-not-allowed
+                            hover:text-text disabled:cursor-not-allowed
                         "
                     >
                         <X size={20} />
@@ -198,7 +198,7 @@ function InviteMemberModal({
                         htmlFor="invite-user"
                         className="
                             mb-2 block text-xs font-semibold
-                            uppercase tracking-wider text-[#9aa0c3]
+                            uppercase tracking-wider text-text-muted
                         "
                     >
                         Email or username
@@ -208,16 +208,16 @@ function InviteMemberModal({
                         <div
                             className="
                                 flex items-center justify-between
-                                rounded-[10px] border border-[#3b82f6]/40
-                                bg-[#050514] p-3
+                                rounded-[10px] border border-primary/40
+                                bg-input p-3
                             "
                         >
                             <div className="min-w-0">
-                                <p className="truncate text-sm font-semibold text-white">
+                                <p className="truncate text-sm font-semibold text-text">
                                     {selectedUser.username}
                                 </p>
 
-                                <p className="truncate text-xs text-[#858bac]">
+                                <p className="truncate text-xs text-text-muted">
                                     {selectedUser.email}
                                 </p>
                             </div>
@@ -228,9 +228,9 @@ function InviteMemberModal({
                                 disabled={isSubmitting}
                                 className="
                                     ml-3 rounded-md p-1
-                                    text-[#858bac] transition
+                                    text-text-muted transition
                                     hover:bg-white/[0.06]
-                                    hover:text-white
+                                    hover:text-text
                                     disabled:cursor-not-allowed
                                 "
                             >
@@ -248,13 +248,13 @@ function InviteMemberModal({
                                 autoComplete="off"
                                 className="
                                     w-full rounded-[10px]
-                                    border border-white/[0.08]
-                                    bg-[#050514] px-3 py-3
-                                    text-sm text-white outline-none
-                                    placeholder:text-[#5d6390]
+                                    border border-border
+                                    bg-input px-3 py-3
+                                    text-sm text-text outline-none
+                                    placeholder:text-text-faint
                                     transition
-                                    focus:border-[#3b82f6]
-                                    focus:ring-4 focus:ring-[#3b82f6]/20
+                                    focus:border-primary
+                                    focus:ring-4 focus:ring-primary/20
                                 "
                             />
 
@@ -263,7 +263,7 @@ function InviteMemberModal({
                                 <div className="absolute right-3 top-3">
                                     <LoaderCircle
                                         size={18}
-                                        className="animate-spin text-[#858bac]"
+                                        className="animate-spin text-text-muted"
                                     />
                                 </div>
                             )}
@@ -274,8 +274,8 @@ function InviteMemberModal({
                                     className="
                                         absolute left-0 right-0 top-full z-10
                                         mt-2 max-h-48 overflow-y-auto
-                                        rounded-xl border border-white/[0.08]
-                                        bg-[#10112c] shadow-xl
+                                        rounded-xl border border-border
+                                        bg-card shadow-xl
                                     "
                                 >
                                     {suggestions.map((user) => (
@@ -290,11 +290,11 @@ function InviteMemberModal({
                                                 cursor-pointer
                                             "
                                         >
-                                            <span className="text-sm font-medium text-white">
+                                            <span className="text-sm font-medium text-text">
                                                 {user.username}
                                             </span>
 
-                                            <span className="text-xs text-[#858bac]">
+                                            <span className="text-xs text-text-muted">
                                                 {user.email}
                                             </span>
                                         </button>
@@ -306,7 +306,7 @@ function InviteMemberModal({
                             {!isSearching && searchQuery.trim().length >= 1 && (
                                 <>
                                     {searchError && (
-                                        <p className="mt-2 text-xs text-red-400">
+                                        <p className="mt-2 text-xs text-danger-text">
                                             {searchError}
                                         </p>
                                     )}
@@ -314,7 +314,7 @@ function InviteMemberModal({
                                     {!searchError &&
                                         hasSearched &&
                                         suggestions.length === 0 && (
-                                            <p className="mt-2 text-xs text-[#858bac]">
+                                            <p className="mt-2 text-xs text-text-muted">
                                                 No users found.
                                             </p>
                                         )}
@@ -329,7 +329,7 @@ function InviteMemberModal({
                     <label
                         className="
                             mb-2 block text-xs font-semibold
-                            uppercase tracking-wider text-[#9aa0c3]
+                            uppercase tracking-wider text-text-muted
                         "
                     >
                         Workspace role
@@ -345,12 +345,12 @@ function InviteMemberModal({
                                 disabled={isSubmitting}
                                 className="
                                     w-full appearance-none rounded-[10px]
-                                    border border-white/[0.08]
-                                    bg-[#050514] px-3 py-3
-                                    text-sm text-white outline-none
+                                    border border-border
+                                    bg-input px-3 py-3
+                                    text-sm text-text outline-none
                                     transition
-                                    focus:border-[#3b82f6]
-                                    focus:ring-4 focus:ring-[#3b82f6]/20
+                                    focus:border-primary
+                                    focus:ring-4 focus:ring-primary/20
                                     disabled:cursor-not-allowed
                                 "
                             >
@@ -362,16 +362,16 @@ function InviteMemberModal({
                                 size={17}
                                 className="
                                     pointer-events-none absolute
-                                    right-3 top-3.5 text-[#858bac]
+                                    right-3 top-3.5 text-text-muted
                                 "
                             />
                         </div>
                     ) : (
                         <div
                             className="
-                                rounded-[10px] border border-white/[0.08]
-                                bg-[#050514] px-3 py-3
-                                text-sm text-[#38bdf8]
+                                rounded-[10px] border border-border
+                                bg-input px-3 py-3
+                                text-sm text-role-analyst
                             "
                         >
                             Analyst
@@ -385,7 +385,7 @@ function InviteMemberModal({
                         htmlFor="invite-message"
                         className="
                             mb-2 block text-xs font-semibold
-                            uppercase tracking-wider text-[#9aa0c3]
+                            uppercase tracking-wider text-text-muted
                         "
                     >
                         Message{" "}
@@ -404,25 +404,25 @@ function InviteMemberModal({
                         placeholder="Add a message to your invitation..."
                         className="
                             w-full resize-none rounded-[10px]
-                            border border-white/[0.08]
-                            bg-[#050514] p-3
-                            text-sm text-white outline-none
-                            placeholder:text-[#5d6390]
+                            border border-border
+                            bg-input p-3
+                            text-sm text-text outline-none
+                            placeholder:text-text-faint
                             transition
-                            focus:border-[#3b82f6]
-                            focus:ring-4 focus:ring-[#3b82f6]/20
+                            focus:border-primary
+                            focus:ring-4 focus:ring-primary/20
                             disabled:cursor-not-allowed
                         "
                     />
 
-                    <p className="mt-1 text-right text-xs text-[#6b73a8]">
+                    <p className="mt-1 text-right text-xs text-text-faint">
                         {message.length}/255
                     </p>
                 </div>
 
                 {/* Submission error */}
                 {submitError && (
-                    <p className="mb-4 text-sm text-red-400">
+                    <p className="mb-4 text-sm text-danger-text">
                         {submitError}
                     </p>
                 )}
@@ -434,10 +434,10 @@ function InviteMemberModal({
                         onClick={onClose}
                         disabled={isSubmitting}
                         className="
-                            rounded-lg border border-white/[0.08]
+                            rounded-lg border border-border
                             px-4 py-2.5 text-sm font-medium
-                            text-[#9aa0c3] transition
-                            hover:bg-white/[0.05] hover:text-white
+                            text-text-muted transition
+                            hover:bg-white/[0.05] hover:text-text
                             disabled:cursor-not-allowed
                         "
                     >
@@ -450,9 +450,9 @@ function InviteMemberModal({
                         disabled={!selectedUser || isSubmitting}
                         className="
                             flex items-center gap-2 rounded-lg
-                            bg-[#3b82f6] px-4 py-2.5
-                            text-sm font-semibold text-white
-                            transition hover:bg-[#2563eb]
+                            bg-primary px-4 py-2.5
+                            text-sm font-semibold text-text
+                            transition hover:bg-primary-hover
                             disabled:cursor-not-allowed
                             disabled:opacity-50
                         "

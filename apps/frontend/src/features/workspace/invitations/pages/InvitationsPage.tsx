@@ -84,24 +84,24 @@ function InvitationsPage() {
 return (
     <div>
         {/* Page header */}
-        <p className="text-[13px] text-[#6b73a8]">
+        <p className="text-[13px] text-text-faint">
             {workspace.name} / Invitations
         </p>
 
         <div>
             <div className="flex flex-wrap items-center gap-[14px]">
-                <h1 className="text-[34px] font-bold leading-[1.2] tracking-[-0.02em] text-[#e9ecff]">
+                <h1 className="text-[34px] font-bold leading-[1.2] tracking-[-0.02em] text-text">
                     Invitations
                 </h1>
 
                 {count > 0 && (
-                    <span className="mt-1 rounded-full border border-[#ffa62b55] bg-[#ffa62b1c] px-3 py-[3px] text-[13px] font-bold text-[#ffa62b]">
+                    <span className="mt-1 rounded-full border border-warning/35 bg-warning/10 px-3 py-[3px] text-[13px] font-bold text-warning">
                         {count} pending
                     </span>
                 )}
             </div>
 
-            <p className="mt-1.5 text-sm text-[#9aa0c3]">
+            <p className="mt-1.5 text-sm text-text-muted">
                 Invitations sent from this workspace that haven’t been answered yet.
             </p>
         </div>
@@ -114,16 +114,16 @@ return (
 
         {/* Invitations content */}
         {isLoading ? (
-            <p className="text-sm text-[#85859d]">
+            <p className="text-sm text-text-muted">
                 Loading invitations...
             </p>
         ) : error ? (
-            <p className="text-sm text-red-400">
+            <p className="text-sm text-danger-text">
                 {error}
             </p>
         ) : invitations.length === 0 ? (
-            <div className="mx-auto max-w-[1040px] rounded-2xl border-2 border-dashed border-[#3a4a8c] px-5 py-[60px] text-center text-[#9aa0c3]">
-                <h2 className="mb-1 text-lg font-bold text-[#e9ecff]">
+            <div className="mx-auto max-w-[1040px] rounded-2xl border-2 border-dashed border-[#3a4a8c] px-5 py-[60px] text-center text-text-muted">
+                <h2 className="mb-1 text-lg font-bold text-text">
                     No pending invitations
                 </h2>
 

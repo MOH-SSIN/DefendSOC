@@ -109,28 +109,28 @@ function WorkspacesPage() {
 	}
 
 	if (loading) {
-		return <p className="p-8 text-[#9aa0c3]">Loading workspaces...</p>;
+		return <p className="p-8 text-text-muted">Loading workspaces...</p>;
 	}
 
 	if (error) {
-		return <p className="p-8 text-[#ff7b88]">Error: {error}</p>;
+		return <p className="p-8 text-danger-text">Error: {error}</p>;
 	}
 
 	return (
 		<div>
-			<p className="text-[13px] text-[#6b73a8]">Workspaces</p>
+			<p className="text-[13px] text-text-faint">Workspaces</p>
 			<h1 className="
                 mb-1.5 mt-1 text-[34px] font-bold 
-                leading-tight tracking-tight text-white
+                leading-tight tracking-tight text-text
             ">
 				My workspaces
 			</h1>
-			<p className="mb-6 text-[#9aa0c3]">
+			<p className="mb-6 text-text-muted">
 				Select a workspace to open its SOC console, or create a new one.
 			</p>
 
 			{workspaces.length > 0 && (
-				<div className="mb-6 flex flex-wrap items-center gap-3.5 rounded-2xl border border-white/[0.08] bg-[#0a0b22] p-3">
+				<div className="mb-6 flex flex-wrap items-center gap-3.5 rounded-2xl border border-border bg-card p-3">
 					<SearchBar
 						value={search}
 						onChange={setSearch}
@@ -148,13 +148,13 @@ function WorkspacesPage() {
 			)}
 
 			{deleteError && (
-				<p className="mb-4 text-sm text-[#ff7b88]">
+				<p className="mb-4 text-sm text-danger-text">
 					{deleteError}
 				</p>
 			)}
 
 			{workspaces.length > 0 && filteredWorkspaces.length === 0 && (
-				<p className="mb-6 text-center text-[#9aa0c3]">
+				<p className="mb-6 text-center text-text-muted">
 					No workspaces match your filters.
 				</p>
 			)}

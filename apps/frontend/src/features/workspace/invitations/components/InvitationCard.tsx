@@ -52,8 +52,8 @@ function InvitationCard({
         <article
             className="
                 grid grid-cols-1 items-center gap-5
-                rounded-2xl border border-[#ffffff14]
-                bg-[linear-gradient(160deg,#ffffff0b,#ffffff03),#0b0c24]
+                rounded-2xl border border-border
+                bg-[linear-gradient(160deg,#ffffff0b,#ffffff03),var(--color-card)]
                 p-4 sm:grid-cols-2 sm:gap-6 sm:p-5
                 lg:grid-cols-[1.1fr_1.4fr_1fr_auto]
                 lg:gap-6 lg:px-[26px] lg:py-[22px]
@@ -62,15 +62,15 @@ function InvitationCard({
         >
             {/* Sender */}
             <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="mb-1 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#6b73a8]">
+                <span className="mb-1 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-text-faint">
                     Sent by
                 </span>
 
-                <span className="truncate text-base font-semibold text-white">
+                <span className="truncate text-base font-semibold text-text">
                     {invitation.senderUser.username}
                 </span>
 
-                <span className="text-[13px] text-[#8d93b8]">
+                <span className="text-[13px] text-text-muted">
                     {senderRole === "OWNER"
                         ? "Owner"
                         : senderRole === "SOC_ADMIN"
@@ -81,11 +81,11 @@ function InvitationCard({
 
             {/* Invited user */}
             <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="mb-1 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#6b73a8]">
+                <span className="mb-1 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-text-faint">
                     Invited user
                 </span>
 
-                <span className="truncate text-base font-semibold text-white">
+                <span className="truncate text-base font-semibold text-text">
                     {invitation.invitedUser.username}
                 </span>
 
@@ -96,7 +96,7 @@ function InvitationCard({
 
             {/* Invitation role and date */}
             <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="mb-1 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#6b73a8]">
+                <span className="mb-1 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-text-faint">
                     Joining as
                 </span>
 
@@ -104,14 +104,14 @@ function InvitationCard({
                     className={`
                         text-sm font-bold tracking-[0.06em]
                         ${invitation.role === "SOC_ADMIN"
-                            ? "text-[#a78bfa]"
-                            : "text-[#38bdf8]"}
+                            ? "text-role-admin"
+                            : "text-role-analyst"}
                     `}
                 >
                     {invitation.role}
                 </span>
 
-                <span className="text-[13px] text-[#8d93b8]">
+                <span className="text-[13px] text-text-muted">
                     {sentAt}
                 </span>
             </div>
@@ -123,10 +123,10 @@ function InvitationCard({
                 className="
                     inline-flex h-[38px] w-full cursor-pointer
                     items-center justify-center gap-2 whitespace-nowrap
-                    rounded-[10px] border border-[#ff4d5e33]
+                    rounded-[10px] border border-danger/20
                     bg-transparent px-4 text-[13.5px] font-semibold
-                    text-[#e58a93] transition-colors
-                    hover:border-[#ff4d5e5c] hover:bg-[#ff4d5e14]
+                    text-danger-text transition-colors
+                    hover:border-danger/35 hover:bg-danger/10
                     sm:col-span-2 lg:col-span-1 lg:w-auto
                 "
             >

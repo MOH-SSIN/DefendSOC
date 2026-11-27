@@ -81,19 +81,19 @@ function WorkspaceDetailsModal({
 		aria-labelledby="workspace-details-title"
 		className="
 		  w-full max-w-[520px] rounded-2xl border
-		  border-white/[0.08] bg-[#0b0c24] p-6 shadow-2xl
+		  border-border bg-modal p-6 shadow-2xl
 		"
 	  >
 		<div className="mb-6 flex items-start justify-between">
 		  <div>
 			<h2
 			  id="workspace-details-title"
-			  className="text-xl font-semibold text-white"
+			  className="text-xl font-semibold text-text"
 			>
 			  Workspace details
 			</h2>
 
-			<p className="mt-1 text-sm text-[#9aa0c3]">
+			<p className="mt-1 text-sm text-text-muted">
 			  Information about this workspace.
 			</p>
 		  </div>
@@ -103,8 +103,8 @@ function WorkspaceDetailsModal({
 			onClick={onClose}
 			aria-label="Close modal"
 			className="
-			  rounded-lg p-2 text-[#9aa0c3] transition
-			  hover:bg-white/[0.06] hover:text-white
+			  rounded-lg p-2 text-text-muted transition
+			  hover:bg-white/[0.06] hover:text-text
 			"
 		  >
 			<X size={20} />
@@ -112,48 +112,48 @@ function WorkspaceDetailsModal({
 		</div>
 
 		{loading ? (
-		  <p className="py-10 text-center text-sm text-[#9aa0c3]">
+		  <p className="py-10 text-center text-sm text-text-muted">
 			Loading workspace details...
 		  </p>
 		) : error ? (
-		  <p className="py-6 text-sm text-[#ff7b88]" role="alert">
+		  <p className="py-6 text-sm text-danger-text" role="alert">
 			{error}
 		  </p>
 		) : workspace ? (
 		  <div className="space-y-6">
 			<div>
-			  <p className="mb-2 text-xs font-medium uppercase tracking-wider text-[#6b73a8]">
+			  <p className="mb-2 text-xs font-medium uppercase tracking-wider text-text-faint">
 				Workspace name
 			  </p>
 
-			  <h3 className="text-lg font-semibold text-white">
+			  <h3 className="text-lg font-semibold text-text">
 				{workspace.name}
 			  </h3>
 			</div>
 
 			<div>
-			  <p className="mb-2 text-xs font-medium uppercase tracking-wider text-[#6b73a8]">
+			  <p className="mb-2 text-xs font-medium uppercase tracking-wider text-text-faint">
 				Description
 			  </p>
 
-			  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[#b4bad8]">
+			  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-text-muted">
 				{workspace.description || "No description provided."}
 			  </p>
 			</div>
 
 			<div>
-			  <p className="mb-3 text-xs font-medium uppercase tracking-wider text-[#6b73a8]">
+			  <p className="mb-3 text-xs font-medium uppercase tracking-wider text-text-faint">
 				Created
 			  </p>
 
-			  <div className="flex items-center gap-3 text-sm text-[#b4bad8]">
-				<CalendarDays size={17} className="text-[#6b73a8]" />
+			  <div className="flex items-center gap-3 text-sm text-text-muted">
+				<CalendarDays size={17} className="text-text-faint" />
 				{formattedDate}
 			  </div>
 			</div>
 
-			<div className="border-t border-white/[0.08] pt-5">
-			  <p className="mb-4 text-xs font-medium uppercase tracking-wider text-[#6b73a8]">
+			<div className="border-t border-border pt-5">
+			  <p className="mb-4 text-xs font-medium uppercase tracking-wider text-text-faint">
 				Workspace owner
 			  </p>
 
@@ -162,9 +162,9 @@ function WorkspaceDetailsModal({
 				  <div className="flex items-center gap-3">
 					<UserRound
 					  size={17}
-					  className="text-[#6b73a8]"
+					  className="text-text-faint"
 					/>
-					<span className="text-sm text-white">
+					<span className="text-sm text-text">
 					  {owner.username}
 					</span>
 				  </div>
@@ -172,15 +172,15 @@ function WorkspaceDetailsModal({
 				  <div className="flex items-center gap-3">
 					<Mail
 					  size={17}
-					  className="text-[#6b73a8]"
+					  className="text-text-faint"
 					/>
-					<span className="break-all text-sm text-[#b4bad8]">
+					<span className="break-all text-sm text-text-muted">
 					  {owner.email}
 					</span>
 				  </div>
 				</div>
 			  ) : (
-				<p className="text-sm text-[#9aa0c3]">
+				<p className="text-sm text-text-muted">
 				  Owner information unavailable.
 				</p>
 			  )}

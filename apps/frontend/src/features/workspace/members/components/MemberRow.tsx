@@ -19,9 +19,9 @@ function MemberRow({
     disabled = false,
 }: MemberRowProps) {
     const roleStyles = {
-        OWNER: "text-[#ffa62b]",
-        SOC_ADMIN: "text-[#a78bfa]",
-        ANALYST: "text-[#38bdf8]",
+        OWNER: "text-role-owner",
+        SOC_ADMIN: "text-role-admin",
+        ANALYST: "text-role-analyst",
     };
 
     const isActive = member.status === "ACTIVE";
@@ -31,11 +31,11 @@ function MemberRow({
             {/* Member */}
             <td className="px-[22px] py-4">
                 <div className="flex flex-col gap-1">
-                    <span className="text-sm font-semibold text-white">
+                    <span className="text-sm font-semibold text-text">
                         {member.user.username}
                     </span>
 
-                    <span className="text-[13px] text-[#9aa0c3]">
+                    <span className="text-[13px] text-text-muted">
                         {member.user.email}
                     </span>
                 </div>
@@ -57,13 +57,13 @@ function MemberRow({
                 <div className="flex items-center gap-2">
                     <span
                         className={`h-[7px] w-[7px] rounded-full ${
-                            isActive ? "bg-[#6fd9bb]" : "bg-[#8d93b8]"
+                            isActive ? "bg-success" : "bg-text-muted"
                         }`}
                     />
 
                     <span
                         className={`text-sm ${
-                            isActive ? "text-[#6fd9bb]" : "text-[#8d93b8]"
+                            isActive ? "text-success" : "text-text-muted"
                         }`}
                     >
                         {isActive ? "Active" : "Disabled"}
