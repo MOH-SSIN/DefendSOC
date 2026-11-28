@@ -22,12 +22,6 @@ function AccountPage()
     if (!user)
         return null;
 
-    const memberSince = new Intl.DateTimeFormat("en-GB", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-    }).format(new Date(user.createdAt));
-
     return (
         <div className=" flex w-full max-w-[1040px] flex-col">
 
@@ -45,9 +39,6 @@ function AccountPage()
                     Manage your profile, password and email.
                 </p>
 
-                <p className="mt-1 text-sm text-[#777fA8]">
-                    {user.email} · Member since {memberSince}
-                </p>
             </div>
 
             {/* Account Sections */}

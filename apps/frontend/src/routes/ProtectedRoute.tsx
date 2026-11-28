@@ -4,23 +4,23 @@ import { SocketProvider } from '@/contexts/SocketContext';
 import Loading from '@/components/ui/Loading';
 
 function ProtectedRoute() {
-  const { isAuthenticated, isLoading } = useAuth();
+	const { isAuthenticated, isLoading } = useAuth();
 
-  if (isLoading) {
-    return (
-      <Loading />
-    );
-  }
+	if (isLoading)
+	{
+		return (
+		<Loading />
+		);
+	}
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
+	if (!isAuthenticated)
+		return <Navigate to="/login" replace />;
 
-  return (
-    <SocketProvider>
-      <Outlet />
-    </SocketProvider>
-  );
+	return (
+		<SocketProvider>
+		<Outlet />
+		</SocketProvider>
+	);
 }
 
 export default ProtectedRoute;
