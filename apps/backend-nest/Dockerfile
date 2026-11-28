@@ -34,4 +34,4 @@ WORKDIR /app/apps/backend-nest
 EXPOSE 3166
 
 # Start the compiled NestJS application
-CMD ["pnpm", "run", "start:prod"]
+CMD ["sh", "-c", "cd /app/packages/database-nest && pnpm prisma migrate deploy && cd /app/apps/backend-nest && exec pnpm run start:prod"]
