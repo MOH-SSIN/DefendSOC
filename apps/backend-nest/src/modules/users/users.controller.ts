@@ -92,6 +92,6 @@ export class UsersController
             return [];
         }
     //   console.log(`🔍 Searching for users matching: ${query}`);
-      return await this.userService.searchUsersByUsernameEmail(query);
+      return await this.userService.searchUsers(query);
     }
 }
