@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 
 import {
@@ -13,7 +14,7 @@ interface TwoFactorSetupModalProps {
 
 // hna Shared styles
 const modalClass =
-    "relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#ffffff14] bg-[#0b0c24] p-6 shadow-2xl";
+    "relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#ffffff14] bg-modal p-6 shadow-2xl";
 
 const inputClass =
     "w-full rounded-lg border border-[#ffffff14] bg-[#050514] px-4 py-3 text-white outline-none transition-colors focus:border-blue-500 disabled:opacity-50";
@@ -127,7 +128,7 @@ export default function TwoFactorSetupModal({
 
     if (!isOpen) return null;
 
-    return (
+    return createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
             <div className={modalClass}>
 
@@ -277,5 +278,7 @@ export default function TwoFactorSetupModal({
                 )}
             </div>
         </div>
+        ,
+        document.body
     );
 }

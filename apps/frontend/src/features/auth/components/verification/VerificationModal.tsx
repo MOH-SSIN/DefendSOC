@@ -105,7 +105,7 @@ export default function VerificationModal(
                 aria-modal="true"
                 aria-labelledby="verification-title"
                 className="relative w-full max-w-md rounded-2xl border 
-                    border-gray-700 bg-[#111827] p-6 text-white shadow-2xl"
+                    border-border bg-modal p-6 text-white shadow-2xl"
                 onClick={(event) => event.stopPropagation()}
             >
                 <button
