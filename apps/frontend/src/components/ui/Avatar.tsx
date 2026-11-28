@@ -47,7 +47,7 @@ export default function Avatar({
                     className="h-full w-full object-cover"
                 />
             ) : (
-                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#60a5fa] to-[#6b34ca] text-[13px] font-bold text-white shadow-[0_6px_18px_#7c3aed66]">
+                <div className="flex h-full w-full items-center justify-center bg-[#6b34ca] text-[13px] font-bold text-white">
                     {formattedInitials}
                 </div>
             )}
