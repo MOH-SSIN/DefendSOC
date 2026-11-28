@@ -78,3 +78,8 @@ ehthumbs.db
 
 apps/backend-fastapi/dev_setup.sh
 apps/backend-fastapi/seed.py
+
+# =========================
+# Uploaded User Files
+# =========================
+uploads
