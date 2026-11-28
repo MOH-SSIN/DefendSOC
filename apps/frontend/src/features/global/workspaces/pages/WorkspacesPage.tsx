@@ -4,6 +4,8 @@ import { getWorkspaces, deleteWorkspace } from "../services/workspace.service";
 
 import type { Workspace } from "../types/workspace.types";
 
+import { showToast } from "@/components/ui/toast"
+
 import WorkspaceCard from "../components/WorkspaceCard";
 import AddWorkspaceCard from "../components/AddWorkspaceCard";
 import WorkspaceFormModal from "../components/WorkspaceFormModal";
@@ -56,6 +58,8 @@ function WorkspacesPage() {
 			setDeletingWorkspaceId(workspaceId);
 
 			await deleteWorkspace(workspaceId);
+
+			showToast.success("Workspace deleted successfully.");
 
 			setWorkspaces((currentWorkspaces) =>
 				currentWorkspaces.filter(
