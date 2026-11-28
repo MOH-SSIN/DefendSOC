@@ -38,28 +38,28 @@ function formatRelativeTime(isoDate: string): string {
 
 function getCategoryStyle(type: NotificationType) {
   switch (type) {
-    case 'SOC_ALERT':
-      return {
-        icon: ShieldAlert,
-        badgeBg: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
-        accentBorder: 'border-l-rose-500',
-        label: 'SIEM ALERT',
-      };
-    case 'WORKSPACE_INVITE':
-    case 'WORKSPACE_INVITE_RESPONSE':
-      return {
-        icon: Building2,
-        badgeBg: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
-        accentBorder: 'border-l-amber-500',
-        label: 'WORKSPACE',
-      };
+    // case 'SOC_ALERT':
+    //   return {
+    //     icon: ShieldAlert,
+    //     badgeBg: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
+    //     accentBorder: 'border-l-rose-500',
+    //     label: 'SIEM ALERT',
+    //   };
+    // case 'WORKSPACE_INVITE':
+    // case 'WORKSPACE_INVITE_RESPONSE':
+    //   return {
+    //     icon: Building2,
+    //     badgeBg: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
+    //     accentBorder: 'border-l-amber-500',
+    //     label: 'WORKSPACE',
+    //   };
     case 'FRIEND_REQUEST':
     case 'FRIEND_REQUEST_ACCEPTED':
       return {
         icon: UserPlus,
         badgeBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
         accentBorder: 'border-l-emerald-500',
-        label: 'ROSTER',
+        label: 'FRIENDS',
       };
     case 'CHAT_MENTION':
       return {
@@ -93,43 +93,43 @@ export function NotificationItem({
   const style = getCategoryStyle(notification.type);
   const Icon = style.icon;
 
-  const canRespondWorkspaceInvite =
-    notification.type === 'WORKSPACE_INVITE' && Boolean(notification.invitationId);
+  // const canRespondWorkspaceInvite =
+  //   notification.type === 'WORKSPACE_INVITE' && Boolean(notification.invitationId);
 
   const isFriendRequest = notification.type === 'FRIEND_REQUEST';
 
-  const handleWorkspaceInviteAction = async (
-    e: React.MouseEvent,
-    decision: 'accept' | 'reject'
-  ) => {
-    e.stopPropagation();
-    if (!notification.invitationId || isProcessing) return;
+  // const handleWorkspaceInviteAction = async (
+  //   e: React.MouseEvent,
+  //   decision: 'accept' | 'reject'
+  // ) => {
+  //   e.stopPropagation();
+  //   if (!notification.invitationId || isProcessing) return;
 
-    setActiveAction(decision === 'accept' ? 'ACCEPT' : 'REJECT');
-    setActionError(null);
-    try {
-      const res = await fetch(
-        `/api/v1/invitations/${notification.invitationId}/${decision}`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-        }
-      );
+  //   setActiveAction(decision === 'accept' ? 'ACCEPT' : 'REJECT');
+  //   setActionError(null);
+  //   try {
+  //     const res = await fetch(
+  //       `/api/v1/invitations/${notification.invitationId}/${decision}`,
+  //       {
+  //         method: 'POST',
+  //         credentials: 'include',
+  //         headers: { 'Content-Type': 'application/json' },
+  //       }
+  //     );
 
-      if (!res.ok) {
-        throw new Error(`Failed to ${decision} invitation`);
-      }
+  //     if (!res.ok) {
+  //       throw new Error(`Failed to ${decision} invitation`);
+  //     }
 
-      await onMarkAsRead(notification.id);
-    } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : 'Unable to process invitation'
-      );
-    } finally {
-      setActiveAction(null);
-    }
-  };
+  //     await onMarkAsRead(notification.id);
+  //   } catch (err) {
+  //     setActionError(
+  //       err instanceof Error ? err.message : 'Unable to process invitation'
+  //     );
+  //   } finally {
+  //     setActiveAction(null);
+  //   }
+  // };
 
   const handleFriendRequestAction = async (
     e: React.MouseEvent,
@@ -138,11 +138,9 @@ export function NotificationItem({
     e.stopPropagation();
     if (isProcessing) return;
 
-    setActiveAction(status === 'ACCEPTED' ? 'ACCEPT' : 'REJECT');
     setActionError(null);
     try {
-      const senderId =
-        await dmService.resolveSenderIdFromNotification(notification);
+      const senderId = await dmService.resolveSenderIdFromNotification(notification);
 
       await dmService.respondToFriendRequest({
         senderId,
@@ -151,9 +149,12 @@ export function NotificationItem({
 
       await onMarkAsRead(notification.id);
 
+      // Notify DMPage (if already mounted) to re-fetch Friends & Pending Invites
+      window.dispatchEvent(new Event('defendsoc:friends-updated'));
+
+      onClose?.();
       if (status === 'ACCEPTED') {
-        navigate('/dm');
-        onClose?.();
+        navigate('/friends-dms');
       }
     } catch (err) {
       setActionError(
@@ -165,8 +166,15 @@ export function NotificationItem({
   };
 
   const handleRowClick = async () => {
-    if (isProcessing || isFriendRequest) return;
+    if (isProcessing) return;
     await onMarkAsRead(notification.id);
+
+    if (
+      notification.type === 'FRIEND_REQUEST' ||
+      notification.type === 'FRIEND_REQUEST_ACCEPTED'
+    ) {
+      window.dispatchEvent(new Event('defendsoc:friends-updated'));
+    }
 
     if (notification.link) {
       navigate(notification.link);
@@ -178,12 +186,13 @@ export function NotificationItem({
       navigate('/invitations');
       onClose?.();
     } else if (
+      notification.type === 'FRIEND_REQUEST' ||
       notification.type === 'FRIEND_REQUEST_ACCEPTED' ||
       notification.type === 'CHAT_MENTION'
     ) {
-      navigate('/dm');
+      navigate('/friends-dms');
       onClose?.();
-    } else if (notification.type === 'SOC_ALERT') {
+    } else if(notification.type === 'SOC_ALERT') {
       navigate('/workspaces');
       onClose?.();
     }
@@ -225,7 +234,7 @@ export function NotificationItem({
         </p>
 
         {/* Inline Action Buttons for Workspace Invites */}
-        {canRespondWorkspaceInvite && (
+        {/* {canRespondWorkspaceInvite && (
           <div className="mt-2.5 flex items-center gap-2">
             <button
               type="button"
@@ -254,7 +263,7 @@ export function NotificationItem({
               Decline
             </button>
           </div>
-        )}
+        )} */}
 
         {/* Inline Action Buttons for Friend Requests */}
         {isFriendRequest && (

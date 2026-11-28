@@ -16,8 +16,8 @@ const navigationItems = [
 		icon: LayoutDashboard,
 	},
 	{
-		label: "Direct messages",
-		path: "/dm",
+		label: "Friends & DMs",
+		path: "/friends-dms",
 		icon: MessageSquare,
 	},
 ];

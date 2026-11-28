@@ -1,3 +1,30 @@
+
+```
+const FRIENDS_API = '/api/v1/friends';
+const CHAT_API = '/api/v1/chat';
+const USERS_API = '/api/v1/users';
+```
+`${USERS_API}/search?search=${encodeURIComponent(trimmed)}`
+`${FRIENDS_API}/friend-request-send`
++ AddFriendModal.tsx
+`${FRIENDS_API}/requests`
+
+
+
+1. Flow 1: Send / Add Friend Request (User A to User B)
+![alt text](RequestFriends.png)
+
+2. Flow 2: Accept / Reject Request (User B $\rightarrow$ User A)
+![alt text](Accept_Reject.png)
+
+3. Flow 3: Cancel Outbound Pending Request (User A cancels before User B responds)
+![alt text](Cancel.png)
+
+4. Flow 4: Remove Existing Friend (User A removes User B from friends )
+![alt text](RemoveFriend.png)
+
+
+
 #### informations:
 
 ---
@@ -79,5 +106,14 @@ Storage Selection Rule (Security vs. State)
 
 ---
 
+if (!isOpen) return null; serves two purposes:
+  - Hides the Modal from the DOM: When isOpen is false, returning null tells React to render nothing so the modal overlay is completely removed from the page.
+  - Respects React's Rules of Hooks (Why it is placed after useEffect): React requires all hooks (useState, useEffect, etc.) to execute unconditionally in the exact same order on every render. If you put if (!isOpen) return null; above useEffect, opening the modal would change the number of hooks executed between renders and crash the component with a "Rendered more hooks than during the previous render" error.
 
+---
 
+a typed fetch wrapper like your `apiFetch<T>` is a standard senior pattern. It adds zero bundle bloat, enforces generic return types (Promise<T>), preserves FormData boundaries, attaches httpOnly cookies, and even handles NestJS ValidationPipe error arrays (Array.isArray(message)) natively.
+
+---
+
+---

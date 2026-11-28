@@ -10,6 +10,8 @@ export const WS_EVENTS = {
 
   NOTIFICATION_DISPATCH: 'notification.dispatch',
   NEW_NOTIFICATION: 'new.notification',
+  NOTIFICATION_REMOVED: 'remove.notification',
+  FRIENDSHIP_REMOVED: 'friendship.removed',
 
   CHANNEL_DYNAMIC_JOIN: 'channel.dynamic_join',
   NEW_ERROR: 'new.error',

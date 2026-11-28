@@ -64,7 +64,7 @@ function AppRoutes() {
 					<Route path="/workspaces" element={<WorkspacesPage />} />
 					<Route path="/account" element={<AccountPage />} />
 					<Route path="/notifications" element={<NotificationsPage />} />
-					<Route path="/dm" element={<DMPage />} />
+					<Route path="/friends-dms" element={<DMPage />} />
 				</Route>
 
 				{/* Individual workspace */}

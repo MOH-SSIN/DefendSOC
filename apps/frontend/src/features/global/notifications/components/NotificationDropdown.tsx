@@ -41,7 +41,7 @@ export function NotificationDropdown({
       <div className="flex items-center justify-between border-b border-slate-800 bg-[#080C14] px-4 py-3">
         <div className="flex items-center gap-2">
           <h3 className="text-xs font-semibold tracking-wider text-slate-100 uppercase">
-            Alert &amp; Comms Feed
+            Notifications
           </h3>
           <span className="rounded-full bg-cyan-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-cyan-400">
             {notifications.length}
@@ -86,10 +86,10 @@ export function NotificationDropdown({
               <BellOff className="h-5 w-5" />
             </div>
             <p className="mt-3 text-xs font-medium text-slate-300">
-              All clear — zero unread alerts
+              All clear — zero unread notifications
             </p>
             <p className="mt-1 text-[11px] text-slate-500">
-              Incoming friend requests, workspace invites, and SIEM threats appear here live.
+              All your notifications and threats appear here live.
             </p>
           </div>
         ) : (

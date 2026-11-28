@@ -2,7 +2,7 @@ import { Bell, CheckCheck, RefreshCw } from 'lucide-react';
 import { useSocket } from '@/hooks/useSocket';
 import { NotificationItem } from '../components/NotificationItem';
 
-function NotificationsPage() {
+function  NotificationsPage() {
   const {
     notifications,
     unreadCount,

@@ -56,7 +56,6 @@ export function NotificationBell() {
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         ) : (
-          /* Subtle Live WSS Pulse Dot when queue is empty */
           <span
             className={`absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full ${
               isConnected ? 'bg-cyan-400' : 'bg-amber-400'
