@@ -2,7 +2,7 @@ function GoogleAuthButton()
 {
     const handleGoogleLogin = () => {
         window.location.href =
-            "http://localhost:3000/api/v1/auth/google";
+            "http://localhost:3166/api/v1/auth/google";
     };
 
     return (
