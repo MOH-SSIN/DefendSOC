@@ -29,7 +29,7 @@ export default defineConfig({
         changeOrigin: true,
       },
       "/uploads": {
-        target: 'http://localhost:3000',
+        target: 'http://localhost:3166',
         changeOrigin: true,
       },
       '/socket.io': {
