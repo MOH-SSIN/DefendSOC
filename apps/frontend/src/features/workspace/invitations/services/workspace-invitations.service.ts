@@ -1,11 +1,11 @@
 import { apiFetch } from "@/lib/api";
-import type { OperatorProfile } from "@/features/global/dm/types/dm.types";
 
 import type {
     InvitationCandidate,
     CreateInvitationDto,
     CreateInvitationResponse,
     GetWorkspaceInvitationsResponse,
+    CancelInvitationResponse,
 } from "../types/workspace-invitations.types";
 
 export async function searchUsersForInvitation(
@@ -41,8 +41,8 @@ export async function getWorkspaceInvitations(
 export async function cancelWorkspaceInvitation(
     workspaceId: string,
     invitationId: string
-): Promise<OperatorProfile> {
-    return apiFetch<OperatorProfile>(
+): Promise<CancelInvitationResponse> {
+    return apiFetch<CancelInvitationResponse>(
         `/api/v1/workspaces/${workspaceId}/invitations/${invitationId}`,
         {
             method: "DELETE",
