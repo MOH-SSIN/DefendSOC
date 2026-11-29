@@ -69,11 +69,11 @@ function ResetPasswordPage()
 	return (
 		<div className="flex flex-col gap-6">
 		<div className="text-center">
-			<h1 className="text-3xl font-bold text-white">
+			<h1 className="text-3xl font-bold text-text">
 			{step === "otp" ? "Verify your email" : "Create new password"}
 			</h1>
 
-			<p className="mt-2 text-sm text-gray-400">
+			<p className="mt-2 text-sm text-text-muted">
 			{step === "otp"
 				? "Enter the verification code sent to your email address."
 				: "Enter and confirm your new password."}
@@ -153,7 +153,7 @@ function ResetPasswordPage()
 		</form>
 
 		{step === "otp" ? (
-			<p className="text-center text-sm text-gray-400">
+			<p className="text-center text-sm text-text-muted">
 				Wrong email?{" "}
 			<Link
 				to="/forgot-password"

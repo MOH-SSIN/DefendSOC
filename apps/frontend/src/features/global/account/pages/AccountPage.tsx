@@ -13,7 +13,7 @@ function AccountPage()
 
     if (isLoading) {
         return (
-            <div className="flex min-h-[50vh] items-center justify-center text-[#9aa0c3]">
+            <div className="flex min-h-[50vh] items-center justify-center text-text-muted">
                 Loading account...
             </div>
         );
@@ -38,7 +38,7 @@ function AccountPage()
             <div className="flex flex-col gap-[22px]">
 
                 <AccountCard title="Profile">
-                    <p className="mb-6 text-sm text-[#9aa0c3]">
+                    <p className="mb-6 text-sm text-text-muted">
                         Update how you appear to your teammates.
                     </p>
 
@@ -46,7 +46,7 @@ function AccountPage()
                 </AccountCard>
 
                 <AccountCard title="Change password">
-                    <p className="mb-6 text-sm text-[#9aa0c3]">
+                    <p className="mb-6 text-sm text-text-muted">
                         Use a long, unique password that you don’t use anywhere else.
                     </p>
                     
@@ -54,9 +54,9 @@ function AccountPage()
                 </AccountCard>
 
                 <AccountCard title="Change email">
-                    <p className="mb-6 text-sm text-[#9aa0c3]">
+                    <p className="mb-6 text-sm text-text-muted">
                         Your current email{" "}
-                        <span className="font-semibold text-[#e9ecff]">
+                        <span className="font-semibold text-text">
                             {user.email}
                         </span>
                         . Confirm your password to change it.

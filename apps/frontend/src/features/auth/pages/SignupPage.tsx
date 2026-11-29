@@ -48,11 +48,11 @@ export default function SignupPage()
                         ✓
                     </div>
 
-                    <h1 className="text-3xl font-bold text-white">
+                    <h1 className="text-3xl font-bold text-text">
                         Email verified!
                     </h1>
 
-                    <p className="text-sm text-gray-400">
+                    <p className="text-sm text-text-muted">
                         Your account has been successfully verified.
                         You can now log in.
                     </p>
@@ -67,11 +67,11 @@ export default function SignupPage()
             ) : (
             <>
                 <div className="text-center">
-                    <h1 className="text-3xl font-bold text-white">
+                    <h1 className="text-3xl font-bold text-text">
                     Create your account
                     </h1>
 
-                    <p className="mt-2 text-sm text-gray-400">
+                    <p className="mt-2 text-sm text-text-muted">
                     Start your free workspace today
                     </p>
                 </div>
@@ -80,13 +80,13 @@ export default function SignupPage()
 
                 <div className="flex items-center gap-3">
                     <div className="h-px flex-1 bg-gray-700" />
-                    <span className="text-sm text-gray-400">OR</span>
+                    <span className="text-sm text-text-muted">OR</span>
                     <div className="h-px flex-1 bg-gray-700" />
                 </div>
 
                 <SignupForm onSignupSuccess={handleSignupSuccess} />
 
-                <p className="text-center text-sm text-gray-400">
+                <p className="text-center text-sm text-text-muted">
                     Already have an account?{" "}
                     <Link
                     to="/login"

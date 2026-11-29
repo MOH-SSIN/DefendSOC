@@ -116,7 +116,7 @@ export default function ChangeEmailSection()
     };
 
     const inputClass =
-        "h-[50px] w-full rounded-[10px] border border-[#ffffff14] bg-[#050514] px-4 text-sm text-[#e9ecff] outline-none transition-colors placeholder:text-[#777fA8] focus:border-blue-500 disabled:opacity-50";
+        "h-[50px] w-full rounded-[10px] border border-[#ffffff14] bg-[#050514] px-4 text-sm text-text outline-none transition-colors placeholder:text-text-faint focus:border-blue-500 disabled:opacity-50";
 
     const buttonClass =
         "rounded-[11px] bg-blue-600 px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50";
@@ -130,7 +130,7 @@ export default function ChangeEmailSection()
                     <div className="flex flex-col gap-2">
                         <label
                             htmlFor="email-current-password"
-                            className="text-sm font-medium text-[#e9ecff]"
+                            className="text-sm font-medium text-text"
                         >
                             Current Password
                         </label>
@@ -156,7 +156,7 @@ export default function ChangeEmailSection()
                                 aria-label={
                                     showPassword ? "Hide password" : "Show password"
                                 }
-                                className="absolute right-4 top-1/2 -translate-y-1/2 text-[#9aa0c3] transition-colors hover:text-white"
+                                className="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted transition-colors hover:text-text"
                             >
                                 {showPassword
                                     ? <EyeOff size={18} />
@@ -169,7 +169,7 @@ export default function ChangeEmailSection()
                     <div className="flex flex-col gap-2">
                         <label
                             htmlFor="new-email"
-                            className="text-sm font-medium text-[#e9ecff]"
+                            className="text-sm font-medium text-text"
                         >
                             New Email
                         </label>
@@ -202,9 +202,9 @@ export default function ChangeEmailSection()
                 <div className="flex flex-col gap-5">
 
                     {/* Instructions */}
-                    <p className="text-sm leading-relaxed text-[#9aa0c3]">
+                    <p className="text-sm leading-relaxed text-text-muted">
                         Enter the verification code sent to your new email address:
-                        <span className="mt-1 block break-all font-semibold text-[#e9ecff]">
+                        <span className="mt-1 block break-all font-semibold text-text">
                             {newEmail}
                         </span>
                     </p>
@@ -218,7 +218,7 @@ export default function ChangeEmailSection()
                         <div className="flex flex-col gap-2">
                             <label
                                 htmlFor="email-otp"
-                                className="text-sm font-medium text-[#e9ecff]"
+                                className="text-sm font-medium text-text"
                             >
                                 Verification Code
                             </label>
@@ -253,7 +253,7 @@ export default function ChangeEmailSection()
                                 setOtpCode("");
                             }}
                             disabled={isLoading}
-                            className="rounded-lg border border-[#ffffff14] px-4 py-3 text-sm font-medium text-[#e9ecff] transition-colors hover:bg-white/5 disabled:opacity-50"
+                            className="rounded-lg border border-[#ffffff14] px-4 py-3 text-sm font-medium text-text transition-colors hover:bg-white/5 disabled:opacity-50"
                         >
                             Back
                         </button>

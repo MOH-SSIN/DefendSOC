@@ -70,9 +70,9 @@ return (
 		<div className="flex flex-col items-center gap-2 text-center text-sm">
 			{countdown > 0 ?
 				(
-					<p className="text-gray-400">
+					<p className="text-text-muted">
 					Resend code in{" "}
-					<span className="font-medium text-white">
+					<span className="font-medium text-text">
 						{countdown}s
 					</span>
 					</p>

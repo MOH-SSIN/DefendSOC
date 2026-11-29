@@ -148,7 +148,7 @@ export default function ProfileSection()
                         <div className="flex flex-col gap-2">
                             <label
                                 htmlFor="username"
-                                className="text-sm font-medium text-[#e9ecff]"
+                                className="text-sm font-medium text-text"
                             >
                                 Username
                             </label>
@@ -165,8 +165,8 @@ export default function ProfileSection()
                                 disabled={isLoading}
                                 className="h-[50px] w-full rounded-[10px]
                                     border border-[#ffffff14] bg-[#050514]
-                                    px-4 text-sm text-[#e9ecff] outline-none
-                                    transition-colors placeholder:text-[#777fA8]
+                                    px-4 text-sm text-text outline-none
+                                    transition-colors placeholder:text-text-faint
                                     focus:border-[#3b82f6]
                                     disabled:cursor-not-allowed
                                     disabled:opacity-50"
@@ -177,7 +177,7 @@ export default function ProfileSection()
                         <div className="flex flex-col gap-2">
                             <label
                                 htmlFor="bio"
-                                className="text-sm font-medium text-[#e9ecff]"
+                                className="text-sm font-medium text-text"
                             >
                                 Bio
                             </label>
@@ -193,15 +193,15 @@ export default function ProfileSection()
                                 className="h-[120px] w-full resize-none
                                     rounded-[10px] border border-[#ffffff14]
                                     bg-[#050514] px-4 py-[13px] text-sm
-                                    text-[#e9ecff] outline-none
+                                    text-text outline-none
                                     transition-colors
-                                    placeholder:text-[#777fA8]
+                                    placeholder:text-text-faint
                                     focus:border-[#3b82f6]
                                     disabled:cursor-not-allowed
                                     disabled:opacity-50"
                             />
 
-                            <p className="text-right text-xs text-[#9aa0c3]">
+                            <p className="text-right text-xs text-text-muted">
                                 {bio.length}/150
                             </p>
                         </div>

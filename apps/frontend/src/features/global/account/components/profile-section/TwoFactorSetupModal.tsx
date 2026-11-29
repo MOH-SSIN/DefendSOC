@@ -17,13 +17,13 @@ const modalClass =
     "relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#ffffff14] bg-modal p-6 shadow-2xl";
 
 const inputClass =
-    "w-full rounded-lg border border-[#ffffff14] bg-[#050514] px-4 py-3 text-white outline-none transition-colors focus:border-blue-500 disabled:opacity-50";
+    "w-full rounded-lg border border-[#ffffff14] bg-[#050514] px-4 py-3 text-text outline-none transition-colors focus:border-blue-500 disabled:opacity-50";
 
 const primaryButtonClass =
     "w-full rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50";
 
 const secondaryButtonClass =
-    "w-full rounded-lg border border-[#ffffff14] px-4 py-3 font-medium text-[#e9ecff] transition-colors hover:bg-white/5";
+    "w-full rounded-lg border border-[#ffffff14] px-4 py-3 font-medium text-text transition-colors hover:bg-white/5";
 
 export default function TwoFactorSetupModal({
     isOpen,
@@ -134,7 +134,7 @@ export default function TwoFactorSetupModal({
 
                 {/* Header */}
                 <div className="mb-6 flex items-center justify-between gap-4">
-                    <h2 className="text-xl font-semibold tracking-tight text-[#e9ecff]">
+                    <h2 className="text-xl font-semibold tracking-tight text-text">
                         {step === "setup"
                             ? "Set up Two-Factor Authentication"
                             : "Your Backup Codes"}
@@ -144,7 +144,7 @@ export default function TwoFactorSetupModal({
                         type="button"
                         onClick={onClose}
                         aria-label="Close modal"
-                        className="shrink-0 text-xl text-[#9aa0c3] transition-colors hover:text-white"
+                        className="shrink-0 text-xl text-text-muted transition-colors hover:text-text"
                     >
                         ✕
                     </button>
@@ -154,12 +154,12 @@ export default function TwoFactorSetupModal({
                     <div className="flex flex-col items-center gap-5">
 
                         {/* QR Code */}
-                        <p className="text-center text-sm text-[#9aa0c3]">
+                        <p className="text-center text-sm text-text-muted">
                             Scan this QR Code with your authenticator app.
                         </p>
 
                         {isLoading && !qrCode ? (
-                            <p className="text-sm text-[#9aa0c3]">
+                            <p className="text-sm text-text-muted">
                                 Generating QR Code...
                             </p>
                         ) : qrCode ? (
@@ -176,7 +176,7 @@ export default function TwoFactorSetupModal({
                         <div className="w-full">
                             <label
                                 htmlFor="two-factor-code"
-                                className="mb-2 block text-sm font-medium text-[#e9ecff]"
+                                className="mb-2 block text-sm font-medium text-text"
                             >
                                 Verification Code
                             </label>
@@ -226,7 +226,7 @@ export default function TwoFactorSetupModal({
                     <div className="flex flex-col gap-5">
 
                         {/* Backup Codes */}
-                        <p className="text-sm leading-relaxed text-[#9aa0c3]">
+                        <p className="text-sm leading-relaxed text-text-muted">
                             Two-factor authentication is now enabled.
                             Save these backup codes somewhere safe.
                             Each code can only be used once.
@@ -237,7 +237,7 @@ export default function TwoFactorSetupModal({
                             {backupCodes.map((backupCode, index) => (
                                 <div
                                     key={index}
-                                    className="rounded-lg border border-[#ffffff14] bg-[#050514] px-3 py-3 text-center font-mono text-sm text-[#e9ecff]"
+                                    className="rounded-lg border border-[#ffffff14] bg-[#050514] px-3 py-3 text-center font-mono text-sm text-text"
                                 >
                                     {backupCode}
                                 </div>

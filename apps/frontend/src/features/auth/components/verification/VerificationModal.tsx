@@ -105,7 +105,7 @@ export default function VerificationModal(
                 aria-modal="true"
                 aria-labelledby="verification-title"
                 className="relative w-full max-w-md rounded-2xl border 
-                    border-border bg-modal p-6 text-white shadow-2xl"
+                    border-border bg-modal p-6 text-text shadow-2xl"
                 onClick={(event) => event.stopPropagation()}
             >
                 <button
@@ -113,7 +113,7 @@ export default function VerificationModal(
                 onClick={onClose}
                 disabled={isLoading}
                 aria-label="Close verification modal"
-                className="absolute right-4 top-4 text-gray-400 hover:text-white 
+                className="absolute right-4 top-4 text-text-muted hover:text-text 
                     disabled:opacity-50"
                 >
                     ✕
@@ -128,11 +128,11 @@ export default function VerificationModal(
                         Verify your email
                         </h2>
 
-                        <p className="mt-2 text-sm text-gray-400">
+                        <p className="mt-2 text-sm text-text-muted">
                         Enter the 6-digit code sent to:
                         </p>
 
-                        <p className="mt-1 font-medium text-white">
+                        <p className="mt-1 font-medium text-text">
                         {email}
                         </p>
                     </div>
