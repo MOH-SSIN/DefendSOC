@@ -8,7 +8,7 @@ from sqlmodel import Session, select
 from common.models import AuthToken
 
 from .config import (
-    INTERNAL_SECRET
+    INTERNAL_SECRET,
     AUTH_CACHE_TTL, AUTH_CACHE_MAX_SIZE,
 )
 from .schema import WorkspaceCtx
