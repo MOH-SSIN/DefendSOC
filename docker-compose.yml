@@ -94,6 +94,8 @@ services:
     build:
       context: .
       dockerfile: apps/frontend/Dockerfile
+      args:
+        VITE_GOOGLE_AUTH_URL: ${VITE_GOOGLE_AUTH_URL}
     container_name: defendsoc-frontend
     restart: unless-stopped
     networks:
