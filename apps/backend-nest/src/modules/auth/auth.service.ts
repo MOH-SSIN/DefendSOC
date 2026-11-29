@@ -454,7 +454,7 @@ export class AuthService
         return {message: 'Logout successful.'};
     }
 
-    //Fabriquer 6 codes
+    //Fabriquer 8 codes de secours, chacun de 6 chiffres
     private generateBackupCodes(): string[]
     {
         const codes: string[] = [];

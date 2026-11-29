@@ -98,7 +98,7 @@ model User {
 
   @@unique([oauthProvider, oauthId])
 
-  // 2FA (8 digits + 3 burnable 8-digit backup codes)
+  // 2FA (6-digit TOTP + 8 burnable 6-digit backup codes)
   isTwoFactorEnabled Boolean @default(false) @map("is_two_factor_enabled")
   twoFactorSecret    String? @map("two_factor_secret")
   twoFactorTempSecret String? @map("two_factor_temp_secret")
