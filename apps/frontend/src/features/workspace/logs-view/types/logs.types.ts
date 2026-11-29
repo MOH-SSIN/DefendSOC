@@ -31,6 +31,8 @@ export interface LogsQueryParams {
     event_type?: string;
     source?: string;
     minutes?: number;
+    date_from?: string;
+    date_to?: string;
     page?: number;
     per_page?: number;
 }
@@ -40,10 +42,13 @@ export type TimeRange = {
     value: number | null;
 };
 
+export const CUSTOM_RANGE_VALUE = -1;
+
 export const TIME_RANGES: TimeRange[] = [
     { label: "All time", value: null },
     { label: "Last 15 min", value: 15 },
     { label: "Last hour", value: 60 },
     { label: "Last 24 hours", value: 1440 },
     { label: "Last 7 days", value: 10080 },
+    { label: "Custom range", value: CUSTOM_RANGE_VALUE },
 ];

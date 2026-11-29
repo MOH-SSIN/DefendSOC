@@ -1,11 +1,14 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import DataLoader from "@/components/ui/DataLoader";
+import DataError from "@/components/ui/DataError";
 import SetupCard from "../components/SetupCard";
 import AlertsByTypeCard from "../components/AlertsByTypeCard";
+import AlertTimelineCard from "../components/AlertTimelineCard";
 import StatCard from "../components/StatCard";
 import TriageCard from "../components/TriageCard";
-import { getDashboardStats } from "../services/dashboard.service";
+import { getDashboardStats, getAlertTimeline } from "../services/dashboard.service";
 import type { stats } from "../types/dashboard.types";
 
 const REFETCH_INTERVAL_MS = 30_000;
@@ -24,6 +27,12 @@ export default function AlertGlobal()
     const { data, isError, isPending } = useQuery({
         queryKey: ["dashboard", slug],
         queryFn: () => getDashboardStats(slug),
+        refetchInterval: REFETCH_INTERVAL_MS,
+    });
+
+    const { data: timelineData } = useQuery({
+        queryKey: ["dashboard-timeline", slug],
+        queryFn: () => getAlertTimeline(slug, 14),
         refetchInterval: REFETCH_INTERVAL_MS,
     });
 
@@ -46,8 +55,8 @@ export default function AlertGlobal()
         };
     }, [data]);
 
-    if (isError) return <div className="p-6 text-red-400">Failed to load dashboard</div>;
-    if (isPending || !s) return <div className="p-6 text-muted">Loading dashboard…</div>;
+    if (isError) return <DataError title="Failed to load dashboard" message="Could not fetch dashboard statistics. The backend service might be unavailable or your session may have expired." queryKey={["dashboard", slug]} />;
+    if (isPending || !s) return <DataLoader message="Loading dashboard..." rows={3} />;
 
         //vvvvvvvvvvvvvvvvvvvvvvvvvv testing only for frontend creation , before including some parts and fetching the real stats via backend
     // const s: stats = {
@@ -76,6 +85,11 @@ export default function AlertGlobal()
         <StatCard label="Investigating" icon="eye" color="#ffa62b" value={s.inv} hint="Currently being handled" />
         <StatCard label="Resolved" icon="ok" color="#6fd9bb" value={s.res} hint="of all alerts" />
       </section>
+      {timelineData && timelineData.timeline.length > 0 && (
+        <div className="mb-8">
+          <AlertTimelineCard timeline={timelineData.timeline} />
+        </div>
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(360px,30%)] items-stretch gap-8 max-[1020px]:grid-cols-1">
         <AlertsByTypeCard types={s.types} total={s.total} />
         <div className="flex flex-col justify-between gap-8">

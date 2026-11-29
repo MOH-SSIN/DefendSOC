@@ -44,3 +44,13 @@ export interface DashboardResponse {
     total_resolved_alerts: number;
     alert_types: { name: string; count: number }[];
 }
+
+export interface TimelinePoint {
+    date: string;
+    count: number;
+}
+
+export interface TimelineResponse {
+    days: number;
+    timeline: TimelinePoint[];
+}

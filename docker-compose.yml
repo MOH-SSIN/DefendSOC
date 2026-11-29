@@ -67,6 +67,7 @@ services:
       DATABASE_URL: postgresql://${UPG_1}:${PG1_PASS}@database-nest:5432/${PG1_DB}
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
+      BACKEND_FASTAPI_URL: http://backend-fastapi:8000
 
       # Email configuration
       EMAIL_HOST: ${EMAIL_HOST}
