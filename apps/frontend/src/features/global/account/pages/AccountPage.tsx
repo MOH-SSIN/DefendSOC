@@ -23,23 +23,16 @@ function AccountPage()
         return null;
 
     return (
-        <div className=" flex w-full max-w-[1040px] flex-col">
+        <div>
 
             {/* Account Header */}
-            <div className="mb-7 flex flex-col gap-2">
-                <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#9aa0c3]">
-                    Account
-                </p>
-
-                <h1 className="text-3xl font-bold tracking-tight text-[#e9ecff]">
-                    Account
-                </h1>
-
-                <p className="text-sm text-[#9aa0c3]">
-                    Manage your profile, password and email.
-                </p>
-
-            </div>
+            <p className="text-[13px] text-text-faint">Account</p>
+            <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-text">
+                My account
+            </h1>
+            <p className="mb-6 text-text-muted">
+                Manage your profile, password and email.
+            </p>
 
             {/* Account Sections */}
             <div className="flex flex-col gap-[22px]">
