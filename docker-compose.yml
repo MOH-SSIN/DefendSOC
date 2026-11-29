@@ -15,6 +15,8 @@ volumes:
     name: wazuh_archives_volume
   wazuh-indexer-data:
     name: wazuh_indexer_data
+  uploads_nest:
+    name: defendsoc_uploads_nest
 
 services:
   # --- API GATEWAY ---
@@ -66,6 +68,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${UPG_1}:${PG1_PASS}@database-nest:5432/${PG1_DB}
       JWT_SECRET: ${JWT_SECRET}
+      NODE_ENV: ${NODE_ENV}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
       BACKEND_FASTAPI_URL: http://backend-fastapi:8000
 
@@ -80,7 +83,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
       FRONTEND_URL: ${FRONTEND_URL}
-
+    volumes:
+      - uploads_nest:/app/apps/backend-nest/uploads
     networks:
       - defendsoc-network
     depends_on:
