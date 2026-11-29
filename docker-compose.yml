@@ -134,8 +134,6 @@ services:
       - "8000:8000"
     environment:
       DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}
-      DEV_MODE: "1"
-      DEV_TOKEN_HASH: "demo-token-hash-001"
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
       NESTJS_BACKEND_URL: http://backend-nest:3166
