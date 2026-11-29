@@ -454,7 +454,7 @@ export class AuthService
         return {message: 'Logout successful.'};
     }
 
-    //abriquer 8 codes
+    //Fabriquer 6 codes
     private generateBackupCodes(): string[]
     {
         const codes: string[] = [];
