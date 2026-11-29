@@ -1,3 +1,76 @@
+- GET /api/v1/friends -> Active accepted roster
+- GET /api/v1/friends/requests -> All pending requests (inbound & outbound)
+- DELETE /api/v1/friends/:friendshipId (and legacy alias POST /friend-request-delete/:friendshipId)
+
+1. Master System Pipeline (All Layers Connected)
+![alt text](ChatGateway-Notification-Architecture.png)
+
+2. Flow 1 — Send Friend Request (POST /api/v1/friends/requests)
+![alt text](send-request.png)
+
+3. Flows 2 & 3 — Respond to Request (PATCH /api/v1/friends/requests/respond)
+![alt text](respond-request.png)
+
+4. Flows 4 & 5 — Cancel Request or Remove Friend (DELETE /api/v1/friends/:friendshipId)
+![alt text](cancel-request.png)
+
+---
+
+
+1. Master Real-Time & Chat System Pipeline (All Layers Connected)
+![alt text](realtime-chat.png)
+
+2. Flow 1 — Open Global or Workspace DM (GET /api/v1/chat/dm-chat-channel)
+![alt text](global-dm-workspace.png)
+
+3. Flow 2 — Fetch Paginated Channel History (GET /api/v1/chat/channels/:channelId/messages)
+![alt text](paginated-channel.png)
+
+4. Flow 3 — Send Real-Time Message (WS: send_message)
+![alt text](send-massage.png)
+
+5. Flow 4 — Real-Time Typing Indicators (WS: typing_start & typing_stop)
+![alt text](typing-indicator.png)
+
+6. Flow 5 — Socket Connection, Multi-Tab Sessions & Presence Engine
+![alt text](socketconnecti-Mtabs.png)
+
+```
+Trigger / Route,Guard & DTO,Handler,Prisma / RAM Operation,Target Room / Output
+GET /api/v1/chat/dm-chat-channel,"JwtAuthGuard, ParseUUIDPipe",ChatController.getDmChatChannel,Verifies ACCEPTED friendship (Global) or finds/creates DIRECT channel (Workspace) + loads 30 messages.,"{ channelId, messages }"
+GET /api/v1/chat/channels/:id/messages,"JwtAuthGuard, ParseUUIDPipe, ParseIntPipe",ChatController.getChannelMessages,"Checks ChannelMember access, fetches paginated Message rows with cursor.","{ success: true, data }"
+WS: send_message,"wsJwtGuard, SendMessageInChannelDto",ChatGateway.handleSendMessage,"Checks membership & !isMuted, creates Message, emits NOTIFICATION_DISPATCH for DMs.",channel_{id} → message.sent
+WS: typing_start / typing_stop,"wsJwtGuard, TypingIndicatorDto",ChatGateway.handleTypingStart/Stop,Verifies client.rooms.has('channel_' + id) in RAM.,channel_{id} (excl. sender) → typing_indicator
+WS: online_users_list,wsJwtGuard,ChatGateway.handleGetOnlineUsers,Filters up to 200 IDs against activeSessions RAM Map.,Returns { onlineUserIds }
+@OnEvent('channel.created'),Internal EventEmitter2,ChatGateway.handleDynamicRoomJoin,Binds all active tabs of userIds into the new channel room.,user_{id} → socketsJoin('channel_' + id)
+@OnEvent('friendship.removed'),Internal EventEmitter2,ChatGateway.handleFriendshipRemoved,Evicts all active tabs from the deleted DM room & notifies UI.,user_{id} → socketsLeave + friendship.removed
+```
+
+Layer 4: Frontend Real-Time & Direct Messaging Integration (apps/frontend/src/), wired directly to the exact NestJS routes, DTOs, and Socket.IO events we just hardened in FriendshipsController, ChatController, and ChatGateway.
+```
+Layer 4 Architecture (React + Socket.IO Client)
+ ├── 1. src/contexts/SocketContext.tsx       ── Global WSS connection, presence Set, Bell notifications & event bridge
+ ├── 2. src/features/global/dm/types/dm.types.ts
+ ├── 3. src/features/global/dm/services/dm.service.ts  ── Typed REST client + cursor pagination
+ ├── 4. src/features/global/dm/components/DirectChatPane.tsx ── Live chat, cursor history & debounced typing
+ └── 5. src/features/global/dm/pages/DMPage.tsx ── Roster/Pending tabs, Bell sync & auto-evict on unfriend
+```
+
+
+
+
+
+To keep full points on the real-time social and chat module in ft_transcendence, your /friends-dms page must survive a zero-refresh, two-browser side-by-side evaluation (User A in Window 1, User B in Window 2) where every state transition—friend requests, acceptance, cancellation, unfriending, presence, typing, and first-message delivery—updates instantaneously on both screens.
+
+1. Audit of the 6 Real-Time Gaps on /friends-dms
+Real-Time Scenario,Why It Currently Desyncs Without F5,Senior Engineering Fix
+1. Friend Request Sent / Cancelled,"Receiver gets a bell notification, but if /friends-dms is already open on Pending, the list doesn't update; cancelling only removes the bell item if friendship.removed isn't also emitted.","Emit friendship.updated / friendship.removed to user_${targetId} on send, accept, reject, cancel, and unfriend, wired to a single defendsoc:friends-updated event on the frontend."
+2. First DM After Accepting a Request,"Both users were already connected before the DIRECT channel existed, so neither socket is inside channel_${channelId} yet (or room prefixes mismatch between handleConnection and join_dm).",Standardize on channel_${channelId} everywhere and call this.server.in('user_' + id).socketsJoin('channel_' + channelId) server-side inside the acceptance event handler.
+3. Unfriending Mid-Conversation,User A removes User B from the roster; User B still sees User A in their sidebar and can keep typing into an open DirectChatPane.,"Emit friendship.removed to user_${otherUserId}, call socketsLeave('channel_' + channelId), and clear selectedFriend on User B's screen if that chat is open."
+4. Multi-Tab Presence & Reconnects,"Closing 1 of 2 tabs marks a user OFFLINE, or a brief socket reconnect leaves onlineUsers and pendingRequests stale.","Reference-count sockets per user (Map<userId, Set<socketId>>) on the gateway and re-run loadRosterData(true) + checkOnlineUsers() on every socket connect event."
+5. Incoming DM While Viewing Another Chat,User B messages User A while User A is chatting with User C—User A sees no unread indicator on User B's row in FriendsSidebar.,Emit a lightweight dm.incoming event to user_${recipientId} when a DIRECT message is saved so FriendsSidebar increments an unread badge on the sender's row.
+6. Bell ↔ Sidebar State Drift,"Accepting/declining in /friends-dms leaves the unread badge on the top-right bell, and vice versa.","Mark the FRIEND_REQUEST notification isRead: true inside the same Prisma $transaction as respondToFriendRequest, and sync SocketContext state immediately."
+
 
 ```
 const FRIENDS_API = '/api/v1/friends';
@@ -112,8 +185,6 @@ if (!isOpen) return null; serves two purposes:
 
 ---
 
-a typed fetch wrapper like your `apiFetch<T>` is a standard senior pattern. It adds zero bundle bloat, enforces generic return types (Promise<T>), preserves FormData boundaries, attaches httpOnly cookies, and even handles NestJS ValidationPipe error arrays (Array.isArray(message)) natively.
-
----
+is the official, standardized module system built into JavaScript (introduced in ES6/ES2015). It uses import and export statements to organize and share code across modern browsers, Node.js, Deno, and Bun.
 
 ---

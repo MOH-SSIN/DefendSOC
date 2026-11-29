@@ -1,320 +1,445 @@
-import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service.js';
-import { ChatGateway } from '../chat/chat.gateway.js';
-import { ChannelType, FriendshipStatus, NotificationType } from 'database-nest';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { WS_EVENTS } from '../../common/constants/events.constant.js';
+import {
+  ChannelType,
+  FriendshipStatus,
+  NotificationType,
+} from 'database-nest';
+import { PrismaService } from '../../prisma/prisma.service.js';
+
+const USER_PUBLIC_SELECT = {
+  id: true,
+  bio: true,
+  username: true,
+  avatarUrl: true,
+} as const;
 
 @Injectable()
 export class FriendshipsService {
-    constructor(
-        private readonly prisma: PrismaService,
-        // private readonly chatGateway: ChatGateway,
-        private readonly eventEmitter: EventEmitter2,
-    ) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
 
-    // ================ HELPER METHODS =================
-    // 1. Verify that both users exist in the database
-    private async verifyUsersExist(senderId: string, receiverId: string): Promise<void> {
-        const [sender, receiver] = await Promise.all([
-            this.prisma.user.findUnique({ where: { id: senderId }, select: { id: true } }),
-            this.prisma.user.findUnique({ where: { id: receiverId }, select: { id: true } }),
-        ]);
+  // =========================================================================
+  // 1. LIST ACTIVE FRIENDS (ACCEPTED ROSTER)
+  // =========================================================================
+  async getAcceptedFriends(userId: string) {
+    this.assertValidUserId(userId);
 
-        if (!sender || !receiver) {
-            throw new BadRequestException('One or both users were not found.');
-        }
-    }
-    // 2. verify that there is no existing friendship or pending request between the two users
-    private async verifyFriendshipExist(senderId: string, receiverId: string): Promise<void> {
-        const existing = await this.prisma.friendship.findFirst({
-            where: {
-                OR: [
-                    { senderId, receiverId },
-                    { senderId: receiverId, receiverId: senderId },
-                ],
-            },
-        });
+    return this.prisma.friendship.findMany({
+      where: {
+        status: FriendshipStatus.ACCEPTED,
+        OR: [{ senderId: userId }, { receiverId: userId }],
+      },
+      include: {
+        sender: { select: USER_PUBLIC_SELECT },
+        receiver: { select: USER_PUBLIC_SELECT },
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+  }
 
-        if (existing) {
-            if (existing.status === FriendshipStatus.ACCEPTED) {
-                throw new ConflictException('You are already friends with this operator.');
-            }
-            if (existing.senderId === senderId) {
-                throw new ConflictException('A friend request to this operator is already pending.');
-            }
-            throw new ConflictException('This User has already sent you a request. Accept their pending invitation.');
-        }
-    }
+  // =========================================================================
+  // 2. LIST ALL PENDING REQUESTS (INBOUND + OUTBOUND)
+  // =========================================================================
+  async getPendingRequests(userId: string) {
+    this.assertValidUserId(userId);
 
-    // ================ SEND FRIENDSHIP REQUESTS =================
-    async sendFriendRequest(senderId: string, targetId: string, message?: string) {
-        // 1. Sanity Check
-        if (!senderId || !targetId || senderId === targetId) {
-            throw new BadRequestException('Both senderId and targetId are required, and they must be different.');
-        }
-        await this.verifyUsersExist(senderId, targetId);
-        await this.verifyFriendshipExist(senderId, targetId);
+    return this.prisma.friendship.findMany({
+      where: {
+        status: FriendshipStatus.PENDING,
+        OR: [{ senderId: userId }, { receiverId: userId }],
+      },
+      include: {
+        sender: { select: USER_PUBLIC_SELECT },
+        receiver: { select: USER_PUBLIC_SELECT },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
 
-        const friendship = await this.prisma.friendship.create({
-            data: {
-                senderId,
-                receiverId: targetId,
-                status: FriendshipStatus.PENDING,
-                message: message || null,
-            },
-            include: {
-                sender: { select: { id: true, username: true, avatarUrl: true } },
-            },
-        });
+  // =========================================================================
+  // 3. SEND FRIEND REQUEST (ATOMIC DB WRITE + REAL-TIME EVENTS)
+  // =========================================================================
+  async sendFriendRequest(
+    senderId: string,
+    receiverId: string,
+    customMessage?: string,
+  ) {
+    this.assertValidUserId(senderId);
 
-        await this.eventEmitter.emitAsync(WS_EVENTS.NOTIFICATION_DISPATCH, {
-            targetUserId: targetId,
-            notification: {
-                senderId: senderId,
-                type: NotificationType.FRIEND_REQUEST,
-                title: `New Request from ${friendship.sender.username}`,
-                message: message || `${friendship.sender.username} wants to add you as a friend.`,
-            },
-        });
-
-        console.log(`💾 Friendship request saved in DB: ${friendship.id}`);
-        return friendship;
+    if (senderId === receiverId) {
+      throw new BadRequestException(
+        'You cannot send a friend request to yourself.',
+      );
     }
 
-    // // ================ SEND FRIENDSHIP RESPONSES =================
-    async respondToFriendRequest(senderId: string, receiverId: string, status: 'ACCEPTED' | 'REJECTED') {
-        if (senderId === receiverId || !['ACCEPTED', 'REJECTED'].includes(status)) {
-            throw new BadRequestException('Invalid parameters. senderId and receiverId must be different.');
-        }
-        const verifiedSender = await this.prisma.user.findUnique({ where: { id: senderId }, select: { id: true } });
-        const verifiedReceiver = await this.prisma.user.findUnique({ where: { id: receiverId }, select: { id: true } });
-        if (!verifiedReceiver || !verifiedSender) {
-            throw new BadRequestException('One or both users were not found.');
-        }
-        const friendship = await this.prisma.friendship.findUnique({
-            where: {
-                senderId_receiverId: { senderId, receiverId },
-                status: FriendshipStatus.PENDING
-            },
-            include: {
-                sender: { select: { id: true, username: true } }
-            }
-        });
-        if (!friendship) {
-            throw new BadRequestException('No pending friend request found.');
-        }
-        // 2. Handle REJECTED (Hard Delete)
-        if (status === 'REJECTED') {
-            await this.prisma.friendship.delete({
-                where: {
-                    senderId_receiverId: { senderId, receiverId }
-                }
-            });
+    // Verify target user exists
+    const receiver = await this.prisma.user.findUnique({
+      where: { id: receiverId },
+      select: { id: true },
+    });
 
-            this.eventEmitter.emit(WS_EVENTS.NOTIFICATION_DISPATCH, {
-                targetUserId: senderId,
-                notification: {
-                    type: NotificationType.FRIEND_REJECTED,
-                    title: 'Friend Request Rejected',
-                    message: `Your request was rejected.`,
-                }
-            });
-            console.log(`🗑️ Friend request from ${senderId} was REJECTED and deleted.`);
-            return { message: "Friend request rejected." };
-        }
-
-        // 4. Handle ACCEPTED (Update Status & Create Channel)
-        if (status === 'ACCEPTED') {
-            // 1. Update the friend status
-            const [acceptedFriendship, newChannel] = await this.prisma.$transaction(async (tx) => {
-                // Step B1: Update Friendship Status
-                const acceptedFriendship = await tx.friendship.update({
-                    where: { senderId_receiverId: { senderId, receiverId } },
-                    data: { status: FriendshipStatus.ACCEPTED }
-                });
-
-                // Step B2: Create the Private Global DM Channel
-                const dmChannel = await tx.channel.create({
-                    data: {
-                        type: ChannelType.DIRECT,
-                        workspaceId: null, // Global DM
-                        members: {
-                            create: [
-                                { userId: senderId },
-                                { userId: receiverId }
-                            ]
-                        }
-                    }
-                });
-                return [acceptedFriendship, dmChannel];
-            });
-
-            // Step B3: Fire internal event so the WebSocket can notify the sender immediately!
-            this.eventEmitter.emit(WS_EVENTS.NOTIFICATION_DISPATCH, {
-                targetUserId: senderId,
-                notification: {
-                    type: NotificationType.FRIEND_ACCEPTED,
-                    title: 'Friend Request Accepted',
-                    message: `Your request was accepted. You can now chat!`,
-                    channelId: newChannel.id,
-                }
-            });
-
-            // 2. NEW: Force BOTH online users into the new socket room instantly
-            this.eventEmitter.emit(WS_EVENTS.CHANNEL_DYNAMIC_JOIN, {
-                userIds: [senderId, receiverId],
-                channelId: newChannel.id
-            });
-
-            // Mark receiver's bell notification as read
-            await this.prisma.notification.updateMany({
-                where: {
-                    userId: receiverId,
-                    type: NotificationType.FRIEND_REQUEST,
-                    isRead: false,
-                    OR: [
-                        { title: { contains: friendship.sender.username, mode: 'insensitive' } },
-                        { message: { contains: friendship.sender.username, mode: 'insensitive' } },
-                    ],
-                },
-                data: { isRead: true },
-            });
-
-            return {
-                action: NotificationType.FRIEND_ACCEPTED,
-                message: 'Friend request accepted successfully!',
-                friendshipId: acceptedFriendship.id,
-                channelId: newChannel.id
-            };
-        }
+    if (!receiver) {
+      throw new NotFoundException('Target user not found.');
     }
 
-    // ================ FETCH ALL FRIENDSHIPS with a specific status =================
-    async getFriendshipsByStatus(userId: string, status: 'ACCEPTED' | 'PENDING' | 'REJECTED') {
-        const friendships = await this.prisma.friendship.findMany({
-            where: {
-                OR: [
-                    { senderId: userId },
-                    { receiverId: userId }
-                ],
-                status: status
-            },
-            include: {
-                sender: { select: { id: true, bio: true, email: true, username: true, avatarUrl: true } },
-                receiver: { select: { id: true, bio: true, email: true, username: true, avatarUrl: true } },
-            }
-        });
+    // Bidirectional guard: prevent duplicate or reverse-direction requests
+    const existing = await this.prisma.friendship.findFirst({
+      where: {
+        OR: [
+          { senderId, receiverId },
+          { senderId: receiverId, receiverId: senderId },
+        ],
+      },
+    });
 
-        return friendships;
-    }
-    // ================ FETCH ALL FRIENDSHIPS =================
-    async getAllFriendships(userId: string) {
-        const friendships = await this.prisma.friendship.findMany({
-            where: {
-                OR: [
-                    { senderId: userId },
-                    { receiverId: userId }
-                ],
-            },
-            include: {
-                sender: { select: { id: true, username: true, avatarUrl: true } },
-                receiver: { select: { id: true, username: true, avatarUrl: true } },
-            }
-        });
-
-        return friendships;
+    if (existing) {
+      if (existing.status === FriendshipStatus.ACCEPTED) {
+        throw new ConflictException('You are already friends with this user.');
+      }
+      throw new ConflictException(
+        'A friend request already exists between these two users.',
+      );
     }
 
-    // ================ DELETE FRIENDSHIP =================
-    async deleteFriendship(userId: string, friendshipId: string) {
-        if (!userId || typeof userId !== 'string') {
-            throw new UnauthorizedException('Invalid authenticated user ID.');
-        }
-
-        // 1. Locate the friendship and include sender details
-        const friendship = await this.prisma.friendship.findUnique({
-            where: { id: friendshipId },
-            include: {
-                sender: { select: { id: true, username: true } },
-            },
+    // Atomic transaction: create Friendship + Notification together
+    const { friendship, notification } = await this.prisma.$transaction(
+      async (tx) => {
+        const createdFriendship = await tx.friendship.create({
+          data: {
+            senderId,
+            receiverId,
+            status: FriendshipStatus.PENDING,
+          },
+          include: {
+            sender: { select: USER_PUBLIC_SELECT },
+            receiver: { select: USER_PUBLIC_SELECT },
+          },
         });
 
-        if (!friendship) {
-            throw new NotFoundException('Friendship or pending request not found.');
-        }
-
-        // 2. Security check: only the sender or receiver can cancel/remove it
-        if (friendship.senderId !== userId && friendship.receiverId !== userId) {
-            throw new ForbiddenException(
-                'You are not authorized to cancel or remove this connection.',
-            );
-        }
-
-        const isPending = friendship.status === FriendshipStatus.PENDING;
-        const otherUserId =
-            friendship.senderId === userId
-                ? friendship.receiverId
-                : friendship.senderId;
-
-        // 3. Atomic Transaction: delete Friendship + matching FRIEND_REQUEST notification
-        const deletedNotifications = await this.prisma.$transaction(async (tx) => {
-            await tx.friendship.delete({
-                where: { id: friendshipId },
-            });
-
-            if (isPending) {
-                return tx.notification.deleteMany({
-                    where: {
-                        userId: friendship.receiverId,
-                        type: NotificationType.FRIEND_REQUEST,
-                        OR: [
-                            {
-                                title: {
-                                    contains: friendship.sender.username,
-                                    mode: 'insensitive',
-                                },
-                            },
-                            {
-                                message: {
-                                    contains: friendship.sender.username,
-                                    mode: 'insensitive',
-                                },
-                            },
-                        ],
-                    },
-                });
-            }
-
-            return { count: 0 };
-        });
-
-        // 4. Real-time sync for the other user
-        if (isPending) {
-            // Remove the bell notification on the receiver's open tabs
-            this.eventEmitter.emit('notification.removed', {
-                targetUserId: friendship.receiverId,
-                type: NotificationType.FRIEND_REQUEST,
-                senderUsername: friendship.sender.username,
-            });
-        }
-
-        // Update the other user's /dm sidebar (pending tab OR active friends roster)
-        this.eventEmitter.emit('friendship.removed', {
-            targetUserId: otherUserId,
-            friendshipId: friendship.id,
-            status: friendship.status,
+        const createdNotification = await tx.notification.create({
+          data: {
+            userId: receiverId,
+            type: NotificationType.FRIEND_REQUEST,
+            title: `New Friend Request from ${createdFriendship.sender.username}`,
+            message:
+              customMessage?.trim() ||
+              `${createdFriendship.sender.username} sent you a friend request.`,
+            isRead: false,
+          },
         });
 
         return {
-            success: true,
-            message: isPending
-                ? 'Friend request and associated notification removed.'
-                : 'Friend removed from your roster.',
+          friendship: createdFriendship,
+          notification: createdNotification,
         };
+      },
+    );
+
+    // Emit internal events for ChatGateway (Step 2)
+    this.eventEmitter.emit('notification.new', {
+      targetUserId: receiverId,
+      notification: {
+        ...notification,
+        senderId: friendship.sender.id,
+        sender: friendship.sender,
+      },
+    });
+
+    this.eventEmitter.emit('friendship.changed', {
+      targetUserIds: [senderId, receiverId],
+      action: 'REQUEST_SENT',
+      friendship,
+    });
+
+    return friendship;
+  }
+
+  // =========================================================================
+  // 4. RESPOND TO FRIEND REQUEST (ACCEPT OR REJECT)
+  // =========================================================================
+  async respondToFriendRequest(
+    receiverId: string,
+    senderId: string,
+    status: 'ACCEPTED' | 'REJECTED',
+  ) {
+    this.assertValidUserId(receiverId);
+
+    if (senderId === receiverId) {
+      throw new BadRequestException(
+        'You cannot respond to your own friend request.',
+      );
     }
 
+    // Strictly verify the caller IS the receiver of a PENDING request
+    const friendship = await this.prisma.friendship.findFirst({
+      where: {
+        senderId,
+        receiverId,
+        status: FriendshipStatus.PENDING,
+      },
+      include: {
+        sender: { select: USER_PUBLIC_SELECT },
+        receiver: { select: USER_PUBLIC_SELECT },
+      },
+    });
+
+    if (!friendship) {
+      throw new NotFoundException('Pending friend request not found.');
+    }
+
+    // BRANCH A: REJECTED -> Delete friendship row & mark notification as read
+    if (status === 'REJECTED') {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.friendship.delete({
+          where: { id: friendship.id },
+        });
+
+        await tx.notification.updateMany({
+          where: {
+            userId: receiverId,
+            type: NotificationType.FRIEND_REQUEST,
+            isRead: false,
+            title: {
+              contains: friendship.sender.username,
+              mode: 'insensitive',
+            },
+          },
+          data: { isRead: true },
+        });
+      });
+
+      this.eventEmitter.emit('friendship.changed', {
+        targetUserIds: [senderId, receiverId],
+        action: 'REQUEST_REJECTED',
+        friendshipId: friendship.id,
+      });
+
+      return {
+        status: 'REJECTED' as const,
+        friendshipId: friendship.id,
+      };
+    }
+
+    // BRANCH B: ACCEPTED -> Update status, provision Global DM Channel, notify sender
+    const txResult = await this.prisma.$transaction(async (tx) => {
+      const acceptedFriendship = await tx.friendship.update({
+        where: { id: friendship.id },
+        data: { status: FriendshipStatus.ACCEPTED },
+        include: {
+          sender: { select: USER_PUBLIC_SELECT },
+          receiver: { select: USER_PUBLIC_SELECT },
+        },
+      });
+
+      // Reuse existing DIRECT channel if one somehow exists, otherwise create it
+      let directChannel = await tx.channel.findFirst({
+        where: {
+          type: ChannelType.DIRECT,
+          workspaceId: null,
+          AND: [
+            { members: { some: { userId: senderId } } },
+            { members: { some: { userId: receiverId } } },
+          ],
+        },
+      });
+
+      if (!directChannel) {
+        directChannel = await tx.channel.create({
+          data: {
+            type: ChannelType.DIRECT,
+            workspaceId: null,
+            members: {
+              create: [{ userId: senderId }, { userId: receiverId }],
+            },
+          },
+        });
+      }
+
+      // Mark receiver's incoming FRIEND_REQUEST notification as read
+      await tx.notification.updateMany({
+        where: {
+          userId: receiverId,
+          type: NotificationType.FRIEND_REQUEST,
+          isRead: false,
+          title: {
+            contains: friendship.sender.username,
+            mode: 'insensitive',
+          },
+        },
+        data: { isRead: true },
+      });
+
+      // Notify the original sender that their invite was accepted
+      const senderAlert = await tx.notification.create({
+        data: {
+          userId: senderId,
+          type: NotificationType.FRIEND_REQUEST,
+          title: `${friendship.receiver.username} accepted your friend request`,
+          message: `You can now send direct messages to ${friendship.receiver.username}.`,
+          isRead: false,
+        },
+      });
+
+      return {
+        friendship: acceptedFriendship,
+        channelId: directChannel.id,
+        senderAlert,
+      };
+    });
+
+    // Tell ChatGateway to join both users' active sockets into the new DM room
+    this.eventEmitter.emit('channel.created', {
+      channelId: txResult.channelId,
+      memberIds: [senderId, receiverId],
+    });
+
+    // Push live alert to the original sender
+    this.eventEmitter.emit('notification.new', {
+      targetUserId: senderId,
+      notification: {
+        ...txResult.senderAlert,
+        senderId: receiverId,
+        sender: txResult.friendship.receiver,
+      },
+    });
+
+    // Sync rosters on both clients
+    this.eventEmitter.emit('friendship.changed', {
+      targetUserIds: [senderId, receiverId],
+      action: 'REQUEST_ACCEPTED',
+      friendship: txResult.friendship,
+      channelId: txResult.channelId,
+    });
+
+    return {
+      status: 'ACCEPTED' as const,
+      friendshipId: txResult.friendship.id,
+      channelId: txResult.channelId,
+      friendship: txResult.friendship,
+    };
+  }
+
+  // =========================================================================
+  // 5. CANCEL PENDING REQUEST OR REMOVE ACCEPTED FRIEND
+  // =========================================================================
+  async deleteFriendship(userId: string, friendshipId: string) {
+    this.assertValidUserId(userId);
+
+    const friendship = await this.prisma.friendship.findUnique({
+      where: { id: friendshipId },
+      include: {
+        sender: { select: USER_PUBLIC_SELECT },
+        receiver: { select: USER_PUBLIC_SELECT },
+      },
+    });
+
+    if (!friendship) {
+      throw new NotFoundException('Friendship or pending request not found.');
+    }
+
+    // Security check: caller must be part of this relationship
+    if (friendship.senderId !== userId && friendship.receiverId !== userId) {
+      throw new ForbiddenException(
+        'You are not authorized to modify this connection.',
+      );
+    }
+
+    // If still PENDING, only the original sender can cancel it
+    if (
+      friendship.status === FriendshipStatus.PENDING &&
+      friendship.senderId !== userId
+    ) {
+      throw new ForbiddenException(
+        'Only the sender can cancel a pending request. Use respond to reject it.',
+      );
+    }
+
+    let deletedChannelId: string | null = null;
+
+    const deletedNotifications = await this.prisma.$transaction(async (tx) => {
+      await tx.friendship.delete({
+        where: { id: friendshipId },
+      });
+
+      // Case A: Canceling a PENDING request -> delete receiver's unread bell item
+      if (friendship.status === FriendshipStatus.PENDING) {
+        return tx.notification.deleteMany({
+          where: {
+            userId: friendship.receiverId,
+            type: NotificationType.FRIEND_REQUEST,
+            isRead: false,
+            title: {
+              contains: friendship.sender.username,
+              mode: 'insensitive',
+            },
+          },
+        });
+      }
+
+      // Case B: Removing an ACCEPTED friend -> delete their shared Global DM channel
+      const directChannel = await tx.channel.findFirst({
+        where: {
+          type: ChannelType.DIRECT,
+          workspaceId: null,
+          AND: [
+            { members: { some: { userId: friendship.senderId } } },
+            { members: { some: { userId: friendship.receiverId } } },
+          ],
+        },
+        select: { id: true },
+      });
+
+      if (directChannel) {
+        deletedChannelId = directChannel.id;
+        await tx.channel.delete({
+          where: { id: directChannel.id },
+        });
+      }
+
+      return { count: 0 };
+    });
+
+    // If a pending notification was deleted, tell the receiver's UI to remove it live
+    if (
+      friendship.status === FriendshipStatus.PENDING &&
+      deletedNotifications.count > 0
+    ) {
+      this.eventEmitter.emit('notification.removed', {
+        targetUserId: friendship.receiverId,
+        type: NotificationType.FRIEND_REQUEST,
+        senderId: friendship.senderId,
+        senderUsername: friendship.sender.username,
+      });
+    }
+
+    // Sync both clients' rosters / open DM views
+    this.eventEmitter.emit('friendship.removed', {
+      targetUserIds: [friendship.senderId, friendship.receiverId],
+      friendshipId: friendship.id,
+      channelId: deletedChannelId,
+      status: friendship.status,
+    });
+
+    return {
+      friendshipId: friendship.id,
+      channelId: deletedChannelId,
+      previousStatus: friendship.status,
+    };
+  }
+
+  private assertValidUserId(userId: string): void {
+    if (!userId || typeof userId !== 'string') {
+      throw new UnauthorizedException('Invalid authenticated user context.');
+    }
+  }
 }
-
-
-

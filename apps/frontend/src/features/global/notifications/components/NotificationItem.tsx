@@ -10,7 +10,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { dmService } from '@/features/global/dm/services/dm.service';
+import { dmService } from '@/features/global/dm/services/friends-dms.service';
 import type {
   AppNotification,
   NotificationType,

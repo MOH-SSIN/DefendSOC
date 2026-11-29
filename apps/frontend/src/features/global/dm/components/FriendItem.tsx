@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react';
-import type { OperatorProfile } from '../types/dm.types';
+import type { OperatorProfile } from '../types/friends-dms.types';
 import UserAvatar from '@/components/ui/UserAvatar';
 
 interface FriendItemProps {
