@@ -78,7 +78,7 @@ async def require_workspace_access(
         raise HTTPException(status_code=502, detail="Authorization service error")
 
     data = resp.json()
-    ctx = WorkspaceCtx(auth_token=data["auth_token"], role=data["role"])
+    ctx = WorkspaceCtx(auth_token=data["authToken"], role=data["role"])
     _cache_set(cache_key, ctx)
     return ctx
 
