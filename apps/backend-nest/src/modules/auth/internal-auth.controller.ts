@@ -4,14 +4,17 @@ import {
   Body, 
   HttpCode, 
   HttpStatus, 
-  UnauthorizedException, 
-  ForbiddenException 
+  UnauthorizedException,
+  ForbiddenException,
+  UseGuards
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ValidateWorkspaceDto } from './dto/validate-workspace.dto.js';
 import { WorkspaceMembersService } from '../workspace-members/workspace-members.service.js';
+import { InternalSecretGuard } from '../../common/guards/internal-secret.guard.js';
 
 @Controller('internal')
+@UseGuards(InternalSecretGuard)
 export class InternalAuthController
 {
     constructor (
