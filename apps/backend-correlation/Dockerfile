@@ -14,4 +14,5 @@ RUN pip install --no-cache-dir --default-timeout=120 --retries 10 /common
 
 EXPOSE 8001
 
-CMD ["sh", "-c", "python -u app/wazuh_midlware.py archives & python -u app/wazuh_midlware.py alerts & wait"]
+# CMD ["sh", "-c", "python -u app/wazuh_midlware.py archives & python -u app/wazuh_midlware.py alerts & wait"]
+CMD ["sh", "-c", "python -c 'from common.db import create_db; create_db()'; python -u app/wazuh_midlware.py archives & python -u app/wazuh_midlware.py alerts & wait"]

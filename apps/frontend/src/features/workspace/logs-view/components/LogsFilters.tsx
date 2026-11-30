@@ -2,7 +2,7 @@ import { Download } from "lucide-react";
 import SearchBar from "@/components/ui/SearchBar";
 import FilterDropdown from "@/components/ui/FilterDropdown";
 import type { LogFiltersResponse } from "../types/logs.types";
-import { TIME_RANGES } from "../types/logs.types";
+import { TIME_RANGES, CUSTOM_RANGE_VALUE } from "../types/logs.types";
 
 interface Props {
     search: string;
@@ -13,6 +13,10 @@ interface Props {
     onSourceChange: (v: string) => void;
     timeMinutes: number | null;
     onTimeChange: (v: number | null) => void;
+    dateFrom: string;
+    dateTo: string;
+    onDateFromChange: (v: string) => void;
+    onDateToChange: (v: string) => void;
     filters: LogFiltersResponse | undefined;
     onExport: () => void;
 }
@@ -26,6 +30,10 @@ export default function LogsFilters({
     onSourceChange,
     timeMinutes,
     onTimeChange,
+    dateFrom,
+    dateTo,
+    onDateFromChange,
+    onDateToChange,
     filters,
     onExport,
 }: Props) {
@@ -43,6 +51,8 @@ export default function LogsFilters({
         value: t.value === null ? "" : String(t.value),
         label: t.label,
     }));
+
+    const isCustomRange = timeMinutes === CUSTOM_RANGE_VALUE;
 
     return (
         <div className="
@@ -77,6 +87,36 @@ export default function LogsFilters({
                     onChange={(v) => onTimeChange(v ? Number(v) : null)}
                 />
             </div>
+
+            {isCustomRange && (
+                <div className="flex items-center gap-2 flex-wrap">
+                    <label className="text-xs text-[#6b73a8]">From</label>
+                    <input
+                        type="datetime-local"
+                        value={dateFrom}
+                        onChange={(e) => onDateFromChange(e.target.value)}
+                        className="
+                            h-[42px] px-3 rounded-[10px] text-sm text-white
+                            bg-[#111336] border border-white/[0.08]
+                            focus:outline-none focus:border-[#3b82f6]/50
+                            [color-scheme:dark]
+                        "
+                    />
+                    <label className="text-xs text-[#6b73a8]">To</label>
+                    <input
+                        type="datetime-local"
+                        value={dateTo}
+                        onChange={(e) => onDateToChange(e.target.value)}
+                        className="
+                            h-[42px] px-3 rounded-[10px] text-sm text-white
+                            bg-[#111336] border border-white/[0.08]
+                            focus:outline-none focus:border-[#3b82f6]/50
+                            [color-scheme:dark]
+                        "
+                    />
+                </div>
+            )}
+
             <button
                 type="button"
                 onClick={onExport}
