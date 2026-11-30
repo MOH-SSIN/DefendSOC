@@ -9,5 +9,5 @@ export class VerifyLogin2faDto
 
 /*
     tempToken : prouve que l'utilisateur a deja reussi sa premiere authentification.
-    code : contient le code TOTP a 6 chiffres ou le backup code a 8 chiffres.
+    code : contient le code TOTP a 6 chiffres ou le backup code a 6 chiffres.
 */

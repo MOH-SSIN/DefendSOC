@@ -68,7 +68,7 @@ export class WorkspacesService {
     }
 
     private async removeTokenFromFastApi(authToken: string) {
-        const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://localhost:8000';
+        const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://backend-fastapi:8000';
         const internalSecret = process.env.INTERNAL_WEBHOOK_SECRET;
 
         if (!internalSecret) {

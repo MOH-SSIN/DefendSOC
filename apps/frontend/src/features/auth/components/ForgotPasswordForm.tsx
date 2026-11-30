@@ -31,7 +31,7 @@ function ForgotPasswordForm(
     return (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-                <label htmlFor="email" className="text-sm font-medium text-white">
+                <label htmlFor="email" className="text-sm font-medium text-text">
                     Email address
                 </label>
 
@@ -42,7 +42,7 @@ function ForgotPasswordForm(
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email"
                     required
-                    className="w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-3 text-white outline-none focus:border-blue-500"
+                    className="w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-3 text-text outline-none focus:border-blue-500"
                 />
             </div>
 

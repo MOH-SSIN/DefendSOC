@@ -18,7 +18,7 @@ function AccountCard({
             <div className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full bg-[radial-gradient(circle,#7c3aed,transparent_70%)] opacity-[0.22] blur-[26px]" />
 
             <div className="relative z-10">
-                <h2 className="mb-2 text-xl font-semibold tracking-tight text-[#e9ecff]">
+                <h2 className="mb-2 text-xl font-semibold tracking-tight text-text">
                     {title}
                 </h2>
 
