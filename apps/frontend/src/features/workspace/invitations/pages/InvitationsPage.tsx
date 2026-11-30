@@ -6,6 +6,8 @@ import InviteMemberButton from "../components/InviteMemberButton";
 import InviteMemberModal from "../components/InviteMemberModal";
 import InvitationCard from "../components/InvitationCard";
 
+import { showToast } from "@/components/ui/toast"
+
 import {
 	searchUsersForInvitation,
 	createInvitation,
@@ -65,12 +67,14 @@ function InvitationsPage() {
 
 	const handleSendInvitation = async (payload: CreateInvitationDto) => {
 		await createInvitation(workspace.id, payload);
+		showToast.success("Invitation sent successfully.");
 		await loadInvitations();
 	};
 
 	const handleCancelInvitation = async (invitationId: string) => {
 		try {
 			await cancelWorkspaceInvitation(workspace.id, invitationId);
+			showToast.success("Invitation cancelled successfully.");
 			await loadInvitations();
 		} catch (error) {
 			setError(
@@ -81,6 +85,7 @@ function InvitationsPage() {
 		}
 	};
 
+	
 return (
     <div>
         {/* Page header */}
