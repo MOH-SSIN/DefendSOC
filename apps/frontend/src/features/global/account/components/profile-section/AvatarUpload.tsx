@@ -132,7 +132,7 @@ function AvatarUpload({
                 className="hidden"
             />
 
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-text-muted">
                 PNG or JPG · Max 2 MB
             </p>
 
