@@ -15,13 +15,13 @@ const modalClass =
     "w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#ffffff14] bg-modal p-6 shadow-2xl";
 
 const inputClass =
-    "w-full rounded-lg border border-[#ffffff14] bg-[#050514] px-4 py-3 text-text outline-none transition-colors focus:border-blue-500 disabled:opacity-50";
+    "w-full rounded-lg border border-[#ffffff14] bg-[#050514] px-4 py-3 text-text outline-none transition-colors focus:border-primary disabled:opacity-50";
 
 const cancelButtonClass =
     "rounded-lg border border-[#ffffff14] px-4 py-3 text-sm font-medium text-text transition-colors hover:bg-white/5 disabled:opacity-50";
 
 const disableButtonClass =
-    "rounded-lg bg-red-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50";
+    "rounded-lg bg-danger px-5 py-3 text-sm font-semibold text-text transition-colors hover:bg-danger/85 disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function TwoFactorDisableModal({
     isOpen,
@@ -174,7 +174,7 @@ export default function TwoFactorDisableModal({
                     {error && (
                         <p
                             role="alert"
-                            className="text-sm text-red-400"
+                            className="text-sm text-danger-text"
                         >
                             {error}
                         </p>

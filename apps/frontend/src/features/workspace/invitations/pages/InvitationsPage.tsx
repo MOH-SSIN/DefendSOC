@@ -89,10 +89,6 @@ function InvitationsPage() {
 return (
     <div>
         {/* Page header */}
-        <p className="text-[13px] text-text-faint">
-            {workspace.name} / Invitations
-        </p>
-
         <div>
             <div className="flex flex-wrap items-center gap-[14px]">
                 <h1 className="text-[34px] font-bold leading-[1.2] tracking-[-0.02em] text-text">

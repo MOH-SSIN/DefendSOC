@@ -122,7 +122,6 @@ function WorkspacesPage() {
 
 	return (
 		<div>
-			<p className="text-[13px] text-text-faint">Workspaces</p>
 			<h1 className="
                 mb-1.5 mt-1 text-[34px] font-bold 
                 leading-tight tracking-tight text-text
@@ -212,6 +211,10 @@ function WorkspacesPage() {
 			{selectedWorkspaceId && (
 				<WorkspaceDetailsModal
 					workspaceId={selectedWorkspaceId}
+					role={
+						workspaces.find((w) => w.id === selectedWorkspaceId)?.members[0]
+							?.role
+					}
 					onClose={() => setSelectedWorkspaceId(null)}
 				/>
 			)}

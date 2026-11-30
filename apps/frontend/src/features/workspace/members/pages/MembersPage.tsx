@@ -233,18 +233,6 @@ function MembersPage() {
 
 	return (
 		<div>
-			<div className="flex items-center gap-2 text-sm">
-				<span className="text-text-faint">
-					{workspace.name}
-				</span>
-
-				<span className="text-text-faint">/</span>
-
-				<span className="text-text-muted">
-					Members
-				</span>
-			</div>
-
 			<div className="mb-8">
 				<h1 className="mb-2 text-[34px] font-bold leading-tight text-text">
 					Members

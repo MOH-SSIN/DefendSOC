@@ -50,7 +50,7 @@ function WorkspaceCard({ workspace, onDelete, onEdit, onViewDetails, isDeleting 
 						isDisabled
 						? "cursor-pointer border-white/[0.05] bg-card opacity-60 grayscale"
 						: "cursor-pointer border-border \
-							bg-[linear-gradient(160deg,rgba(255,255,255,0.045),rgba(255,255,255,0.012)),var(--color-card)] \
+							bg-card bg-[linear-gradient(160deg,rgba(255,255,255,0.045),rgba(255,255,255,0.012))] \
 							hover:-translate-y-0.5 hover:border-[#6d8cff]/40 \
 							hover:shadow-[0_24px_60px_rgba(2,3,15,0.7),0_0_40px_rgba(59,130,246,0.13)]"
 					}

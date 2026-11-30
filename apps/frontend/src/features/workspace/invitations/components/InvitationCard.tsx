@@ -53,7 +53,7 @@ function InvitationCard({
             className="
                 grid grid-cols-1 items-center gap-5
                 rounded-2xl border border-border
-                bg-[linear-gradient(160deg,#ffffff0b,#ffffff03),var(--color-card)]
+                bg-card bg-[linear-gradient(160deg,#ffffff0b,#ffffff03)]
                 p-4 sm:grid-cols-2 sm:gap-6 sm:p-5
                 lg:grid-cols-[1.1fr_1.4fr_1fr_auto]
                 lg:gap-6 lg:px-[26px] lg:py-[22px]
