@@ -7,6 +7,8 @@ import type {
     CreateInvitationDto,
 } from "../types/workspace-invitations.types";
 
+import UserAvatar from "@/components/ui/UserAvatar";
+
 type WorkspaceRole = "OWNER" | "SOC_ADMIN";
 
 interface InviteMemberModalProps {
@@ -43,7 +45,7 @@ function InviteMemberModal({
     useEffect(() => {
         const query = searchQuery.trim();
 
-        if (!isOpen || selectedUser || query.length < 1) {
+        if (!isOpen || selectedUser || query.length < 2) {
             setSuggestions([]);
             setIsSearching(false);
             setHasSearched(false);
@@ -284,26 +286,29 @@ function InviteMemberModal({
                                             type="button"
                                             onClick={() => handleSelectUser(user)}
                                             className="
-                                                flex w-full flex-col px-4 py-3
+                                                flex w-full gap-3 px-4 py-3
                                                 text-left transition
                                                 hover:bg-white/[0.06]
                                                 cursor-pointer
                                             "
                                         >
-                                            <span className="text-sm font-medium text-text">
-                                                {user.username}
-                                            </span>
+                                            <UserAvatar operator={user} />
+                                            <div className="flex min-w-0 flex-col">
+                                                <span className="text-sm font-medium text-text">
+                                                    {user.username}
+                                                </span>
 
-                                            <span className="text-xs text-text-muted">
-                                                {user.email}
-                                            </span>
+                                                <span className="text-xs text-text-muted">
+                                                    {user.email}
+                                                </span>
+                                            </div>
                                         </button>
                                     ))}
                                 </div>
                             )}
 
                             {/* Search messages */}
-                            {!isSearching && searchQuery.trim().length >= 1 && (
+                            {!isSearching && searchQuery.trim().length >= 2 && (
                                 <>
                                     {searchError && (
                                         <p className="mt-2 text-xs text-danger-text">

@@ -7,6 +7,8 @@ import { createWorkspace, updateWorkspace } from "../services/workspace.service"
 
 import type { Workspace } from "../types/workspace.types";
 
+import { showToast } from "@/components/ui/toast"
+
 type WorkspaceFormMode = "create" | "edit";
 
 interface CreateWorkspaceModalProps {
@@ -56,11 +58,15 @@ function WorkspaceFormModal({
 					name: trimmedName,
 					description: description.trim() || null,
 				});
+
+				showToast.success("	Workspace updated successfully.");
 			} else {
 				await createWorkspace({
 					name: trimmedName,
 					description: description.trim() || null,
 				});
+
+				showToast.success("Workspace created successfully.");
 			}
 
 			await onSaved();

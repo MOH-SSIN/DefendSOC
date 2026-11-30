@@ -8,6 +8,8 @@ import MembersTable from "../components/MembersTable";
 
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import SearchBar from "@/components/ui/SearchBar";
+import { showToast } from "@/components/ui/toast"
+
 import InviteButton from "@/features/workspace/invitations/components/InviteMemberButton";
 import ChangeRoleModal from "../components/ChangeRoleModal";
 
@@ -101,6 +103,13 @@ function MembersPage() {
                         : currentMember
                 )
             );
+
+            if (newStatus === "ACTIVE") {
+                showToast.success("Member enabled successfully.");
+            } else {
+                showToast.success("Member disabled successfully.");
+            }
+
         } catch (error) {
             setActionError(
                 error instanceof Error
@@ -130,6 +139,8 @@ function MembersPage() {
                 workspace.id,
                 selectedMember.user.id
             );
+
+            showToast.success("Member removed successfully.");
 
             setMembers((currentMembers) =>
                 currentMembers.filter(
@@ -168,6 +179,7 @@ function MembersPage() {
 
     const handleSendInvitation = async (payload: CreateInvitationDto) => {
         await createInvitation(workspace.id, payload);
+        showToast.success("Invitation sent successfully.");
     };
 
     function handleChangeRole(member: WorkspaceMember) {
@@ -189,6 +201,8 @@ function MembersPage() {
                 selectedRoleMember.user.id,
                 { role: newRole }
             );
+
+            showToast.success("Member role updated successfully.");
 
             setMembers((currentMembers) =>
                 currentMembers.map((currentMember) =>
@@ -219,18 +233,6 @@ function MembersPage() {
 
 	return (
 		<div>
-			<div className="flex items-center gap-2 text-sm">
-				<span className="text-text-faint">
-					{workspace.name}
-				</span>
-
-				<span className="text-text-faint">/</span>
-
-				<span className="text-text-muted">
-					Members
-				</span>
-			</div>
-
 			<div className="mb-8">
 				<h1 className="mb-2 text-[34px] font-bold leading-tight text-text">
 					Members

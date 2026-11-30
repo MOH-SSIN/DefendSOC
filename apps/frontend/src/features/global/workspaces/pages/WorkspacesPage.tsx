@@ -4,6 +4,8 @@ import { getWorkspaces, deleteWorkspace } from "../services/workspace.service";
 
 import type { Workspace } from "../types/workspace.types";
 
+import { showToast } from "@/components/ui/toast"
+
 import WorkspaceCard from "../components/WorkspaceCard";
 import AddWorkspaceCard from "../components/AddWorkspaceCard";
 import WorkspaceFormModal from "../components/WorkspaceFormModal";
@@ -56,6 +58,8 @@ function WorkspacesPage() {
 			setDeletingWorkspaceId(workspaceId);
 
 			await deleteWorkspace(workspaceId);
+
+			showToast.success("Workspace deleted successfully.");
 
 			setWorkspaces((currentWorkspaces) =>
 				currentWorkspaces.filter(
@@ -118,7 +122,6 @@ function WorkspacesPage() {
 
 	return (
 		<div>
-			<p className="text-[13px] text-text-faint">Workspaces</p>
 			<h1 className="
                 mb-1.5 mt-1 text-[34px] font-bold 
                 leading-tight tracking-tight text-text
@@ -208,6 +211,10 @@ function WorkspacesPage() {
 			{selectedWorkspaceId && (
 				<WorkspaceDetailsModal
 					workspaceId={selectedWorkspaceId}
+					role={
+						workspaces.find((w) => w.id === selectedWorkspaceId)?.members[0]
+							?.role
+					}
 					onClose={() => setSelectedWorkspaceId(null)}
 				/>
 			)}
