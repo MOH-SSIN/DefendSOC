@@ -79,7 +79,7 @@ export default function AlertTimelineCard({ timeline }: Props) {
                             color: "#d5d9f5",
                         }}
                         labelStyle={{ color: "#8d93b8", marginBottom: 4 }}
-                        formatter={(value: number) => [value, "Alerts"]}
+                        formatter={(value) => [String(value), "Alerts"]}
                     />
                     <Area
                         type="monotone"

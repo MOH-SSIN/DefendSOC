@@ -52,7 +52,7 @@ export default function HorizontalBarChart({ types, total }: AlertsByTypeCardPro
                             fontSize: 13,
                             color: "#d5d9f5",
                         }}
-                        formatter={(value: number) => [fmt(value), "Alerts"]}
+                        formatter={(value) => [fmt(Number(value)), "Alerts"]}
                     />
                     <Bar
                         dataKey="count"
