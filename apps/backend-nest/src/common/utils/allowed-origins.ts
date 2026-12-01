@@ -13,10 +13,8 @@ function normalizeOrigin(value: string): string | undefined {
 }
 
 export function getAllowedOrigins(): string[] {
-  const configured =
+  const configured = 
     process.env.ALLOWED_ORIGINS ??
-    process.env.VITE_FRONTEND_URL ??
-    process.env.FRONTEND_URL ??
     DEFAULT_ALLOWED_ORIGINS.join(',');
 
   return configured

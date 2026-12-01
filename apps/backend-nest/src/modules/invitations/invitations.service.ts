@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NotificationType, Prisma, WorkspaceRole } from 'database-nest';
-import { WS_EVENTS } from '../../common/constants/events.constant.js';
+import { INTERNAL_EVENTS } from '../../common/constants/events.constant.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { UsersService } from '../users/users.service.js';
 import { CreateInvitationDto } from './dto/create-invitation.dto.js';
@@ -185,9 +185,14 @@ export class InvitationsService {
         },
       );
 
-      this.eventEmitter.emit(WS_EVENTS.NOTIFICATION_NEW, {
+      // Bridge to ChatGateway -> pushes WS_EVENTS.NOTIFICATION_NEW to user_${invitedUserId}
+      this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_CREATED, {
         targetUserId: invitedUserId,
-        notification,
+        notification: {
+          ...notification,
+          senderId: senderUserId,
+          referenceId: invitation.id,
+        },
       });
 
       return {
@@ -322,9 +327,14 @@ export class InvitationsService {
           };
         });
 
-      this.eventEmitter.emit(WS_EVENTS.NOTIFICATION_NEW, {
+      // Notify the workspace inviter in real time
+      this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_CREATED, {
         targetUserId: invitation.senderUserId,
-        notification,
+        notification: {
+          ...notification,
+          senderId: userId,
+          referenceId: invitation.workspaceId,
+        },
       });
 
       return {
@@ -389,9 +399,14 @@ export class InvitationsService {
       },
     );
 
-    this.eventEmitter.emit(WS_EVENTS.NOTIFICATION_NEW, {
+    // Notify the workspace inviter in real time
+    this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_CREATED, {
       targetUserId: invitation.senderUserId,
-      notification,
+      notification: {
+        ...notification,
+        senderId: userId,
+        referenceId: invitation.workspace.id,
+      },
     });
 
     return {
@@ -405,25 +420,51 @@ export class InvitationsService {
     invitationId: string,
     requesterRole: WorkspaceRole,
   ) {
-    const result = await this.prisma.invitation.deleteMany({
+    const existingInvitation = await this.prisma.invitation.findFirst({
       where: {
         id: invitationId,
         workspaceId,
         status: 'PENDING',
         ...(requesterRole === 'SOC_ADMIN' ? { role: 'ANALYST' } : {}),
       },
+      select: {
+        id: true,
+        invitedUserId: true,
+      },
     });
 
-    if (result.count !== 1) {
+    if (!existingInvitation) {
       throw new NotFoundException('Pending invitation not found.');
     }
 
-    await this.prisma.notification.deleteMany({
-      where: {
-        invitationId,
-        type: NotificationType.WORKSPACE_INVITE,
-        isRead: false,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      const result = await tx.invitation.deleteMany({
+        where: {
+          id: invitationId,
+          workspaceId,
+          status: 'PENDING',
+          ...(requesterRole === 'SOC_ADMIN' ? { role: 'ANALYST' } : {}),
+        },
+      });
+
+      if (result.count !== 1) {
+        throw new NotFoundException('Pending invitation not found.');
+      }
+
+      await tx.notification.deleteMany({
+        where: {
+          userId: existingInvitation.invitedUserId,
+          invitationId,
+          type: NotificationType.WORKSPACE_INVITE,
+          isRead: false,
+        },
+      });
+    });
+
+    this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_REMOVED, {
+      targetUserId: existingInvitation.invitedUserId,
+      type: NotificationType.WORKSPACE_INVITE,
+      referenceId: invitationId,
     });
 
     return {

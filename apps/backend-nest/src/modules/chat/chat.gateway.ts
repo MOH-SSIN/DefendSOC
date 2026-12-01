@@ -25,10 +25,6 @@ import {
 import { WsUser } from '../../common/decorators/ws-user.decorator.js';
 import { WsAllExceptionsFilter } from '../../common/filters/all-exceptions.filter.js';
 import * as wsJwtGuard from '../../common/guards/ws-jwt.guard.js';
-import {
-  corsOriginCallback,
-  isAllowedOrigin,
-} from '../../common/utils/allowed-origins.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ChatService } from './chat.service.js';
 import {
@@ -40,7 +36,7 @@ import {
 @UseFilters(new WsAllExceptionsFilter())
 @WebSocketGateway({
   namespace: '/chat',
-  cors: { origin: corsOriginCallback, credentials: true },
+  cors: { origin: true, credentials: true },
 })
 export class ChatGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
@@ -56,16 +52,6 @@ export class ChatGateway
   ) { }
 
   afterInit(server: Server) {
-    // CORS does not protect WebSocket upgrades. Check Origin in the
-    // Socket.IO namespace middleware as well, before accepting the JWT.
-    server.use((client, next) => {
-      const origin = client.handshake.headers.origin;
-      if (!isAllowedOrigin(origin)) {
-        return next(new Error('Origin is not allowed'));
-      }
-      return next();
-    });
-
     server.use(wsJwtGuard.createWsJwtMiddleware(this.jwtService));
   }
 
