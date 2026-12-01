@@ -104,7 +104,7 @@ export class WorkspacesService {
         const slug = this.generateWorkspaceSlug(dto.name);
         const authToken = this.generateAuthToken();
 
-        await this.sendTokenToFastApi(authToken);
+        // await this.sendTokenToFastApi(authToken);
 
         try {
             const result = await this.prisma.$transaction(async (tx) => {

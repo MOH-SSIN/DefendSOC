@@ -79,6 +79,7 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
       FRONTEND_URL: ${FRONTEND_URL}
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:5173,https://localhost}"
 
     networks:
       - defendsoc-network

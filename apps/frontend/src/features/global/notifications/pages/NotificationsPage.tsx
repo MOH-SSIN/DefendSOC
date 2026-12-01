@@ -1,19 +1,33 @@
+import { useMemo, useState } from 'react';
 import { Bell, CheckCheck, RefreshCw } from 'lucide-react';
 import { useSocket } from '@/hooks/useSocket';
 import { NotificationItem } from '../components/NotificationItem';
+import { groupNotifications } from '../utils/groupNotifications';
 
-function  NotificationsPage() {
+function NotificationsPage() {
   const {
     notifications,
     unreadCount,
     markNotificationAsRead,
     refreshNotifications,
   } = useSocket();
+  const [isClearingAll, setIsClearingAll] = useState(false);
+
+  const groupedNotifications = useMemo(
+    () => groupNotifications(notifications),
+    [notifications],
+  );
 
   const handleMarkAllRead = async () => {
-    await Promise.allSettled(
-      notifications.map((item) => markNotificationAsRead(item.id))
-    );
+    if (notifications.length === 0 || isClearingAll) return;
+    setIsClearingAll(true);
+    try {
+      await Promise.allSettled(
+        notifications.map((item) => markNotificationAsRead(item.id)),
+      );
+    } finally {
+      setIsClearingAll(false);
+    }
   };
 
   return (
@@ -46,8 +60,9 @@ function  NotificationsPage() {
           {unreadCount > 0 && (
             <button
               type="button"
+              disabled={isClearingAll}
               onClick={() => void handleMarkAllRead()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/20 px-3 py-1.5 text-xs font-medium text-cyan-300 ring-1 ring-cyan-500/40 transition hover:bg-cyan-500/30"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/20 px-3 py-1.5 text-xs font-medium text-cyan-300 ring-1 ring-cyan-500/40 transition hover:bg-cyan-500/30 disabled:opacity-50"
             >
               <CheckCheck className="h-3.5 w-3.5" />
               Mark all read
@@ -57,12 +72,12 @@ function  NotificationsPage() {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#0B1120]">
-        {notifications.length === 0 ? (
+        {groupedNotifications.length === 0 ? (
           <div className="py-16 text-center text-sm text-slate-400">
             No unread notifications in your queue.
           </div>
         ) : (
-          notifications.map((notification) => (
+          groupedNotifications.map((notification) => (
             <NotificationItem
               key={notification.id}
               notification={notification}
