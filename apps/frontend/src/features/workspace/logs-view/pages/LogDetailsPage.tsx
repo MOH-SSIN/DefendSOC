@@ -7,7 +7,6 @@ import { getLogs, getLogFilters } from "../services/logs.service";
 import LogsFilters from "../components/LogsFilters";
 import LogsTable from "../components/LogsTable";
 import type { LogsQueryParams } from "../types/logs.types";
-import { CUSTOM_RANGE_VALUE } from "../types/logs.types";
 
 const PER_PAGE = 15;
 const REFETCH_INTERVAL_MS = 30_000;
@@ -31,26 +30,20 @@ export default function LogDetailsPage() {
     const [eventType, setEventType] = useState("");
     const [source, setSource] = useState("");
     const [timeMinutes, setTimeMinutes] = useState<number | null>(null);
-    const [dateFrom, setDateFrom] = useState("");
-    const [dateTo, setDateTo] = useState("");
     const [page, setPage] = useState(1);
 
     const debouncedSearch = useDebounce(search, 300);
-
-    const isCustomRange = timeMinutes === CUSTOM_RANGE_VALUE;
 
     const params = useMemo<LogsQueryParams>(
         () => ({
             q: debouncedSearch || undefined,
             event_type: eventType || undefined,
             source: source || undefined,
-            minutes: isCustomRange ? undefined : (timeMinutes ?? undefined),
-            date_from: isCustomRange && dateFrom ? new Date(dateFrom).toISOString() : undefined,
-            date_to: isCustomRange && dateTo ? new Date(dateTo).toISOString() : undefined,
+            minutes: timeMinutes ?? undefined,
             page,
             per_page: PER_PAGE,
         }),
-        [debouncedSearch, eventType, source, timeMinutes, isCustomRange, dateFrom, dateTo, page],
+        [debouncedSearch, eventType, source, timeMinutes, page],
     );
 
     const { data, isPending, isError } = useQuery({
@@ -85,20 +78,6 @@ export default function LogDetailsPage() {
 
     const handleTimeChange = useCallback((v: number | null) => {
         setTimeMinutes(v);
-        if (v !== CUSTOM_RANGE_VALUE) {
-            setDateFrom("");
-            setDateTo("");
-        }
-        resetPage();
-    }, [resetPage]);
-
-    const handleDateFromChange = useCallback((v: string) => {
-        setDateFrom(v);
-        resetPage();
-    }, [resetPage]);
-
-    const handleDateToChange = useCallback((v: string) => {
-        setDateTo(v);
         resetPage();
     }, [resetPage]);
 
@@ -153,10 +132,6 @@ export default function LogDetailsPage() {
                 onSourceChange={handleSourceChange}
                 timeMinutes={timeMinutes}
                 onTimeChange={handleTimeChange}
-                dateFrom={dateFrom}
-                dateTo={dateTo}
-                onDateFromChange={handleDateFromChange}
-                onDateToChange={handleDateToChange}
                 filters={filters}
                 onExport={handleExport}
             />
