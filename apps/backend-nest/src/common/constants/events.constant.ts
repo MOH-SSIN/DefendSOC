@@ -1,21 +1,33 @@
 export const WS_EVENTS = {
-  PRESENCE_UPDATE: 'presence.update',
-  MESSAGE_SENT: 'message.sent',
+  // Client -> Server
+  JOIN_CHANNEL: 'join_channel',
+  LEAVE_CHANNEL: 'leave_channel',
+  JOIN_DM: 'join_dm',
   SEND_MESSAGE: 'send_message',
-  // MESSAGE_RECEIVED: 'message.received',
-  // MESSAGE_READ: 'message.read',
+  TYPING_START: 'typing_start',
+  TYPING_STOP: 'typing_stop',
+  CHECK_ONLINE_USERS: 'get_online_users',
+
+  // Server -> Client
+  NEW_MESSAGE: 'new_message',
+  MESSAGE_SENT: 'message.sent',
+  DM_INCOMING: 'dm.incoming',
   TYPING_INDICATOR: 'typing_indicator',
-  TYPING_START: 'typing.start', // Added for consistency with the TypingIndicatorDto
-  TYPING_STOP: 'typing.stop', // Added for consistency with the TypingIndicatorDto
-
-  NOTIFICATION_DISPATCH: 'notification.dispatch',
-  NEW_NOTIFICATION: 'new.notification',
-  NOTIFICATION_REMOVED: 'remove.notification',
-  FRIENDSHIP_REMOVED: 'friendship.removed',
-
-  CHANNEL_DYNAMIC_JOIN: 'channel.dynamic_join',
-  NEW_ERROR: 'new.error',
-
-
+  PRESENCE_UPDATE: 'presence.update',
   ONLINE_USERS_LIST: 'online_users_list',
+  NOTIFICATION_NEW: 'notification.new',
+  NOTIFICATION_REMOVED: 'notification.removed',
+  FRIENDSHIP_CHANGED: 'friendship.changed',
+  FRIENDSHIP_REMOVED: 'friendship.removed',
+  // ALERT_NEW: 'alert.new',
+  ERROR: 'new.error',
+} as const;
+
+export const INTERNAL_EVENTS = {
+  NOTIFICATION_DISPATCH: 'notification.dispatch',
+  NOTIFICATION_CREATED: 'notification.created',
+  NOTIFICATION_REMOVED: 'notification.removed',
+  FRIENDSHIP_CHANGED: 'friendship.changed',
+  FRIENDSHIP_REMOVED: 'friendship.removed',
+  CHANNEL_CREATED: 'channel.created',
 } as const;

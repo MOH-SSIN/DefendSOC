@@ -1,6 +1,5 @@
 export type NotificationType =
   | 'FRIEND_REQUEST'
-  | 'FRIEND_REQUEST_ACCEPTED'
   | 'WORKSPACE_INVITE'
   | 'WORKSPACE_INVITE_RESPONSE'
   | 'SOC_ALERT'

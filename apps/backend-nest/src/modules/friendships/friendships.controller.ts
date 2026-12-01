@@ -7,8 +7,10 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
+import { FriendshipStatus } from 'database-nest';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import {
@@ -20,9 +22,9 @@ import { FriendshipsService } from './friendships.service.js';
 @UseGuards(JwtAuthGuard)
 @Controller('friends')
 export class FriendshipsController {
-  constructor(private readonly friendshipsService: FriendshipsService) {}
+  constructor(private readonly friendshipsService: FriendshipsService) { }
 
-  // GET /api/v1/friends -> Active accepted roster
+  // GET /api/v1/friends -> Accepted friends roster
   @Get()
   async getAcceptedFriends(@CurrentUser('userId') userId: string) {
     const friends = await this.friendshipsService.getAcceptedFriends(userId);
@@ -42,7 +44,23 @@ export class FriendshipsController {
     };
   }
 
-  // POST /api/v1/friends/requests (and legacy alias /friend-request-send)
+  // GET /api/v1/friends/requests/status?status=PENDING|ACCEPTED
+  @Get('requests/status')
+  async getFriendshipsByStatus(
+    @CurrentUser('userId') userId: string,
+    @Query('status') status?: FriendshipStatus,
+  ) {
+    const data = status === FriendshipStatus.ACCEPTED
+      ? await this.friendshipsService.getAcceptedFriends(userId)
+      : await this.friendshipsService.getPendingRequests(userId);
+
+    return {
+      success: true,
+      data,
+    };
+  }
+
+  // POST /api/v1/friends/requests & POST /api/v1/friends/friend-request-send
   @Post(['requests', 'friend-request-send'])
   async sendFriendRequest(
     @CurrentUser('userId') senderId: string,
@@ -61,45 +79,56 @@ export class FriendshipsController {
     };
   }
 
-  // PATCH /api/v1/friends/requests/respond (and legacy alias POST /friend-request-respond)
-  @Patch('requests/respond')
+  // POST /api/v1/friends/friend-request-respond
   @Post('friend-request-respond')
-  async respondToFriendRequest(
+  async respondToFriendRequestPost(
     @CurrentUser('userId') receiverId: string,
     @Body() payload: RespondFriendRequestDto,
   ) {
+    return this.handleRespondToFriendRequest(receiverId, payload);
+  }
+
+  // PATCH /api/v1/friends/requests/respond
+  @Patch('requests/respond')
+  async respondToFriendRequestPatch(
+    @CurrentUser('userId') receiverId: string,
+    @Body() payload: RespondFriendRequestDto,
+  ) {
+    return this.handleRespondToFriendRequest(receiverId, payload);
+  }
+
+  private async handleRespondToFriendRequest(
+    receiverId: string,
+    payload: RespondFriendRequestDto,
+  ) {
     const result = await this.friendshipsService.respondToFriendRequest(
-      receiverId,
       payload.senderId,
+      receiverId,
       payload.status,
     );
 
     return {
       success: true,
       message: `Friend request ${payload.status.toLowerCase()}.`,
-      data: result,
+      ...result,
     };
   }
 
-  // DELETE /api/v1/friends/:friendshipId (and legacy alias POST /friend-request-delete/:friendshipId)
+  // DELETE /api/v1/friends/:friendshipId
   @Delete(':friendshipId')
-  @Post('friend-request-delete/:friendshipId')
   async deleteFriendship(
     @CurrentUser('userId') userId: string,
     @Param('friendshipId', ParseUUIDPipe) friendshipId: string,
   ) {
-    const result = await this.friendshipsService.deleteFriendship(
-      userId,
-      friendshipId,
-    );
+    return this.friendshipsService.deleteFriendship(userId, friendshipId);
+  }
 
-    return {
-      success: true,
-      message:
-        result.previousStatus === 'PENDING'
-          ? 'Friend request canceled.'
-          : 'Friend removed from roster.',
-      data: result,
-    };
+  // POST /api/v1/friends/friend-request-delete/:friendshipId
+  @Post('friend-request-delete/:friendshipId')
+  async deleteFriendRequestPost(
+    @CurrentUser('userId') userId: string,
+    @Param('friendshipId', ParseUUIDPipe) friendshipId: string,
+  ) {
+    return this.friendshipsService.deleteFriendship(userId, friendshipId);
   }
 }

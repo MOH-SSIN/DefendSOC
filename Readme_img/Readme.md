@@ -57,8 +57,36 @@ Layer 4 Architecture (React + Socket.IO Client)
 ```
 
 
+- Flow 1: User A Sends a Friend Request to User B
+  ![alt text](addFriendPipeline.png)
 
+- User B Responds to Friend Request (Accept or Reject)
+  ![alt text](respondToFriend.png)
 
+- Flow 3: Cancel Outbound Request or Remove Accepted Friend
+  ![alt text](cancelOrRemove.png)
+
+- Flow 3: Cancel Outbound Request or Remove Accepted Friend
+  ![alt text](cancelOrRemove.png)
+
+A. Routes
+- **GET /api/v1/friends**
+- **GET /api/v1/friends/requests**
+- **POST /api/v1/friends/requests**
+- **POST /api/v1/friends/friend-request-respond**
+- **POST /api/v1/friends/friend-request-delete/:friendshipId**
+
+B. Internal Events (EventEmitter2) $\rightarrow$ WebSocket Bridge (ChatGateway)
+- **notification.created**
+  -> FriendshipsService -> `notification.new` -> user_${targetUserId} -> Prepends notification to Bell & increments unread badge.
+- **notification.removed**
+  -> FriendshipsService -> `notification.removed` -> user_${targetUserId} -> Filters out canceled invite from Bell state immediately.
+- **friendship.changed**
+  -> FriendshipsService -> `friendship.changed` -> "user_${A}, user_${B}" -> Dispatches `defendsoc:friends-updated` → refreshes /friends-dms.
+- **friendship.removed**
+  -> FriendshipsService -> `friendship.removed` -> "user_${A}, user_${B}" -> Evicts sockets from channel_${id} + refreshes roster/closes chat.
+- **channel.created**
+  -> FriendshipsService -> (Server-side room join) -> "user_${A}, user_${B}" -> Joins all open tabs of User A & B into channel_${channelId}.
 
 To keep full points on the real-time social and chat module in ft_transcendence, your /friends-dms page must survive a zero-refresh, two-browser side-by-side evaluation (User A in Window 1, User B in Window 2) where every state transition—friend requests, acceptance, cancellation, unfriending, presence, typing, and first-message delivery—updates instantaneously on both screens.
 

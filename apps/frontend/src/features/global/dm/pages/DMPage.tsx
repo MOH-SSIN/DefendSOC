@@ -2,19 +2,21 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MessageSquareLock } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useSocket } from '@/hooks/useSocket';
+import { isNotificationFromFriend } from '@/features/global/notifications/utils/groupNotifications';
+import { AddFriendModal } from '../components/AddFriendModal';
+import { DirectChatPane } from '../components/DirectChatPane';
+import { FriendsSidebar } from '../components/FriendsSidebar';
 import { dmService } from '../services/friends-dms.service';
 import type {
   FriendEntry,
   FriendshipRecord,
   OperatorProfile,
 } from '../types/friends-dms.types';
-import { FriendsSidebar } from '../components/FriendsSidebar';
-import { DirectChatPane } from '../components/DirectChatPane';
-import { AddFriendModal } from '../components/AddFriendModal';
 
-export default function DMPage() {
+export function DMPage() {
   const { user } = useAuth();
   const {
+    isConnected,
     onlineUsers,
     checkOnlineUsers,
     notifications,
@@ -30,12 +32,7 @@ export default function DMPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-  const existingFriendIds = useMemo(
-    () => new Set(friends.map((entry) => entry.friend.id)),
-    [friends],
-  );
-
-  const loadRosterData = useCallback(
+  const loadFriendsData = useCallback(
     async (silent = false) => {
       if (!user?.id) return;
       if (!silent) setIsLoading(true);
@@ -48,7 +45,6 @@ export default function DMPage() {
         setFriends(accepted);
         setPendingRequests(pending);
 
-        // Close active DM pane immediately if the friend was removed
         setSelectedFriend((current) => {
           if (!current) return null;
           const stillFriends = accepted.some((f) => f.friend.id === current.id);
@@ -68,21 +64,67 @@ export default function DMPage() {
     [user?.id, checkOnlineUsers],
   );
 
-  // Initial load + listen to SocketContext CustomEvent bridge
   useEffect(() => {
-    void loadRosterData(false);
+    void loadFriendsData(false);
 
     const handleSync = () => {
-      void loadRosterData(true);
+      void loadFriendsData(true);
     };
 
     window.addEventListener('defendsoc:friends-updated', handleSync);
     return () => {
       window.removeEventListener('defendsoc:friends-updated', handleSync);
     };
-  }, [loadRosterData]);
+  }, [loadFriendsData]);
 
-  // Clear matching unread FRIEND_REQUEST notification in top-right Bell
+  useEffect(() => {
+    if (!isConnected || friends.length === 0) return;
+    checkOnlineUsers(friends.map((entry) => entry.friend.id));
+  }, [isConnected, friends, checkOnlineUsers]);
+
+  // Per-friend unread count derived from unread CHAT_MENTION notifications (0 when selected)
+  const unreadCountsByFriendId = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const entry of friends) {
+      if (selectedFriend?.id === entry.friend.id) {
+        counts[entry.friend.id] = 0;
+        continue;
+      }
+      counts[entry.friend.id] = notifications.filter(
+        (n) => !n.isRead && isNotificationFromFriend(n, entry.friend),
+      ).length;
+    }
+    return counts;
+  }, [friends, notifications, selectedFriend?.id]);
+
+  const markFriendMessagesAsRead = useCallback(
+    async (friend: OperatorProfile) => {
+      const unreadFromFriend = notifications.filter(
+        (n) => !n.isRead && isNotificationFromFriend(n, friend),
+      );
+      if (unreadFromFriend.length === 0) return;
+
+      await Promise.allSettled(
+        unreadFromFriend.map((n) => markNotificationAsRead(n.id)),
+      );
+    },
+    [notifications, markNotificationAsRead],
+  );
+
+  const handleSelectFriend = useCallback(
+    (friend: OperatorProfile) => {
+      setSelectedFriend(friend);
+      void markFriendMessagesAsRead(friend);
+    },
+    [markFriendMessagesAsRead],
+  );
+
+  // If a message arrives while this friend's chat is already open, clear its notification immediately
+  useEffect(() => {
+    if (!selectedFriend) return;
+    void markFriendMessagesAsRead(selectedFriend);
+  }, [selectedFriend, markFriendMessagesAsRead]);
+
   const clearMatchingRequestNotification = useCallback(
     async (senderId: string) => {
       const targetReq = pendingRequests.find(
@@ -93,10 +135,12 @@ export default function DMPage() {
       const matchingNotif = notifications.find(
         (n) =>
           n.type === 'FRIEND_REQUEST' &&
+          !n.title?.toLowerCase().startsWith('friend request declined') &&
           (n.senderId === senderId ||
             n.sender?.id === senderId ||
             (senderUsername &&
-              n.title?.toLowerCase().includes(senderUsername))),
+              (n.title?.toLowerCase().includes(senderUsername) ||
+                n.message?.toLowerCase().includes(senderUsername)))),
       );
 
       if (matchingNotif) {
@@ -111,24 +155,40 @@ export default function DMPage() {
   const handleAcceptRequest = async (senderId: string) => {
     await dmService.respondToFriendRequest({ senderId, status: 'ACCEPTED' });
     await clearMatchingRequestNotification(senderId);
-    await loadRosterData(true);
+    await loadFriendsData(true);
   };
 
   const handleRejectRequest = async (senderId: string) => {
     await dmService.respondToFriendRequest({ senderId, status: 'REJECTED' });
     await clearMatchingRequestNotification(senderId);
-    await loadRosterData(true);
+    await loadFriendsData(true);
   };
 
   const handleCancelOrRemove = async (friendshipId: string) => {
     await dmService.cancelOrRemoveFriendship(friendshipId);
-    await loadRosterData(true);
+    await loadFriendsData(true);
   };
+
+  const existingFriendIds = useMemo(
+    () => new Set(friends.map((entry) => entry.friend.id)),
+    [friends],
+  );
+
+  const pendingUserIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (!user?.id) return ids;
+    for (const req of pendingRequests) {
+      const otherId =
+        req.senderId === user.id ? req.receiverId : req.senderId;
+      if (otherId) ids.add(otherId);
+    }
+    return ids;
+  }, [pendingRequests, user?.id]);
 
   if (!user) return null;
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] w-full overflow-hidden bg-[#080C14] text-slate-100">
+    <div className="flex h-[calc(100vh-8rem)] w-full overflow-hidden bg-[#080C14] text-slate-100">
       <div className={selectedFriend ? 'hidden md:flex' : 'flex w-full md:w-auto'}>
         <FriendsSidebar
           currentUserId={user.id}
@@ -136,8 +196,9 @@ export default function DMPage() {
           pendingRequests={pendingRequests}
           onlineUsers={onlineUsers}
           selectedFriendId={selectedFriend?.id ?? null}
+          unreadCountsByFriendId={unreadCountsByFriendId}
           isLoading={isLoading}
-          onSelectFriend={setSelectedFriend}
+          onSelectFriend={handleSelectFriend}
           onOpenAddModal={() => setIsAddModalOpen(true)}
           onAcceptRequest={handleAcceptRequest}
           onRejectRequest={handleRejectRequest}
@@ -173,8 +234,9 @@ export default function DMPage() {
         isOpen={isAddModalOpen}
         currentUserId={user.id}
         existingFriendIds={existingFriendIds}
+        pendingUserIds={pendingUserIds}
         onClose={() => setIsAddModalOpen(false)}
-        onRequestSent={() => void loadRosterData(true)}
+        onRequestSent={() => void loadFriendsData(true)}
       />
     </div>
   );

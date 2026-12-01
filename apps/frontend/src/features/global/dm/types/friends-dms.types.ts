@@ -25,6 +25,8 @@ export interface FriendEntry {
   friend: OperatorProfile;
 }
 
+export type FriendRosterEntry = FriendEntry;
+
 export interface RespondFriendRequestPayload {
   senderId: string;
   status: 'ACCEPTED' | 'REJECTED';
@@ -49,6 +51,13 @@ export interface ChatMessage {
 }
 
 export interface DmSessionPayload {
-  channel: DirectChannel;
+  channelId: string;
+  channel?: DirectChannel;
   messages: ChatMessage[];
+}
+
+export interface TypingIndicatorPayload {
+  channelId: string;
+  userId: string;
+  isTyping: boolean;
 }

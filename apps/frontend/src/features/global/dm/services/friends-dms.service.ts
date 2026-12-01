@@ -1,6 +1,7 @@
 import { apiFetch } from '@/lib/api';
 import type {
   ChatMessage,
+  DmSessionPayload,
   FriendEntry,
   FriendshipRecord,
   OperatorProfile,
@@ -30,7 +31,7 @@ function unwrapData<T>(payload: ApiEnvelope<T> | T): T {
 }
 
 export const dmService = {
-  // ================= USER SEARCH (AddFriendModal) =================
+  // ================= SEARCH USERS =================
   async searchUser(query: string): Promise<OperatorProfile[]> {
     const raw = await apiFetch<
       ApiEnvelope<OperatorProfile[]> | OperatorProfile[]
@@ -42,7 +43,7 @@ export const dmService = {
     return Array.isArray(list) ? list : [];
   },
 
-  // ================= FRIENDSHIPS & REQUESTS =================
+  // ================= FRIENDS =================
   async getAcceptedFriends(currentUserId: string): Promise<FriendEntry[]> {
     const raw = await apiFetch<
       ApiEnvelope<FriendshipRecord[]> | FriendshipRecord[]
@@ -55,7 +56,7 @@ export const dmService = {
 
     return rows
       .map((row): FriendEntry | null => {
-        const friend: OperatorProfile | undefined =
+        const friend =
           row.senderId === currentUserId ? row.receiver : row.sender;
         if (!friend) return null;
         return { friendshipId: row.id, friend };
@@ -63,6 +64,7 @@ export const dmService = {
       .filter((entry): entry is FriendEntry => entry !== null);
   },
 
+  // ================= PENDING REQUESTS =================
   async getPendingRequests(): Promise<FriendshipRecord[]> {
     const raw = await apiFetch<
       ApiEnvelope<FriendshipRecord[]> | FriendshipRecord[]
@@ -74,35 +76,56 @@ export const dmService = {
     return Array.isArray(list) ? list : [];
   },
 
-  async sendFriendRequest(receiverId: string, message?: string) {
-    return apiFetch<ApiEnvelope<FriendshipRecord>>(`${FRIENDS_API}/requests`, {
+  // ================== SEND FRIEND REQUEST =================
+  async sendFriendRequest(
+    input: string | { receiverId: string; message?: string },
+    message?: string,
+  ) {
+    const body =
+      typeof input === 'string'
+        ? { receiverId: input, ...(message ? { message } : {}) }
+        : input;
+
+    return apiFetch<{
+      success: boolean;
+      message?: string;
+      data?: FriendshipRecord;
+    }>(`${FRIENDS_API}/requests`, {
       method: 'POST',
-      body: JSON.stringify({
-        receiverId,
-        ...(message ? { message } : {}),
-      }),
+      body: JSON.stringify(body),
     });
   },
 
+  // ================== RESPOND TO FRIEND REQUEST =================
   async respondToFriendRequest(payload: RespondFriendRequestPayload) {
-    return apiFetch<{ success: boolean; message?: string; channelId?: string }>(
-      `${FRIENDS_API}/requests/respond`,
-      {
-        method: 'PATCH',
-        body: JSON.stringify(payload),
-      },
-    );
+    return apiFetch<{
+      success: boolean;
+      message?: string;
+      status?: 'ACCEPTED' | 'REJECTED';
+      friendshipId?: string;
+      channelId?: string;
+    }>(`${FRIENDS_API}/friend-request-respond`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 
+  // ================== CANCEL OR REMOVE FRIENDSHIP =================
   async cancelOrRemoveFriendship(friendshipId: string) {
-    return apiFetch<{ success: boolean; message?: string }>(
-      `${FRIENDS_API}/${encodeURIComponent(friendshipId)}`,
+    return apiFetch<{
+      success: boolean;
+      friendshipId?: string;
+      channelId?: string | null;
+      previousStatus?: string;
+    }>(
+      `${FRIENDS_API}/friend-request-delete/${encodeURIComponent(friendshipId)}`,
       {
-        method: 'DELETE',
+        method: 'POST',
       },
     );
   },
 
+  // ================= RESOLVE SENDER ID From NOTIFICATION =================
   async resolveSenderIdFromNotification(notification: {
     senderId?: string | null;
     referenceId?: string | null;
@@ -111,7 +134,6 @@ export const dmService = {
   }): Promise<string> {
     if (notification.senderId) return notification.senderId;
     if (notification.sender?.id) return notification.sender.id;
-    if (notification.referenceId) return notification.referenceId;
 
     const match = notification.title?.match(/from\s+([^\s]+)$/i);
     const targetUsername = match?.[1]?.toLowerCase();
@@ -137,20 +159,18 @@ export const dmService = {
     throw new Error('Could not locate matching pending friend request.');
   },
 
-  // ================= DIRECT & WORKSPACE CHANNELS =================
-  async openGlobalDmChannel(
-    targetId: string,
-  ): Promise<{ channelId: string; messages: ChatMessage[] }> {
+  // ==================== DIRECT & WORKSPACE CHANNELS ====================
+  async openGlobalDmChannel(targetId: string): Promise<DmSessionPayload> {
     const raw = await apiFetch<
-      | ApiEnvelope<{ channelId: string; messages: ChatMessage[] }>
-      | { channelId: string; messages: ChatMessage[] }
+      ApiEnvelope<DmSessionPayload> | DmSessionPayload
     >(`${CHAT_API}/dm-chat-channel?targetId=${encodeURIComponent(targetId)}`, {
       method: 'GET',
     });
 
     const payload = unwrapData(raw);
     return {
-      channelId: payload.channelId,
+      channelId: payload.channelId ?? payload.channel?.id ?? '',
+      channel: payload.channel,
       messages: Array.isArray(payload.messages) ? payload.messages : [],
     };
   },
@@ -158,18 +178,18 @@ export const dmService = {
   async openWorkspaceDmChannel(
     targetId: string,
     workspaceId: string,
-  ): Promise<{ channelId: string; messages: ChatMessage[] }> {
+  ): Promise<DmSessionPayload> {
     const params = new URLSearchParams({ targetId, workspaceId });
     const raw = await apiFetch<
-      | ApiEnvelope<{ channelId: string; messages: ChatMessage[] }>
-      | { channelId: string; messages: ChatMessage[] }
+      ApiEnvelope<DmSessionPayload> | DmSessionPayload
     >(`${CHAT_API}/dm-chat-channel?${params.toString()}`, {
       method: 'GET',
     });
 
     const payload = unwrapData(raw);
     return {
-      channelId: payload.channelId,
+      channelId: payload.channelId ?? payload.channel?.id ?? '',
+      channel: payload.channel,
       messages: Array.isArray(payload.messages) ? payload.messages : [],
     };
   },
