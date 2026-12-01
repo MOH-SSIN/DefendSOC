@@ -56,13 +56,21 @@ export default function AlertGlobal() {
 
     const isCustom = RANGE_OPTIONS[rangeIdx].days === -1;
 
-    const dateFrom = isCustom
-        ? (customFrom ? new Date(customFrom).toISOString() : undefined)
-        : daysAgoISO(RANGE_OPTIONS[rangeIdx].days);
-    const dateTo = isCustom
-        ? (customTo ? new Date(customTo).toISOString() : undefined)
-        : nowISO();
-    const timelineDays = isCustom ? 90 : RANGE_OPTIONS[rangeIdx].days;
+    const { dateFrom, dateTo, timelineDays } = useMemo(() => {
+        const days = RANGE_OPTIONS[rangeIdx].days;
+        if (days === -1) {
+            return {
+                dateFrom: customFrom ? new Date(customFrom).toISOString() : undefined,
+                dateTo: customTo ? new Date(customTo).toISOString() : undefined,
+                timelineDays: 90,
+            };
+        }
+        return {
+            dateFrom: daysAgoISO(days),
+            dateTo: nowISO(),
+            timelineDays: days,
+        };
+    }, [rangeIdx, customFrom, customTo]);
 
     const { data, isError, isPending } = useQuery({
         queryKey: ["dashboard", slug, dateFrom, dateTo],
