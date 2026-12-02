@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import nodemailer from 'nodemailer';
-import { SendEmailDto } from './dto/send-email.dto.js';
 
 @Injectable()
 export class EmailService {
@@ -37,9 +36,5 @@ export class EmailService {
       console.error("Impossible d'envoyer l'email", error);
       throw error;
     }
-  }
-
-  async sendMessage(dto: SendEmailDto) {
-    return await this.sendEmail(dto.to, dto.subject, dto.text);
   }
 }

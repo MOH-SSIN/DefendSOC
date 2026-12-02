@@ -804,10 +804,10 @@ export class UsersService
     //  search for a user
     async searchUsers(searchQuery: string, excludedUserIds: string[] = []) {
       const cleanQuery = searchQuery?.trim(); // Guard
-      if (!cleanQuery) {
-          return [];
-      }
-      return await this.prisma.user.findMany({
+        if (!cleanQuery) {
+            return [];
+        }
+        return await this.prisma.user.findMany({
         where: {
             AND: [
                 {
@@ -830,17 +830,17 @@ export class UsersService
                     ? [{ id: { notIn: excludedUserIds } }]
                     : []),
             ],
-          },
-          select: {
-              id: true,
-              username: true,
-              email: true,
-              avatarUrl: true,
-          },
-          take: 10, // to prevent massive payloads (10 is a reasonable limit for a dropdown search)
-          orderBy: {
+            },
+            select: {
+                id: true,
+                username: true,
+                email: true,
+                avatarUrl: true,
+            },
+            take: 10, // to prevent massive payloads (10 is a reasonable limit for a dropdown search)
+            orderBy: {
               username: 'asc', // the results are sorted alphabetically ascending by username
-          },
-      });
+            },
+        });
     }
 }
