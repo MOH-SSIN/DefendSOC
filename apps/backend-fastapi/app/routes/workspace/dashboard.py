@@ -8,7 +8,7 @@ from sqlmodel import Session, func, select
 
 from common.db import get_session
 from common.models import Alert
-
+from fastapi import HTTPException
 from ...dependencies import require_workspace_access, token_id_for
 from ...schema import WorkspaceCtx
 
@@ -28,8 +28,11 @@ def _primary_group(rule_groups: list[str] | None) -> str:
 def _parse_range(
     date_from: Optional[str], date_to: Optional[str]
 ) -> tuple[Optional[datetime], Optional[datetime]]:
-    start = datetime.fromisoformat(date_from) if date_from else None
-    end = datetime.fromisoformat(date_to) if date_to else None
+    try:
+        start = datetime.fromisoformat(date_from) if date_from else None
+        end = datetime.fromisoformat(date_to) if date_to else None
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid date format, expected ISO 8601")
     if start and start.tzinfo is None:
         start = start.replace(tzinfo=timezone.utc)
     if end and end.tzinfo is None:
