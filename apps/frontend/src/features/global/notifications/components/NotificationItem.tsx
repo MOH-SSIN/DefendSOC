@@ -16,7 +16,7 @@ import type { GroupedNotification } from '../utils/groupNotifications';
 import {
   acceptInvitation,
   rejectInvitation,
-} from '@/features/workspace/invitations/services/workspace-invitations.service';
+} from '../../invitations/services/invitation.service';
 
 interface NotificationItemProps {
   notification: GroupedNotification;
