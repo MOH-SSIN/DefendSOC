@@ -73,22 +73,6 @@ export class UsersService
         return user;
     }
 
-    async findAll(searchQuery?: string)
-    {
-        return this.prisma.user.findMany(
-        {
-            where: searchQuery
-            ? {
-                OR: [
-                        { username: { contains: searchQuery, mode: 'insensitive' } },
-                        { email: { contains: searchQuery, mode: 'insensitive' } },
-                    ],
-                }
-            : undefined,
-            select: userPublicSelect,
-        });
-    }
-
     async findByIdForTwoFactor(userId: string)
     {
         return this.prisma.user.findUnique(

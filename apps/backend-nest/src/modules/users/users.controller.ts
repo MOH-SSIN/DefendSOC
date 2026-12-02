@@ -12,7 +12,6 @@ import {
 import { UsersService } from './users.service.js'
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import {CurrentUser} from '../../common/decorators/current-user.decorator.js'
-import { SearchUsersDto } from '../users/dto/search-users.dto.js'
 import { UpdateProfileDto } from '../users/dto/update-profile.dto.js'
 import { ChangePasswordDto } from '../users/dto/change-password.dto.js'
 import { ChangeEmailDto } from '../users/dto/change-email.dto.js'
@@ -30,11 +29,6 @@ export class UsersController
     async getMe(@CurrentUser('userId') userId: string)
     {
         return this.userService.findById(userId);
-    }
-
-    @Get()
-    async findAll(@Query() searchDto: SearchUsersDto) {
-        return this.userService.findAll(searchDto.search);
     }
 
     @Patch('profile')
