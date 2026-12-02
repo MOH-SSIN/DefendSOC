@@ -8,33 +8,18 @@ interface InvitationCardProps {
 }
 
 function getRelativeTime(date: string): string {
-    const now = new Date();
-    const createdAt = new Date(date);
-
     const diffInSeconds = Math.floor(
-        (now.getTime() - createdAt.getTime()) / 1000
+        (Date.now() - new Date(date).getTime()) / 1000
     );
 
     const minutes = Math.floor(diffInSeconds / 60);
     const hours = Math.floor(diffInSeconds / 3600);
     const days = Math.floor(diffInSeconds / 86400);
 
-    if (minutes < 1) {
-        return "Just now";
-    }
-
-    if (minutes < 60) {
-        return `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
-    }
-
-    if (hours < 24) {
-        return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
-    }
-
-    if (days === 1) {
-        return "Yesterday";
-    }
-
+    if (minutes < 1) return "Just now";
+    if (minutes < 60) return `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
+    if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+    if (days === 1) return "Yesterday";
     return `${days} days ago`;
 }
 
