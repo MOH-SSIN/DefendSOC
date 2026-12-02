@@ -43,6 +43,7 @@ function getCategoryStyle(type: NotificationType) {
         accentBorder: 'border-l-rose-500',
         label: 'SIEM ALERT',
       };
+    case 'WORKSPACE_MEMBER_UPDATED':
     case 'WORKSPACE_INVITE':
     case 'WORKSPACE_INVITE_RESPONSE':
       return {
@@ -121,20 +122,7 @@ export function NotificationItem({
     setActionError(null);
 
     try {
-      const res = await fetch(
-        `/api/v1/invitations/${invitationId}/${action}`,
-        {
-          method: 'POST', // Match Dev 2's controller verb (POST or PATCH)
-          credentials: 'include',
-        },
-      );
-
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(
-          errBody.message || `Failed to ${action} workspace invitation`,
-        );
-      }
+      const res = await workspaceService.respondToWorkspaceInvitation(invitationId, action);
 
       await onMarkAsRead(notification.id);
       window.dispatchEvent(new CustomEvent('defendsoc:invitations-updated'));

@@ -21,6 +21,9 @@ export const WS_EVENTS = {
   FRIENDSHIP_REMOVED: 'friendship.removed',
   // ALERT_NEW: 'alert.new',
   ERROR: 'new.error',
+
+  WORKSPACE_MEMBER_UPDATED: 'workspace_member.updated',
+  
 } as const;
 
 export const INTERNAL_EVENTS = {
