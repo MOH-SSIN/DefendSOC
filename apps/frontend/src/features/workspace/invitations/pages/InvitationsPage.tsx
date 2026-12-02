@@ -6,6 +6,8 @@ import InviteMemberButton from "../components/InviteMemberButton";
 import InviteMemberModal from "../components/InviteMemberModal";
 import InvitationCard from "../components/InvitationCard";
 
+import { showToast } from "@/components/ui/toast"
+
 import {
 	searchUsersForInvitation,
 	createInvitation,
@@ -56,6 +58,23 @@ function InvitationsPage() {
 		loadInvitations();
 	}, [loadInvitations]);
 
+	useEffect(() => {
+		const handleInvitationsUpdated = () => {
+			void loadInvitations();
+		};
+
+		window.addEventListener(
+			"defendsoc:invitations-updated",
+			handleInvitationsUpdated
+		);
+		return () => {
+			window.removeEventListener(
+				"defendsoc:invitations-updated",
+				handleInvitationsUpdated
+			);
+		};
+	}, [loadInvitations]);
+
 	const handleSearchUsers = useCallback(
 		(query: string) => {
 			return searchUsersForInvitation(workspace.id, query);
@@ -65,12 +84,14 @@ function InvitationsPage() {
 
 	const handleSendInvitation = async (payload: CreateInvitationDto) => {
 		await createInvitation(workspace.id, payload);
+		showToast.success("Invitation sent successfully.");
 		await loadInvitations();
 	};
 
 	const handleCancelInvitation = async (invitationId: string) => {
 		try {
 			await cancelWorkspaceInvitation(workspace.id, invitationId);
+			showToast.success("Invitation cancelled successfully.");
 			await loadInvitations();
 		} catch (error) {
 			setError(
@@ -81,13 +102,10 @@ function InvitationsPage() {
 		}
 	};
 
+	
 return (
     <div>
         {/* Page header */}
-        <p className="text-[13px] text-text-faint">
-            {workspace.name} / Invitations
-        </p>
-
         <div>
             <div className="flex flex-wrap items-center gap-[14px]">
                 <h1 className="text-[34px] font-bold leading-[1.2] tracking-[-0.02em] text-text">

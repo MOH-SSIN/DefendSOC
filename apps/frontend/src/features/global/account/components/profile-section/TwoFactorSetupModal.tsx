@@ -17,10 +17,10 @@ const modalClass =
     "relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#ffffff14] bg-modal p-6 shadow-2xl";
 
 const inputClass =
-    "w-full rounded-lg border border-[#ffffff14] bg-[#050514] px-4 py-3 text-text outline-none transition-colors focus:border-blue-500 disabled:opacity-50";
+    "w-full rounded-lg border border-[#ffffff14] bg-[#050514] px-4 py-3 text-text outline-none transition-colors focus:border-primary disabled:opacity-50";
 
 const primaryButtonClass =
-    "w-full rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50";
+    "w-full rounded-lg bg-primary px-5 py-3 font-semibold text-text transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50";
 
 const secondaryButtonClass =
     "w-full rounded-lg border border-[#ffffff14] px-4 py-3 font-medium text-text transition-colors hover:bg-white/5";
@@ -206,7 +206,7 @@ export default function TwoFactorSetupModal({
                         {error && (
                             <p
                                 role="alert"
-                                className="w-full text-sm text-red-400"
+                                className="w-full text-sm text-danger-text"
                             >
                                 {error}
                             </p>
@@ -256,7 +256,7 @@ export default function TwoFactorSetupModal({
                         </button>
 
                         {error && (
-                            <p role="alert" className="text-sm text-red-400">
+                            <p role="alert" className="text-sm text-danger-text">
                                 {error}
                             </p>
                         )}

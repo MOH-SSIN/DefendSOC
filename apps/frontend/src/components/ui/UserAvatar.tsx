@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { OperatorProfile } from '@/features/global/dm/types/dm.types';
+import type { OperatorProfile } from '@/features/global/dm/types/friends-dms.types';
 
 export default function UserAvatar({
     operator,
@@ -14,8 +14,11 @@ export default function UserAvatar({
         setHasError(false);
     }, [operator.avatarUrl]);
 
-    const dimensions = size === 'md' ? 'h-10 w-10 text-xs' : 'h-8 w-8 text-[11px]';
-    const initials = operator.username.slice(0, 2).toUpperCase();
+    const dimensions = size === 'md'? 'h-10 w-10 text-xs' : 'h-8 w-8 text-[11px]';
+
+    const initials = operator.username.slice(0, 2);
+
+    const formattedInitials = initials.charAt(0).toUpperCase() + initials.charAt(1).toLowerCase();
 
     if (operator.avatarUrl && !hasError) {
         return (
@@ -23,16 +26,16 @@ export default function UserAvatar({
                 src={operator.avatarUrl}
                 alt={operator.username}
                 onError={() => setHasError(true)}
-                className={`${dimensions} shrink-0 rounded-lg border border-slate-700 object-cover`}
+                className={`${dimensions} shrink-0 rounded-full border-none border object-cover`}
             />
         );
     }
 
     return (
         <div
-            className={`${dimensions} flex shrink-0 items-center justify-center rounded-lg border border-cyan-500/30 bg-cyan-500/10 font-mono font-bold text-cyan-400`}
+            className={`${dimensions} flex shrink-0 items-center justify-center rounded-full bg-[#6b34ca] font-semibold text-white`}
         >
-            {initials}
+            {formattedInitials}
         </div>
     );
 }

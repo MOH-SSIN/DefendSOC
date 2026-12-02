@@ -4,6 +4,7 @@ import { AppModule } from './app.module.js';
 import cookieParser from 'cookie-parser';
 import { join } from 'path';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { corsOriginCallback } from './common/utils/allowed-origins.js';
 
 async function bootstrap()
 {
@@ -34,9 +35,9 @@ async function bootstrap()
   //middleware
   app.use(cookieParser());
 
-  // CORS configuration for local React Vite client
+  // Use the same explicit origin allowlist for HTTP and Socket.IO.
   app.enableCors({
-    origin: process.env.VITE_FRONTEND_URL || 'http://localhost:5173',
+    origin: corsOriginCallback,
     credentials: true,
   });
 

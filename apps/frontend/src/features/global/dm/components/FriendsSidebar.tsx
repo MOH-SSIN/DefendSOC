@@ -13,7 +13,7 @@ import type {
   FriendEntry,
   FriendshipRecord,
   OperatorProfile,
-} from '../types/dm.types';
+} from '../types/friends-dms.types';
 import { FriendItem } from './FriendItem';
 import UserAvatar from '@/components/ui/UserAvatar';
 

@@ -26,7 +26,6 @@ function AccountPage()
         <div>
 
             {/* Account Header */}
-            <p className="text-[13px] text-text-faint">Account</p>
             <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-text">
                 My account
             </h1>

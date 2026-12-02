@@ -1,11 +1,20 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { INTERNAL_EVENTS } from '../../common/constants/events.constant.js';
 import { UpdateMemberDto } from './dto/update-member.dto.js';
-import { WorkspaceRole, Prisma } from 'database-nest';
+import { WorkspaceRole, Prisma, NotificationType } from 'database-nest';
 
 @Injectable()
 export class WorkspaceMembersService {
-    constructor (private readonly prisma: PrismaService) {}
+    constructor (
+        private readonly prisma: PrismaService,
+        private readonly eventEmitter: EventEmitter2,
+    ) {}
+
+    private formatRole(role: WorkspaceRole): string {
+        return role.toLowerCase().replace(/_/g, ' ');
+    }
 
     private async validateMembershipExists(workspaceId: string, userId: string) {
         const membership = await this.prisma.workspaceMember.findUnique({
@@ -166,27 +175,98 @@ export class WorkspaceMembersService {
         }
 
         try {
-            const updatedMember = await this.prisma.workspaceMember.update({
-                where: {
-                    userId_workspaceId: {
-                        userId: targetUserId,
-                        workspaceId,
-                    },
-                },
-                data: {
-                    role: dto.role,
-                    status: dto.status,
-                },
-                include: {
-                    user: {
-                        select: {
-                            id: true,
-                            username: true,
-                            email: true,
+            const { updatedMember, notification, hasChanges } =
+                await this.prisma.$transaction(async (tx) => {
+                    const updatedMember = await tx.workspaceMember.update({
+                        where: {
+                            userId_workspaceId: {
+                                userId: targetUserId,
+                                workspaceId,
+                            },
                         },
+                        data: {
+                            role: dto.role,
+                            status: dto.status,
+                        },
+                        include: {
+                            user: {
+                                select: {
+                                    id: true,
+                                    username: true,
+                                    email: true,
+                                },
+                            },
+                        },
+                    });
+
+                    const changes: string[] = [];
+
+                    if (dto.role !== undefined && dto.role !== targetMember.role) {
+                        changes.push(
+                            `your role has been changed from ${this.formatRole(targetMember.role)} to ${this.formatRole(updatedMember.role)}`,
+                        );
+                    }
+
+                    if (
+                        dto.status !== undefined &&
+                        dto.status !== targetMember.status
+                    ) {
+                        changes.push(
+                            updatedMember.status === 'DISABLED'
+                                ? 'your workspace access has been disabled'
+                                : 'your workspace access has been restored',
+                        );
+                    }
+
+                    if (changes.length === 0) {
+                        return {
+                            updatedMember,
+                            notification: null,
+                            hasChanges: false,
+                        };
+                    }
+
+                    const workspace = await tx.workspace.findUniqueOrThrow({
+                        where: { id: workspaceId },
+                        select: { name: true },
+                    });
+
+                    const notification = await tx.notification.create({
+                        data: {
+                            userId: targetUserId,
+                            workspaceId: null,
+                            type: NotificationType.WORKSPACE_MEMBER_UPDATED,
+                            title: 'Workspace membership updated',
+                            message: `In ${workspace.name}, ${changes.join(' and ')}.`,
+                            isRead: false,
+                        },
+                    });
+
+                    return {
+                        updatedMember,
+                        notification,
+                        hasChanges: true,
+                    };
+                });
+
+            if (notification) {
+                this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_CREATED, {
+                    targetUserId,
+                    notification: {
+                        ...notification,
+                        referenceId: workspaceId,
                     },
-                },
-            });
+                });
+            }
+
+            if (hasChanges) {
+                this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_MEMBER_CHANGED, {
+                    workspaceId,
+                    targetUserId,
+                    action: 'updated',
+                    member: updatedMember,
+                });
+            }
 
             return {
                 message: 'Workspace member updated successfully',
@@ -237,13 +317,47 @@ export class WorkspaceMembersService {
             );
         }
 
-        await this.prisma.workspaceMember.delete({
-            where: {
-                userId_workspaceId: {
+        const notification = await this.prisma.$transaction(async (tx) => {
+            const workspace = await tx.workspace.findUniqueOrThrow({
+                where: { id: workspaceId },
+                select: { name: true },
+            });
+
+            const notification = await tx.notification.create({
+                data: {
                     userId: targetUserId,
-                    workspaceId,
+                    workspaceId: null,
+                    type: NotificationType.WORKSPACE_MEMBER_REMOVED,
+                    title: 'Removed from workspace',
+                    message: `You have been removed from the workspace ${workspace.name}.`,
+                    isRead: false,
                 },
+            });
+
+            await tx.workspaceMember.delete({
+                where: {
+                    userId_workspaceId: {
+                        userId: targetUserId,
+                        workspaceId,
+                    },
+                },
+            });
+
+            return notification;
+        });
+
+        this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_CREATED, {
+            targetUserId,
+            notification: {
+                ...notification,
+                referenceId: workspaceId,
             },
+        });
+
+        this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_MEMBER_CHANGED, {
+            workspaceId,
+            targetUserId,
+            action: 'removed',
         });
 
         return {

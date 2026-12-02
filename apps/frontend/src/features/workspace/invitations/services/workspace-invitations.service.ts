@@ -6,6 +6,7 @@ import type {
     CreateInvitationResponse,
     GetWorkspaceInvitationsResponse,
     CancelInvitationResponse,
+    InvitationActionResponse,
 } from "../types/workspace-invitations.types";
 
 export async function searchUsersForInvitation(
@@ -46,6 +47,28 @@ export async function cancelWorkspaceInvitation(
         `/api/v1/workspaces/${workspaceId}/invitations/${invitationId}`,
         {
             method: "DELETE",
+        }
+    );
+}
+
+export async function acceptInvitation(
+    invitationId: string
+): Promise<InvitationActionResponse> {
+    return apiFetch<InvitationActionResponse>(
+        `/api/v1/invitations/${invitationId}/accept`,
+        {
+            method: "POST",
+        }
+    );
+}
+
+export async function rejectInvitation(
+    invitationId: string
+): Promise<InvitationActionResponse> {
+    return apiFetch<InvitationActionResponse>(
+        `/api/v1/invitations/${invitationId}/reject`,
+        {
+            method: "POST",
         }
     );
 }

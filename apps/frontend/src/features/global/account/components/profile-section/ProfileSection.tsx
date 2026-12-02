@@ -211,7 +211,7 @@ export default function ProfileSection()
 
                 {/* Error */}
                 {error && (
-                    <p role="alert" className="text-sm text-red-400">
+                    <p role="alert" className="text-sm text-danger-text">
                         {error}
                     </p>
                 )}
@@ -221,9 +221,9 @@ export default function ProfileSection()
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="rounded-[11px] bg-blue-600 px-7 py-3
-                            text-sm font-semibold text-white
-                            transition-colors hover:bg-blue-500
+                        className="rounded-[11px] bg-primary px-7 py-3
+                            text-sm font-semibold text-text
+                            transition-colors hover:bg-primary-hover
                             disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {isLoading ? "Saving..." : "Save Profile"}

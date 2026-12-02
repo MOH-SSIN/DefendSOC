@@ -92,7 +92,7 @@ return (
                     className="h-[50px] w-full rounded-[10px] border
                         border-[#ffffff14] bg-[#050514] px-4 pr-12 text-sm
                         text-text outline-none transition-colors
-                        placeholder:text-text-faint focus:border-blue-500
+                        placeholder:text-text-faint focus:border-primary
                         disabled:opacity-50"
                 />
 
@@ -131,7 +131,7 @@ return (
                     className="h-[50px] w-full rounded-[10px] border
                         border-[#ffffff14] bg-[#050514] px-4 pr-12 text-sm
                         text-text outline-none transition-colors
-                        placeholder:text-text-faint focus:border-blue-500
+                        placeholder:text-text-faint focus:border-primary
                         disabled:opacity-50"
                 />
 
@@ -170,7 +170,7 @@ return (
                     className="h-[50px] w-full rounded-[10px] border
                         border-[#ffffff14] bg-[#050514] px-4 pr-12 text-sm
                         text-text outline-none transition-colors
-                        placeholder:text-text-faint focus:border-blue-500
+                        placeholder:text-text-faint focus:border-primary
                         disabled:opacity-50"
                 />
 
@@ -193,9 +193,9 @@ return (
             <button
                 type="submit"
                 disabled={isLoading}
-                className="rounded-[11px] bg-blue-600 px-7 py-3
-                    text-sm font-semibold text-white
-                    transition-colors hover:bg-blue-500
+                className="rounded-[11px] bg-primary px-7 py-3
+                    text-sm font-semibold text-text
+                    transition-colors hover:bg-primary-hover
                     disabled:cursor-not-allowed disabled:opacity-50"
             >
                 {isLoading ? "Updating..." : "Update Password"}

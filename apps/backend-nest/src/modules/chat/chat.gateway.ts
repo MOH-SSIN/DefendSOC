@@ -1,42 +1,49 @@
 import {
-  WebSocketGateway,
-  WebSocketServer,
-  OnGatewayInit,
+  Logger,
+  UseFilters,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
+import { JwtService } from '@nestjs/jwt';
+import {
+  ConnectedSocket,
+  MessageBody,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  OnGatewayInit,
   SubscribeMessage,
-  MessageBody,
-  ConnectedSocket
+  WebSocketGateway,
+  WebSocketServer,
 } from '@nestjs/websockets';
+import { ChannelType, FriendshipStatus } from 'database-nest';
 import { Server } from 'socket.io';
-import { JwtService } from '@nestjs/jwt';
-import { PrismaService } from '../../prisma/prisma.service.js';
-import * as wsJwtGuard from '../../common/guards/ws-jwt.guard.js';
-import { SendMessageInChannelDto } from './dto/send-message_in_channel.dto.js';
-import { ChatService } from './chat.service.js';
-import { UseFilters, UsePipes, ValidationPipe } from '@nestjs/common';
-import { WsAllExceptionsFilter } from '../../common/filters/all-exceptions.filter.js';
+import {
+  INTERNAL_EVENTS,
+  WS_EVENTS,
+} from '../../common/constants/events.constant.js';
 import { WsUser } from '../../common/decorators/ws-user.decorator.js';
-import { OnEvent } from '@nestjs/event-emitter';
-import { FriendshipStatus } from 'database-nest/generated/client-nestjs/index.js';
-import { WS_EVENTS } from '../../common/constants/events.constant.js';
-import { TypingIndicatorDto } from './dto/typing-indicator.dto.js';
+import { WsAllExceptionsFilter } from '../../common/filters/all-exceptions.filter.js';
+import * as wsJwtGuard from '../../common/guards/ws-jwt.guard.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { ChatService } from './chat.service.js';
+import {
+  JoinChannelDto,
+  SendMessageInChannelDto,
+  TypingIndicatorDto,
+} from './dto/chat.dto.js';
 
 @UseFilters(new WsAllExceptionsFilter())
 @WebSocketGateway({
   namespace: '/chat',
-  cors: {
-    origin: '*',
-    credentials: true,
-  },
+  cors: { origin: true, credentials: true },
 })
-
-export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
+export class ChatGateway
+  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
-  server: Server;
+  server!: Server;
 
-  // Maps userId -> Set of socket IDs
-  private activeSessions = new Map<string, Set<string>>();
+  private readonly activeSessions = new Map<string, Set<string>>();
 
   constructor(
     private readonly jwtService: JwtService,
@@ -46,236 +53,390 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
   afterInit(server: Server) {
     server.use(wsJwtGuard.createWsJwtMiddleware(this.jwtService));
-    console.log('🛡️ Chat Gateway initialized and secured.');
   }
 
-  // STEP 2: Connection Lifecycle
   async handleConnection(client: wsJwtGuard.AuthenticatedSocket) {
-    const userId = client.data.userId;
-
-    // 1. Map the multi-tab session
-    let userSessions = this.activeSessions.get(userId);
-    let isNewLogin = false;
-
-    if (!userSessions) {
-      userSessions = new Set<string>();
-      this.activeSessions.set(userId, userSessions);
-      isNewLogin = true;
+    const userId = client.data?.userId;
+    if (!userId) {
+      client.disconnect();
+      return;
     }
-    userSessions.add(client.id);
 
-    // 2. Join the Personal Notification Room
-    const personalRoom = `user_${userId}`;
-    client.join(personalRoom);
-
-    if (isNewLogin) {
-      await this.broadcastPresence(userId, 'online');
+    let sessions = this.activeSessions.get(userId);
+    const wasOffline = !sessions || sessions.size === 0;
+    if (!sessions) {
+      sessions = new Set<string>();
+      this.activeSessions.set(userId, sessions);
     }
-    // 3. THE DATABASE QUERY: Synchronize Rooms
+    sessions.add(client.id);
+
     try {
-      // Query PostgreSQL to find every channel this user has access to
-      const memberships = await this.prisma.channelMember.findMany({
-        where: { userId: userId },
-        select: { channelId: true },
-      });
+      // 1. Personal multi-tab notification & roster room
+      await client.join(`user_${userId}`);
 
-      // Loop through the database results and join the Socket.io rooms
-      for (const membership of memberships) {
-        const channelRoom = `channel_${membership.channelId}`;
-        client.join(channelRoom);
-        console.log(`📂 User [${userId}] auto-joined room [${channelRoom}]`);
+      // 2. Join workspace & authorized channel rooms in parallel
+      const [workspaceMemberships, channelMemberships] = await Promise.all([
+        this.prisma.workspaceMember.findMany({
+          where: { userId, status: 'ACTIVE' },
+          select: { workspaceId: true },
+        }),
+        this.prisma.channelMember.findMany({
+          where: {
+            userId,
+            OR: [
+              { channel: { workspaceId: null } },
+              {
+                channel: {
+                  workspace: {
+                    members: {
+                      some: { userId, status: 'ACTIVE' },
+                    },
+                  },
+                },
+              },
+            ],
+          },
+          select: { channelId: true },
+        }),
+      ]);
+
+      await Promise.all([
+        ...workspaceMemberships.map((m) =>
+          client.join(`workspace_${m.workspaceId}`),
+        ),
+        ...channelMemberships.map((m) =>
+          client.join(`channel_${m.channelId}`),
+        ),
+      ]);
+
+      if (wasOffline) {
+        await this.broadcastPresence(userId, 'ONLINE');
       }
-
-      console.log(`🔌 Client connected: [Socket: ${client.id}] -> [User: ${userId}]`);
-      console.log(`📂 User [${userId}] auto-joined ${memberships.length} active channels.`);
-
     } catch (error) {
-      console.error(`❌ Failed to sync channels for user [${userId}]`, error);
-    }
-
-  }
-
-  // ================================= BROADCAST PRESENCE ==========================
-  private async broadcastPresence(userId: string, status: 'online' | 'offline') {
-    try {
-      // 1. BROADCAST TO WORKSPACES (Colleagues)
-      const memberships = await this.prisma.workspaceMember.findMany({
-        where: { userId: userId },
-        select: { workspaceId: true }
-      });
-
-      for (const membership of memberships) {
-        const workspaceRoom = `workspace_${membership.workspaceId}`;
-        this.server.to(workspaceRoom).emit(WS_EVENTS.PRESENCE_UPDATE, {
-          userId: userId,
-          status: status,
-          timestamp: new Date()
-        });
-      }
-
-      // 2. BROADCAST TO EXTERNAL FRIENDS (Global Roster)
-      const friends = await this.prisma.friendship.findMany({
-        where: {
-          status: FriendshipStatus.ACCEPTED,
-          OR: [
-            { senderId: userId },
-            { receiverId: userId }
-          ]
-        },
-        select: {
-          senderId: true,
-          receiverId: true
-        }
-      });
-
-      // Extract the IDs
-      const friendIds = friends.map(f => f.senderId === userId ? f.receiverId : f.senderId);
-
-      // Emit the status change directly to each friend's personal room
-      for (const friendId of friendIds) {
-        const friendPersonalRoom = `user_${friendId}`;
-        this.server.to(friendPersonalRoom).emit(WS_EVENTS.PRESENCE_UPDATE, {
-          userId: userId,
-          status: status,
-          timestamp: new Date()
-        });
-      }
-
-    } catch (error) {
-      console.error(`Failed to broadcast presence for user ${userId}`, error);
+      console.error(`Failed to initialize socket rooms for user ${userId}:`, error);
     }
   }
 
-  // ===================== ONLINE USERS CHECK ==========================
-  @SubscribeMessage(WS_EVENTS.ONLINE_USERS_LIST)
-  async handleGetOnlineUsers(
-    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
-    @MessageBody() payload: { userIdsToCheck: string[] }
-  ) {
-    // The Gateway checks the RAM map for those exact friend IDs
-    const onlineUsers = payload.userIdsToCheck.filter(id => this.activeSessions.has(id));
+  async handleDisconnect(client: wsJwtGuard.AuthenticatedSocket) {
+    const userId = client.data?.userId;
+    if (!userId) return;
 
-    return {
-      event: WS_EVENTS.ONLINE_USERS_LIST,
-      onlineUserIds: onlineUsers // Returns the list of friends currently online
-    };
-  }
-
-  // =========== HANDLE DISCONNECT USER SESSIONS =======================
-  handleDisconnect(client: wsJwtGuard.AuthenticatedSocket) {
-    const userId = client.data.userId;
-    const userSessions = this.activeSessions.get(userId);
-
-    if (userSessions) {
-      userSessions.delete(client.id);
-      if (userSessions.size === 0) {
+    const sessions = this.activeSessions.get(userId);
+    if (sessions) {
+      sessions.delete(client.id);
+      if (sessions.size === 0) {
         this.activeSessions.delete(userId);
-        this.broadcastPresence(userId, 'offline');
-        console.log(`📴 User [${userId}] closed all tabs. Offline.`);
+        await this.broadcastPresence(userId, 'OFFLINE');
       }
     }
   }
 
-  // Broadcast the persisted notification so online clients receive its database ID.
-  @OnEvent(WS_EVENTS.NEW_NOTIFICATION)
-  handleNotificationDispatch(payload: { targetUserId: string; notification: any }) {
-    const personalRoom = `user_${payload.targetUserId}`;
-    console.log(`📡 Emitting notification to room: [${personalRoom}]`);
-    this.server.to(personalRoom).emit(WS_EVENTS.NEW_NOTIFICATION, payload.notification);
+  private async broadcastPresence(
+    userId: string,
+    status: 'ONLINE' | 'OFFLINE',
+  ): Promise<void> {
+    try {
+      const [memberships, friendships] = await Promise.all([
+        this.prisma.workspaceMember.findMany({
+          where: { userId },
+          select: { workspaceId: true },
+        }),
+        this.prisma.friendship.findMany({
+          where: {
+            status: FriendshipStatus.ACCEPTED,
+            OR: [{ senderId: userId }, { receiverId: userId }],
+          },
+          select: { senderId: true, receiverId: true },
+        }),
+      ]);
+
+      const payload = { userId, status, timestamp: new Date().toISOString() };
+
+      for (const membership of memberships) {
+        this.server
+          .to(`workspace_${membership.workspaceId}`)
+          .emit(WS_EVENTS.PRESENCE_UPDATE, payload);
+      }
+
+      for (const friendship of friendships) {
+        const friendId =
+          friendship.senderId === userId
+            ? friendship.receiverId
+            : friendship.senderId;
+        this.server
+          .to(`user_${friendId}`)
+          .emit(WS_EVENTS.PRESENCE_UPDATE, payload);
+      }
+    } catch (error) {
+      console.error(`Failed to broadcast presence for user ${userId}:`, error);
+    }
   }
 
-  @OnEvent('notification.removed')
+  // =========================================================================
+  // Internal EventEmitter2 -> Socket.IO Room Bridges
+  // =========================================================================
+
+  @OnEvent(INTERNAL_EVENTS.NOTIFICATION_CREATED)
+  handleNotificationCreated(payload: {
+    targetUserId: string;
+    notification: Record<string, unknown>;
+  }) {
+    this.server
+      .to(`user_${payload.targetUserId}`)
+      .emit(WS_EVENTS.NOTIFICATION_NEW, payload.notification);
+
+    const { type, title, referenceId, senderId } = payload.notification;
+    if (
+      type === 'WORKSPACE_INVITE_RESPONSE' &&
+      title === 'Invitation accepted' &&
+      typeof referenceId === 'string' &&
+      typeof senderId === 'string'
+    ) {
+      const userRoom = `user_${senderId}`;
+      const workspaceRoom = `workspace_${referenceId}`;
+
+      this.server.in(userRoom).socketsJoin(workspaceRoom);
+      this.server
+        .to(workspaceRoom)
+        .to(userRoom)
+        .emit(WS_EVENTS.WORKSPACE_MEMBER_UPDATED, {
+          workspaceId: referenceId,
+          targetUserId: senderId,
+          action: 'created',
+        });
+    }
+  }
+
+  @OnEvent(INTERNAL_EVENTS.WORKSPACE_MEMBER_CHANGED)
+  async handleWorkspaceMemberChanged(payload: {
+    workspaceId: string;
+    targetUserId: string;
+    action: 'updated' | 'removed';
+    member?: { status?: string };
+  }) {
+    const userRoom = `user_${payload.targetUserId}`;
+    const workspaceRoom = `workspace_${payload.workspaceId}`;
+    const accessRevoked =
+      payload.action === 'removed' || payload.member?.status === 'DISABLED';
+    const channelMemberships = await this.prisma.channelMember.findMany({
+      where: {
+        userId: payload.targetUserId,
+        channel: { workspaceId: payload.workspaceId },
+      },
+      select: { channelId: true },
+    });
+    const rooms = [
+      workspaceRoom,
+      ...channelMemberships.map(({ channelId }) => `channel_${channelId}`),
+    ];
+
+    if (accessRevoked) {
+      for (const room of rooms) {
+        this.server.in(userRoom).socketsLeave(room);
+      }
+    } else if (payload.member?.status === 'ACTIVE') {
+      for (const room of rooms) {
+        this.server.in(userRoom).socketsJoin(room);
+      }
+    }
+
+    this.server
+      .to(workspaceRoom)
+      .to(userRoom)
+      .emit(WS_EVENTS.WORKSPACE_MEMBER_UPDATED, payload);
+  }
+
+  @OnEvent(INTERNAL_EVENTS.FRIENDSHIP_CHANGED)
+  handleFriendshipChanged(payload: {
+    targetUserIds: string[];
+    action: string;
+    friendshipId: string;
+    channelId?: string;
+  }) {
+    for (const userId of payload.targetUserIds) {
+      this.server
+        .to(`user_${userId}`)
+        .emit(WS_EVENTS.FRIENDSHIP_CHANGED, payload);
+    }
+  }
+
+  @OnEvent(INTERNAL_EVENTS.NOTIFICATION_REMOVED)
   handleNotificationRemoved(payload: {
     targetUserId: string;
     type: string;
-    senderUsername: string;
+    senderId?: string;
+    senderUsername?: string;
+    referenceId?: string;
   }) {
     this.server
       .to(`user_${payload.targetUserId}`)
-      .emit('notification.removed', payload);
+      .emit(WS_EVENTS.NOTIFICATION_REMOVED, payload);
   }
 
-  @OnEvent('friendship.removed')
+  @OnEvent(INTERNAL_EVENTS.FRIENDSHIP_REMOVED)
   handleFriendshipRemoved(payload: {
-    targetUserId: string;
+    targetUserIds: string[];
     friendshipId: string;
+    channelId?: string | null;
     status: string;
   }) {
-    this.server
-      .to(`user_${payload.targetUserId}`)
-      .emit('friendship.removed', payload);
-  }
-
-  @OnEvent(WS_EVENTS.CHANNEL_DYNAMIC_JOIN)
-  handleDynamicRoomJoin(payload: { userIds: string[], channelId: string }) {
-    const channelRoom = `channel_${payload.channelId}`;
-
-    payload.userIds.forEach(userId => {
-      const personalRoom = `user_${userId}`;
-      this.server.in(personalRoom).socketsJoin(channelRoom);
-      console.log(`🔌 Mid-Session Routing: Dynamically joined online user [${userId}] to [${channelRoom}]`);
-    });
-  }
-
-  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
-  @SubscribeMessage(WS_EVENTS.SEND_MESSAGE)
-  async handleSendMessage(
-    @WsUser('userId') id: string,
-    @MessageBody() payload: SendMessageInChannelDto,
-    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket // Keep client only for emitting errors back
-  ) {
-    try {
-      const savedMessage = await this.chatService.sendMessageInChannel(payload, id);
-
-      // ✅ FIX 2: Broadcast to the prefixed channel room
-      const channelRoom = `channel_${payload.channelId}`;
-      this.server.to(channelRoom).emit(WS_EVENTS.MESSAGE_SENT, savedMessage);
-
-      return { success: true, message: savedMessage };
-    } catch (error: any) {
-      client.emit(WS_EVENTS.NEW_ERROR, {
-        status: error.status === 403 ? 'FORBIDDEN' : 'INTERNAL_ERROR',
-        message: error.message || 'Could not send message.'
-      });
-      return { success: false, error: error.message };
+    for (const userId of payload.targetUserIds) {
+      if (payload.channelId) {
+        this.server
+          .in(`user_${userId}`)
+          .socketsLeave(`channel_${payload.channelId}`);
+      }
+      this.server
+        .to(`user_${userId}`)
+        .emit(WS_EVENTS.FRIENDSHIP_REMOVED, payload);
     }
   }
 
-  // ✅ NEW FEATURE: Real-time Typing Indicators START
+  @OnEvent(INTERNAL_EVENTS.CHANNEL_CREATED)
+  handleChannelCreated(payload: { channelId: string; memberIds: string[] }) {
+    const channelRoom = `channel_${payload.channelId}`;
+    for (const memberId of payload.memberIds) {
+      this.server.in(`user_${memberId}`).socketsJoin(channelRoom);
+    }
+  }
+
+  // =========================================================================
+  // Client -> Server WebSocket Handlers
+  // =========================================================================
+  @SubscribeMessage(WS_EVENTS.CHECK_ONLINE_USERS)
+  handleCheckOnlineUsers(
+    @MessageBody() payload: { userIdsToCheck?: string[]; userIds?: string[] },
+    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
+  ) {
+    const rawIds = Array.isArray(payload?.userIdsToCheck)
+      ? payload.userIdsToCheck
+      : Array.isArray(payload?.userIds)
+        ? payload.userIds
+        : [];
+
+    const onlineUserIds = rawIds.filter(
+      (id) => (this.activeSessions.get(id)?.size ?? 0) > 0,
+    );
+
+    client.emit(WS_EVENTS.ONLINE_USERS_LIST, {
+      onlineUserIds,
+      onlineIds: onlineUserIds,
+    });
+  }
+
+  // ==================== ROOM SUBSCRIPTIONS ====================
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  @SubscribeMessage(WS_EVENTS.JOIN_DM)
+  async handleJoinDm(
+    @WsUser('userId') userId: string,
+    @MessageBody() payload: JoinChannelDto,
+    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
+  ) {
+    await this.chatService.verifyChannelMembership(userId, payload.channelId);
+    const room = `channel_${payload.channelId}`;
+    await client.join(room);
+    return { success: true, channelId: payload.channelId };
+  }
+
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  @SubscribeMessage(WS_EVENTS.JOIN_CHANNEL)
+  async handleJoinChannel(
+    @WsUser('userId') userId: string,
+    @MessageBody() payload: JoinChannelDto,
+    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
+  ) {
+    await this.chatService.verifyChannelMembership(userId, payload.channelId);
+    const room = `channel_${payload.channelId}`;
+    await client.join(room);
+    return { success: true, channelId: payload.channelId };
+  }
+
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  @SubscribeMessage(WS_EVENTS.LEAVE_CHANNEL)
+  async handleLeaveChannel(
+    @MessageBody() payload: JoinChannelDto,
+    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
+  ) {
+    await client.leave(`channel_${payload.channelId}`);
+    return { success: true, channelId: payload.channelId };
+  }
+
+  // ==================== REAL-TIME MESSAGING ====================
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  @SubscribeMessage(WS_EVENTS.SEND_MESSAGE)
+  async handleSendMessage(
+    @WsUser('userId') userId: string,
+    @MessageBody() payload: SendMessageInChannelDto,
+    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
+  ) {
+    try {
+      const { channelType, recipientId, message } =
+        await this.chatService.sendMessageInChannel(payload, userId);
+
+      const channelRoom = `channel_${payload.channelId}`;
+
+      // Ensure sender's active tab is in the room before broadcasting
+      if (!client.rooms.has(channelRoom)) {
+        await client.join(channelRoom);
+      }
+
+      // Broadcast message to all active tabs viewing this channel
+      this.server.to(channelRoom).emit(WS_EVENTS.NEW_MESSAGE, message);
+      this.server.to(channelRoom).emit(WS_EVENTS.MESSAGE_SENT, message);
+
+      // Push lightweight DM ping to recipient's personal room for global unread badges
+      if (channelType === ChannelType.DIRECT && recipientId) {
+        this.server.to(`user_${recipientId}`).emit(WS_EVENTS.DM_INCOMING, {
+          channelId: payload.channelId,
+          senderId: userId,
+          message,
+        });
+      }
+
+      return { success: true, message };
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Unable to transmit message.';
+      client.emit(WS_EVENTS.ERROR, {
+        status: 'FORBIDDEN',
+        message,
+      });
+      return { success: false, error: message };
+    }
+  }
+
+  // ==================== REAL-TIME MESSAGING & TYPING ====================
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   @SubscribeMessage(WS_EVENTS.TYPING_START)
   handleTypingStart(
     @WsUser('userId') userId: string,
     @MessageBody() payload: TypingIndicatorDto,
-    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket
+    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
   ) {
     const channelRoom = `channel_${payload.channelId}`;
+    if (!client.rooms.has(channelRoom)) return;
 
-    // Notice we use `client.to()` instead of `this.server.to()`. 
-    // This sends the event to everyone in the room EXCEPT the person typing.
     client.to(channelRoom).emit(WS_EVENTS.TYPING_INDICATOR, {
       channelId: payload.channelId,
-      userId: userId,
-      isTyping: payload.isTyping
+      userId,
+      isTyping: payload.isTyping ?? true,
     });
   }
 
-  // ✅ NEW FEATURE: Real-time Typing Indicators STOP
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   @SubscribeMessage(WS_EVENTS.TYPING_STOP)
   handleTypingStop(
     @WsUser('userId') userId: string,
     @MessageBody() payload: TypingIndicatorDto,
-    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket
+    @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
   ) {
     const channelRoom = `channel_${payload.channelId}`;
+    if (!client.rooms.has(channelRoom)) return;
 
-    // Notice we use `client.to()` instead of `this.server.to()`. 
-    // This sends the event to everyone in the room EXCEPT the person typing.
     client.to(channelRoom).emit(WS_EVENTS.TYPING_INDICATOR, {
       channelId: payload.channelId,
-      userId: userId,
-      isTyping: payload.isTyping
+      userId,
+      isTyping: false,
     });
   }
 }
