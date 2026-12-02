@@ -1,8 +1,7 @@
 function GoogleAuthButton()
 {
     const handleGoogleLogin = () => {
-        window.location.href =
-            "http://localhost:3166/api/v1/auth/google";
+        window.location.href = import.meta.env.VITE_GOOGLE_AUTH_URL;
     };
 
     return (

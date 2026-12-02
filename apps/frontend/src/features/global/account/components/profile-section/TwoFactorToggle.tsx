@@ -26,13 +26,13 @@ export default function TwoFactorToggle({
         <div className="flex items-center gap-3">
             {/* Status */}
             <div className="flex flex-col gap-1">
-                <span className="text-sm font-medium text-white">
+                <span className="text-sm font-medium text-text">
                     Two-factor authentication
                 </span>
 
                 <span
                     className={`text-xs font-medium ${
-                        isEnabled ? "text-green-400" : "text-gray-400"
+                        isEnabled ? "text-green-400" : "text-text-muted"
                     }`}
                 >
                     {isEnabled ? "Enabled" : "Disabled"}

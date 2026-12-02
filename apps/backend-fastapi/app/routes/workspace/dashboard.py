@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import cast, Date
 
 from sqlmodel import Session, func, select
 
@@ -63,3 +66,35 @@ def get_dashboard_statistics(
         "total_resolved_alerts": status_counts.get("resolved", 0),
         "alert_types": alert_types,
     }
+
+
+@router.get("/dashboard/timeline")
+def get_alert_timeline(
+    days: int = Query(default=14, ge=1, le=90),
+    ctx: WorkspaceCtx = Depends(require_workspace_access),
+    session: Session = Depends(get_session),
+):
+    tid = token_id_for(session, ctx.auth_token)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+
+    rows = session.exec(
+        select(
+            cast(Alert.event_time, Date).label("day"),
+            func.count().label("count"),
+        )
+        .where(Alert.token_id == tid, Alert.event_time >= cutoff)
+        .group_by("day")
+        .order_by("day")
+    ).all()
+
+    day_map: dict[str, int] = {r[0].isoformat(): r[1] for r in rows if r[0]}
+
+    points = []
+    current = cutoff.date()
+    end = datetime.now(timezone.utc).date()
+    while current <= end:
+        iso = current.isoformat()
+        points.append({"date": iso, "count": day_map.get(iso, 0)})
+        current += timedelta(days=1)
+
+    return {"days": days, "timeline": points}

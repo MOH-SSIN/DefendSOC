@@ -7,6 +7,8 @@ export function getLogs(workspaceSlug: string, params: LogsQueryParams): Promise
     if (params.event_type) sp.set("event_type", params.event_type);
     if (params.source) sp.set("source", params.source);
     if (params.minutes) sp.set("minutes", String(params.minutes));
+    if (params.date_from) sp.set("date_from", params.date_from);
+    if (params.date_to) sp.set("date_to", params.date_to);
     if (params.page) sp.set("page", String(params.page));
     if (params.per_page) sp.set("per_page", String(params.per_page));
 

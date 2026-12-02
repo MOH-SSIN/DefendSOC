@@ -13,7 +13,7 @@ function AccountPage()
 
     if (isLoading) {
         return (
-            <div className="flex min-h-[50vh] items-center justify-center text-[#9aa0c3]">
+            <div className="flex min-h-[50vh] items-center justify-center text-text-muted">
                 Loading account...
             </div>
         );
@@ -23,29 +23,21 @@ function AccountPage()
         return null;
 
     return (
-        <div className=" flex w-full max-w-[1040px] flex-col">
+        <div>
 
             {/* Account Header */}
-            <div className="mb-7 flex flex-col gap-2">
-                <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#9aa0c3]">
-                    Account
-                </p>
-
-                <h1 className="text-3xl font-bold tracking-tight text-[#e9ecff]">
-                    Account
-                </h1>
-
-                <p className="text-sm text-[#9aa0c3]">
-                    Manage your profile, password and email.
-                </p>
-
-            </div>
+            <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-text">
+                My account
+            </h1>
+            <p className="mb-6 text-text-muted">
+                Manage your profile, password and email.
+            </p>
 
             {/* Account Sections */}
             <div className="flex flex-col gap-[22px]">
 
                 <AccountCard title="Profile">
-                    <p className="mb-6 text-sm text-[#9aa0c3]">
+                    <p className="mb-6 text-sm text-text-muted">
                         Update how you appear to your teammates.
                     </p>
 
@@ -53,7 +45,7 @@ function AccountPage()
                 </AccountCard>
 
                 <AccountCard title="Change password">
-                    <p className="mb-6 text-sm text-[#9aa0c3]">
+                    <p className="mb-6 text-sm text-text-muted">
                         Use a long, unique password that you don’t use anywhere else.
                     </p>
                     
@@ -61,9 +53,9 @@ function AccountPage()
                 </AccountCard>
 
                 <AccountCard title="Change email">
-                    <p className="mb-6 text-sm text-[#9aa0c3]">
+                    <p className="mb-6 text-sm text-text-muted">
                         Your current email{" "}
-                        <span className="font-semibold text-[#e9ecff]">
+                        <span className="font-semibold text-text">
                             {user.email}
                         </span>
                         . Confirm your password to change it.

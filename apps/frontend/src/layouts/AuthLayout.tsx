@@ -3,7 +3,7 @@ import Logo from "@/components/ui/Logo";
 
 export default function AuthLayout() {
 	return (
-		<main className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#0b0f19] px-4 py-8 text-white">
+		<main className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#0b0f19] px-4 py-8 text-text">
 
 			{/* Background blue glow BABI*/}
 			<div

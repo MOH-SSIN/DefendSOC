@@ -44,11 +44,11 @@ function ForgotPasswordPage()
     return (
         <div className="flex flex-col gap-6">
             <div className="text-center">
-                <h1 className="text-3xl font-bold text-white">
+                <h1 className="text-3xl font-bold text-text">
                     Forgot your password?
                 </h1>
 
-                <p className="mt-2 text-sm text-gray-400">
+                <p className="mt-2 text-sm text-text-muted">
                     Please enter your email address below, 
                     and we will send you a verification code to reset your password
                 </p>
@@ -59,7 +59,7 @@ function ForgotPasswordPage()
                 isLoading={isLoading}
                 />
 
-            <p className="text-center text-sm text-gray-400">
+            <p className="text-center text-sm text-text-muted">
                 Remember your password?{" "}
                 <Link
                     to="/login"
