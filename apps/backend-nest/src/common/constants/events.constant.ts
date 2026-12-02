@@ -33,4 +33,5 @@ export const INTERNAL_EVENTS = {
   FRIENDSHIP_CHANGED: 'friendship.changed',
   FRIENDSHIP_REMOVED: 'friendship.removed',
   CHANNEL_CREATED: 'channel.created',
+  WORKSPACE_MEMBER_CHANGED: 'workspace-member.changed',
 } as const;

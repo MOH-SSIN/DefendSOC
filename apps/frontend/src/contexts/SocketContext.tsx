@@ -93,6 +93,27 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     [refreshNotifications],
   );
 
+  useEffect(() => {
+    const handleNotificationDismissed = (event: Event) => {
+      const ids = (event as CustomEvent<{ ids?: string[] }>).detail?.ids;
+      if (!Array.isArray(ids) || ids.length === 0) return;
+
+      const dismissedIds = new Set(ids);
+      setNotifications((prev) => prev.filter((item) => !dismissedIds.has(item.id)));
+    };
+
+    window.addEventListener(
+      'defendsoc:notification-dismissed',
+      handleNotificationDismissed,
+    );
+    return () => {
+      window.removeEventListener(
+        'defendsoc:notification-dismissed',
+        handleNotificationDismissed,
+      );
+    };
+  }, []);
+
   const checkOnlineUsers = useCallback(
     (userIds: string[]) => {
       if (!socket || userIds.length === 0) return;
@@ -173,6 +194,10 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         window.dispatchEvent(new CustomEvent('defendsoc:friends-updated'));
       }
 
+      if (normalized.type === 'WORKSPACE_INVITE_RESPONSE') {
+        window.dispatchEvent(new CustomEvent('defendsoc:invitations-updated'));
+      }
+
       if (!hasServerId) {
         void refreshNotifications();
       }
@@ -216,6 +241,14 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       );
     };
 
+    const handleWorkspaceMemberSync = (payload: unknown) => {
+      window.dispatchEvent(
+        new CustomEvent('defendsoc:workspace-members-updated', {
+          detail: payload,
+        }),
+      );
+    };
+
     const handleOnlineUsersList = (
       payload: OnlineUsersListPayload | string[],
     ) => {
@@ -255,6 +288,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     activeSocket.on('notification.removed', handleNotificationRemoved);
     activeSocket.on('friendship.changed', handleFriendshipSync);
     activeSocket.on('friendship.removed', handleFriendshipSync);
+    activeSocket.on('workspace_member.updated', handleWorkspaceMemberSync);
     activeSocket.on('online_users_list', handleOnlineUsersList);
     activeSocket.on('presence.update', handlePresenceUpdate);
     activeSocket.on('dm.incoming', handleDmIncoming);
@@ -272,6 +306,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       activeSocket.off('notification.removed', handleNotificationRemoved);
       activeSocket.off('friendship.changed', handleFriendshipSync);
       activeSocket.off('friendship.removed', handleFriendshipSync);
+      activeSocket.off('workspace_member.updated', handleWorkspaceMemberSync);
       activeSocket.off('online_users_list', handleOnlineUsersList);
       activeSocket.off('presence.update', handlePresenceUpdate);
       activeSocket.off('dm.incoming', handleDmIncoming);

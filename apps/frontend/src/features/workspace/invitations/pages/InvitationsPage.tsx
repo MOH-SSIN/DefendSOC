@@ -58,6 +58,23 @@ function InvitationsPage() {
 		loadInvitations();
 	}, [loadInvitations]);
 
+	useEffect(() => {
+		const handleInvitationsUpdated = () => {
+			void loadInvitations();
+		};
+
+		window.addEventListener(
+			"defendsoc:invitations-updated",
+			handleInvitationsUpdated
+		);
+		return () => {
+			window.removeEventListener(
+				"defendsoc:invitations-updated",
+				handleInvitationsUpdated
+			);
+		};
+	}, [loadInvitations]);
+
 	const handleSearchUsers = useCallback(
 		(query: string) => {
 			return searchUsersForInvitation(workspace.id, query);
