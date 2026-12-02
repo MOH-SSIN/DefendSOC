@@ -13,6 +13,10 @@ import {
 import { dmService } from '@/features/global/dm/services/friends-dms.service';
 import type { NotificationType } from '../types/notification.types';
 import type { GroupedNotification } from '../utils/groupNotifications';
+import {
+  acceptInvitation,
+  rejectInvitation,
+} from '@/features/workspace/invitations/services/workspace-invitations.service';
 
 interface NotificationItemProps {
   notification: GroupedNotification;
@@ -43,6 +47,8 @@ function getCategoryStyle(type: NotificationType) {
         accentBorder: 'border-l-rose-500',
         label: 'SIEM ALERT',
       };
+    case 'WORKSPACE_MEMBER_UPDATED':
+    case 'WORKSPACE_MEMBER_REMOVED':
     case 'WORKSPACE_INVITE':
     case 'WORKSPACE_INVITE_RESPONSE':
       return {
@@ -121,26 +127,23 @@ export function NotificationItem({
     setActionError(null);
 
     try {
-      const res = await fetch(
-        `/api/v1/invitations/${invitationId}/${action}`,
-        {
-          method: 'POST', // Match Dev 2's controller verb (POST or PATCH)
-          credentials: 'include',
-        },
-      );
-
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(
-          errBody.message || `Failed to ${action} workspace invitation`,
-        );
+      if (action === 'accept') {
+        await acceptInvitation(invitationId);
+      } else {
+        await rejectInvitation(invitationId);
       }
 
-      await onMarkAsRead(notification.id);
+      // Accept/reject deletes the invitation, which cascades to its notification.
+      // Dismiss the stale client row locally instead of PATCHing the deleted row.
+      window.dispatchEvent(
+        new CustomEvent('defendsoc:notification-dismissed', {
+          detail: { ids: targetIds },
+        }),
+      );
       window.dispatchEvent(new CustomEvent('defendsoc:invitations-updated'));
 
-      onClose?.();
       if (action === 'accept') {
+        onClose?.();
         navigate('/workspaces');
       }
     } catch (err) {
@@ -230,7 +233,7 @@ export function NotificationItem({
 
     switch (notification.type) {
       case 'WORKSPACE_INVITE':
-        navigate('/invitations');
+        navigate(`/workspaces`);
         onClose?.();
         break;
       case 'FRIEND_REQUEST':

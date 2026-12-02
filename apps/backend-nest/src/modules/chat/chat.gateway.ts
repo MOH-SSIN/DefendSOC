@@ -77,11 +77,25 @@ export class ChatGateway
       // 2. Join workspace & authorized channel rooms in parallel
       const [workspaceMemberships, channelMemberships] = await Promise.all([
         this.prisma.workspaceMember.findMany({
-          where: { userId },
+          where: { userId, status: 'ACTIVE' },
           select: { workspaceId: true },
         }),
         this.prisma.channelMember.findMany({
-          where: { userId },
+          where: {
+            userId,
+            OR: [
+              { channel: { workspaceId: null } },
+              {
+                channel: {
+                  workspace: {
+                    members: {
+                      some: { userId, status: 'ACTIVE' },
+                    },
+                  },
+                },
+              },
+            ],
+          },
           select: { channelId: true },
         }),
       ]);
@@ -170,6 +184,66 @@ export class ChatGateway
     this.server
       .to(`user_${payload.targetUserId}`)
       .emit(WS_EVENTS.NOTIFICATION_NEW, payload.notification);
+
+    const { type, title, referenceId, senderId } = payload.notification;
+    if (
+      type === 'WORKSPACE_INVITE_RESPONSE' &&
+      title === 'Invitation accepted' &&
+      typeof referenceId === 'string' &&
+      typeof senderId === 'string'
+    ) {
+      const userRoom = `user_${senderId}`;
+      const workspaceRoom = `workspace_${referenceId}`;
+
+      this.server.in(userRoom).socketsJoin(workspaceRoom);
+      this.server
+        .to(workspaceRoom)
+        .to(userRoom)
+        .emit(WS_EVENTS.WORKSPACE_MEMBER_UPDATED, {
+          workspaceId: referenceId,
+          targetUserId: senderId,
+          action: 'created',
+        });
+    }
+  }
+
+  @OnEvent(INTERNAL_EVENTS.WORKSPACE_MEMBER_CHANGED)
+  async handleWorkspaceMemberChanged(payload: {
+    workspaceId: string;
+    targetUserId: string;
+    action: 'updated' | 'removed';
+    member?: { status?: string };
+  }) {
+    const userRoom = `user_${payload.targetUserId}`;
+    const workspaceRoom = `workspace_${payload.workspaceId}`;
+    const accessRevoked =
+      payload.action === 'removed' || payload.member?.status === 'DISABLED';
+    const channelMemberships = await this.prisma.channelMember.findMany({
+      where: {
+        userId: payload.targetUserId,
+        channel: { workspaceId: payload.workspaceId },
+      },
+      select: { channelId: true },
+    });
+    const rooms = [
+      workspaceRoom,
+      ...channelMemberships.map(({ channelId }) => `channel_${channelId}`),
+    ];
+
+    if (accessRevoked) {
+      for (const room of rooms) {
+        this.server.in(userRoom).socketsLeave(room);
+      }
+    } else if (payload.member?.status === 'ACTIVE') {
+      for (const room of rooms) {
+        this.server.in(userRoom).socketsJoin(room);
+      }
+    }
+
+    this.server
+      .to(workspaceRoom)
+      .to(userRoom)
+      .emit(WS_EVENTS.WORKSPACE_MEMBER_UPDATED, payload);
   }
 
   @OnEvent(INTERNAL_EVENTS.FRIENDSHIP_CHANGED)
