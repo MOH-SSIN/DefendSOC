@@ -1,7 +1,6 @@
-import { Bell } from "lucide-react";
-
 import Avatar from "@/components/ui/Avatar";
 import { useAuth } from "@/hooks/useAuth";
+import { NotificationBell } from "@/features/global/notifications/components/NotificationBell";
 
 import { useWorkspace } from "@/hooks/useWorkspace";
 
@@ -17,24 +16,8 @@ export default function WorkspaceTopbar() {
             bg-topbar/80 px-8 backdrop-blur-xl max-[860px]:px-4
         ">
 
-			{/* Notifications */}
-			<button
-				type="button"
-				aria-label="Notifications"
-				className="
-                    relative grid h-[42px] w-[42px] place-items-center
-                    rounded-[11px] border border-border bg-card
-                    text-text-muted transition-colors hover:border-white/[0.19] hover:text-text
-                "
-			>
-				<Bell size={20} strokeWidth={1.7} />
-
-				<span className="
-                    absolute right-[8px] top-[8px] h-2 w-2
-                    rounded-full border-2 border-card
-                    bg-warning shadow-[0_0_8px_#ffa62b]
-                " />
-			</button>
+			{/* Shared global notification state and dropdown */}
+			<NotificationBell />
 
 			{/* Current user */}
 			<div className="
