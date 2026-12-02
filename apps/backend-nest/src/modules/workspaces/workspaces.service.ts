@@ -136,9 +136,9 @@ export class WorkspacesService {
                 workspace: result,
             };
         } catch (dbError) {
-            await this.removeTokenFromFastApi(authToken).catch((err) =>
-                console.error('Failed to rollback token in FastAPI:', err),
-            );
+            // await this.removeTokenFromFastApi(authToken).catch((err) =>
+            //     console.error('Failed to rollback token in FastAPI:', err),
+            // );
             throw dbError;
         }
     }
@@ -269,7 +269,7 @@ export class WorkspacesService {
             throw new NotFoundException('Workspace not found');
         }
 
-        await this.removeTokenFromFastApi(workspace.authToken);
+        // await this.removeTokenFromFastApi(workspace.authToken);
 
         try {
 

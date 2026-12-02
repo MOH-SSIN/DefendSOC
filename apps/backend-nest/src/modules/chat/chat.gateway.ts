@@ -191,7 +191,8 @@ export class ChatGateway
     targetUserId: string;
     type: string;
     senderId?: string;
-    senderUsername: string;
+    senderUsername?: string;
+    referenceId?: string;
   }) {
     this.server
       .to(`user_${payload.targetUserId}`)

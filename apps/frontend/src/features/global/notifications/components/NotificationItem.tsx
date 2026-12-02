@@ -106,6 +106,53 @@ export function NotificationItem({
   const markGroupAsRead = async () => {
     await Promise.allSettled(targetIds.map((id) => onMarkAsRead(id)));
   };
+  const invitationId = notification.invitationId ?? notification.referenceId;
+  const canRespondWorkspaceInvite =
+    notification.type === 'WORKSPACE_INVITE' && Boolean(invitationId);
+
+  const handleWorkspaceInviteAction = async (
+    e: MouseEvent<HTMLButtonElement>,
+    action: 'accept' | 'reject',
+  ) => {
+    e.stopPropagation();
+    if (isProcessing || !invitationId) return;
+
+    setActiveAction(action === 'accept' ? 'ACCEPT' : 'REJECT');
+    setActionError(null);
+
+    try {
+      const res = await fetch(
+        `/api/v1/invitations/${invitationId}/${action}`,
+        {
+          method: 'POST', // Match Dev 2's controller verb (POST or PATCH)
+          credentials: 'include',
+        },
+      );
+
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(
+          errBody.message || `Failed to ${action} workspace invitation`,
+        );
+      }
+
+      await onMarkAsRead(notification.id);
+      window.dispatchEvent(new CustomEvent('defendsoc:invitations-updated'));
+
+      onClose?.();
+      if (action === 'accept') {
+        navigate('/workspaces');
+      }
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to respond to workspace invitation',
+      );
+    } finally {
+      setActiveAction(null);
+    }
+  };
 
   const handleFriendRequestAction = async (
     e: MouseEvent<HTMLButtonElement>,
@@ -268,6 +315,38 @@ export function NotificationItem({
               type="button"
               disabled={isProcessing}
               onClick={(e) => void handleFriendRequestAction(e, 'REJECTED')}
+              className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-3 py-1 text-[11px] font-medium text-slate-300 ring-1 ring-slate-700 transition hover:bg-rose-500/20 hover:text-rose-300 hover:ring-rose-500/40 disabled:opacity-50"
+            >
+              {activeAction === 'REJECT' ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <X className="h-3 w-3" />
+              )}
+              Decline
+            </button>
+          </div>
+        )}
+
+        {/* Inline Action Buttons for Workspace Invites */}
+        {canRespondWorkspaceInvite && (
+          <div className="mt-2.5 flex items-center gap-2">
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={(e) => void handleWorkspaceInviteAction(e, 'accept')}
+              className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/20 px-3 py-1 text-[11px] font-medium text-amber-300 ring-1 ring-amber-500/40 transition hover:bg-amber-500/30 disabled:opacity-50"
+            >
+              {activeAction === 'ACCEPT' ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Check className="h-3 w-3" />
+              )}
+              Accept
+            </button>
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={(e) => void handleWorkspaceInviteAction(e, 'reject')}
               className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-3 py-1 text-[11px] font-medium text-slate-300 ring-1 ring-slate-700 transition hover:bg-rose-500/20 hover:text-rose-300 hover:ring-rose-500/40 disabled:opacity-50"
             >
               {activeAction === 'REJECT' ? (
