@@ -1,5 +1,8 @@
 import LandingNavbar from "../components/LandingNavbar";
 import HeroSection from "../components/HeroSection";
+import SolutionsSection from "../components/SolutionsSection";
+import WhyUsSection from "../components/WhyUsSection";
+import JourneySection from "../components/JourneySection";
 import LandingFooter from "../components/LandingFooter";
 
 export default function LandingPage()
@@ -11,8 +14,9 @@ export default function LandingPage()
 
             <main>
                 <HeroSection />
-
-                {/* Les autres sections seront ajoutees ici */}
+                <SolutionsSection />
+                <WhyUsSection />
+                <JourneySection />
             </main>
 
             <LandingFooter />
