@@ -17,33 +17,33 @@ interface Reason {
 const REASONS: Reason[] = [
     {
         icon: Zap,
-        title: "Real-time ingestion",
+        title: "Instant data ingestion",
         description:
-            "Wazuh alerts and logs are correlated and stored the moment they arrive — no polling delay, no batch imports.",
+            "Wazuh alerts and logs are correlated and stored the moment they arrive. There is no polling delay and no waiting for batch imports.",
         stat: "<1s",
         statLabel: "alert latency",
     },
     {
         icon: Lock,
-        title: "Role-based isolation",
+        title: "Strict role separation",
         description:
-            "Three enforced roles ensure analysts see logs and alerts, admins manage triage, and owners control the workspace.",
+            "Three enforced roles keep boundaries clear: analysts view logs and alerts, admins handle triage, and owners govern the workspace.",
         stat: "3",
         statLabel: "RBAC roles",
     },
     {
         icon: Globe,
-        title: "Deploy anywhere",
+        title: "Run it anywhere",
         description:
-            "Fully containerized with Docker Compose. Run it on a cloud VM, an on-prem server, or a laptop — same stack everywhere.",
+            "The entire platform is containerized with Docker Compose. Launch it on a cloud VM, an on-premises server or a local laptop with the same configuration.",
         stat: "1",
         statLabel: "command to deploy",
     },
     {
         icon: LayoutDashboard,
-        title: "Single console",
+        title: "One unified console",
         description:
-            "Dashboard, alerts, logs, chat and docs in one interface. No tab-switching between Kibana, Slack and a wiki.",
+            "Dashboard, alerts, logs, chat and documentation live in a single interface. Stop switching between Kibana, Slack and a wiki.",
         stat: "6",
         statLabel: "tools replaced",
     },
@@ -55,13 +55,13 @@ export default function WhyUsSection() {
             <div className="mx-auto w-full max-w-[1100px] px-6">
                 <div className="mb-14 max-w-[540px]">
                     <p className="text-[13px] font-semibold uppercase tracking-[0.28em] text-[#3b6fe0]">
-                        Why choose us
+                        Why DefendSOC
                     </p>
                     <h2 className="mb-4 mt-3 text-[clamp(28px,4vw,40px)] font-bold leading-[1.15] tracking-[-0.01em] text-[#e9ecff]">
-                        Built for security teams,<br className="hidden min-[600px]:block" /> not just security tools
+                        Designed for security teams,<br className="hidden min-[600px]:block" /> not just security software
                     </h2>
                     <p className="text-[16px] leading-relaxed text-[#9aa0c3]">
-                        Most SIEM dashboards show data. DefendSOC gives your team a workspace to act on it together.
+                        Most SIEM dashboards display data. DefendSOC gives your team a shared workspace to act on it together.
                     </p>
                 </div>
 

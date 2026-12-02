@@ -19,44 +19,44 @@ const STEPS: Step[] = [
     {
         icon: UserPlus,
         number: "01",
-        title: "Create a workspace",
+        title: "Set up your workspace",
         description:
-            "Sign up, name your workspace and invite your team. Roles are assigned during invitation — Owner, SOC Admin or Analyst.",
+            "Register an account, pick a workspace name and bring your team on board. Each invitation assigns a role: Owner, SOC Admin or Analyst.",
     },
     {
         icon: Server,
         number: "02",
-        title: "Connect Wazuh agents",
+        title: "Link your Wazuh manager",
         description:
-            "Point your Wazuh manager at DefendSOC. Logs and alerts start flowing in through the correlation engine automatically.",
+            "Configure your Wazuh instance to forward data to DefendSOC. Alerts and logs begin arriving through the correlation engine within seconds.",
     },
     {
         icon: LayoutDashboard,
         number: "03",
-        title: "Monitor the dashboard",
+        title: "Watch the live dashboard",
         description:
-            "Real-time charts show alert volume, type breakdown and trends. Filter by date range and export reports to CSV.",
+            "Visual charts display alert counts, category breakdowns and trend lines in real time. Adjust the date range or export to CSV whenever you need a snapshot.",
     },
     {
         icon: Bell,
         number: "04",
-        title: "Triage alerts",
+        title: "Prioritize incoming alerts",
         description:
-            "New alerts land in the pipeline. SOC admins acknowledge, investigate or mark false positives — the status updates live for everyone.",
+            "Fresh alerts appear in a shared pipeline. SOC admins can acknowledge, escalate or flag false positives, and every status change is visible to the whole team.",
     },
     {
         icon: Search,
         number: "05",
-        title: "Investigate in logs",
+        title: "Dig into the raw logs",
         description:
-            "Pivot from an alert to raw logs. Search by IP, source or keyword and correlate events across agents and time windows.",
+            "Jump from any alert straight to the underlying log entries. Filter by IP, source or keyword to correlate events across agents and time windows.",
     },
     {
         icon: CheckCircle,
         number: "06",
-        title: "Resolve and document",
+        title: "Close out and record findings",
         description:
-            "Mark the alert resolved, discuss findings in SOC chat and update the runbook docs so the next analyst is faster.",
+            "Mark the alert as resolved, share your analysis in the SOC chat and update the runbook so the next analyst can respond even faster.",
     },
 ];
 
@@ -69,10 +69,10 @@ export default function JourneySection() {
                         How it works
                     </p>
                     <h2 className="mx-auto mb-4 mt-3 max-w-[520px] text-[clamp(28px,4vw,40px)] font-bold leading-[1.15] tracking-[-0.01em] text-[#e9ecff]">
-                        From sign-up to resolved incident
+                        Your path from setup to resolution
                     </h2>
                     <p className="mx-auto max-w-[480px] text-[16px] leading-relaxed text-[#9aa0c3]">
-                        Six steps from creating your workspace to closing your first alert.
+                        Go from an empty workspace to a fully closed incident in six straightforward steps.
                     </p>
                 </div>
 

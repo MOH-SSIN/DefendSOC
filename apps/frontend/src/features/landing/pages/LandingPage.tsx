@@ -14,9 +14,9 @@ export default function LandingPage()
 
             <main>
                 <HeroSection />
+                <JourneySection />
                 <SolutionsSection />
                 <WhyUsSection />
-                <JourneySection />
             </main>
 
             <LandingFooter />
