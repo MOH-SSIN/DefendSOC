@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { disableTwoFactor } from "@/features/auth/services/auth.service";
@@ -11,16 +12,16 @@ interface TwoFactorDisableModalProps
 
 // Shared styles
 const modalClass =
-    "w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#ffffff14] bg-[#0b0c24] p-6 shadow-2xl";
+    "w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#ffffff14] bg-modal p-6 shadow-2xl";
 
 const inputClass =
-    "w-full rounded-lg border border-[#ffffff14] bg-[#050514] px-4 py-3 text-white outline-none transition-colors focus:border-blue-500 disabled:opacity-50";
+    "w-full rounded-lg border border-[#ffffff14] bg-[#050514] px-4 py-3 text-text outline-none transition-colors focus:border-primary disabled:opacity-50";
 
 const cancelButtonClass =
-    "rounded-lg border border-[#ffffff14] px-4 py-3 text-sm font-medium text-[#e9ecff] transition-colors hover:bg-white/5 disabled:opacity-50";
+    "rounded-lg border border-[#ffffff14] px-4 py-3 text-sm font-medium text-text transition-colors hover:bg-white/5 disabled:opacity-50";
 
 const disableButtonClass =
-    "rounded-lg bg-red-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50";
+    "rounded-lg bg-danger px-5 py-3 text-sm font-semibold text-text transition-colors hover:bg-danger/85 disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function TwoFactorDisableModal({
     isOpen,
@@ -83,14 +84,14 @@ export default function TwoFactorDisableModal({
 
     if (!isOpen) return null;
 
-    return (
+    return createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
 
             <div className={modalClass}>
 
                 {/* Header */}
                 <div className="mb-6 flex items-center justify-between gap-4">
-                    <h2 className="text-xl font-semibold tracking-tight text-[#e9ecff]">
+                    <h2 className="text-xl font-semibold tracking-tight text-text">
                         Disable Two-Factor Authentication
                     </h2>
 
@@ -99,7 +100,7 @@ export default function TwoFactorDisableModal({
                         onClick={onClose}
                         disabled={isLoading}
                         aria-label="Close modal"
-                        className="shrink-0 text-xl text-[#9aa0c3] transition-colors hover:text-white disabled:opacity-50"
+                        className="shrink-0 text-xl text-text-muted transition-colors hover:text-text disabled:opacity-50"
                     >
                         ✕
                     </button>
@@ -110,7 +111,7 @@ export default function TwoFactorDisableModal({
                     className="flex flex-col gap-5"
                 >
 
-                    <p className="text-sm leading-relaxed text-[#9aa0c3]">
+                    <p className="text-sm leading-relaxed text-text-muted">
                         Enter your authenticator code to disable
                         two-factor authentication.
                     </p>
@@ -119,7 +120,7 @@ export default function TwoFactorDisableModal({
                     <div className="flex flex-col gap-2">
                         <label
                             htmlFor="disable-2fa-code"
-                            className="text-sm font-medium text-[#e9ecff]"
+                            className="text-sm font-medium text-text"
                         >
                             Authentication Code
                         </label>
@@ -149,7 +150,7 @@ export default function TwoFactorDisableModal({
                     <div className="flex flex-col gap-2">
                         <label
                             htmlFor="disable-2fa-password"
-                            className="text-sm font-medium text-[#e9ecff]"
+                            className="text-sm font-medium text-text"
                         >
                             Password (Optional)
                         </label>
@@ -173,7 +174,7 @@ export default function TwoFactorDisableModal({
                     {error && (
                         <p
                             role="alert"
-                            className="text-sm text-red-400"
+                            className="text-sm text-danger-text"
                         >
                             {error}
                         </p>
@@ -204,5 +205,7 @@ export default function TwoFactorDisableModal({
                 </form>
             </div>
         </div>
+        ,
+        document.body
     );
 }

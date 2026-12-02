@@ -43,7 +43,7 @@ export default function FormField(
         <div className="flex w-full flex-col gap-1.5">
             <label
                 htmlFor={name}
-                className="text-sm font-medium text-gray-300"
+                className="text-sm font-medium text-text-muted"
             >
                 {label}
             </label>
@@ -61,7 +61,7 @@ export default function FormField(
                     disabled={disabled}
                     aria-invalid={!!error}
                     aria-describedby={error ? `${name}-error` : undefined}
-                    className={`w-full rounded-lg border bg-gray-900 p-3 text-white placeholder-gray-400 outline-none transition-colors focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50 ${
+                    className={`w-full rounded-lg border bg-gray-900 p-3 text-text placeholder-gray-400 outline-none transition-colors focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50 ${
                         error
                             ? "border-red-500"
                             : "border-gray-700"
@@ -78,7 +78,7 @@ export default function FormField(
                                 ? "Hide password"
                                 : "Show password"
                         }
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 transition-colors hover:text-white"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted transition-colors hover:text-text"
                     >
                         {isPasswordVisible ? (
                             <EyeOff size={20} />

@@ -72,7 +72,7 @@ export default function TwoFactorModal({
                 aria-modal="true"
                 aria-labelledby="two-factor-title"
                 className="relative w-full max-w-md rounded-2xl border
-                    border-gray-700 bg-[#111827] p-6 text-white shadow-2xl"
+                    border-border bg-modal p-6 text-text shadow-2xl"
                 onClick={(event) => event.stopPropagation()}
             >
                 <button
@@ -80,8 +80,8 @@ export default function TwoFactorModal({
                     onClick={onClose}
                     disabled={isLoading}
                     aria-label="Close two-factor verification"
-                    className="absolute right-4 top-4 text-gray-400
-                        hover:text-white disabled:opacity-50"
+                    className="absolute right-4 top-4 text-text-muted
+                        hover:text-text disabled:opacity-50"
                 >
                     ✕
                 </button>
@@ -98,7 +98,7 @@ export default function TwoFactorModal({
                             Two-Factor Authentication
                         </h2>
 
-                        <p className="mt-2 text-sm text-gray-400">
+                        <p className="mt-2 text-sm text-text-muted">
                             Enter the 6-digit code from your authenticator app.
                         </p>
                     </div>

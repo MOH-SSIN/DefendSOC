@@ -1,10 +1,13 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import DataLoader from "@/components/ui/DataLoader";
+import DataError from "@/components/ui/DataError";
 import { getLogs, getLogFilters } from "../services/logs.service";
 import LogsFilters from "../components/LogsFilters";
 import LogsTable from "../components/LogsTable";
 import type { LogsQueryParams } from "../types/logs.types";
+import { CUSTOM_RANGE_VALUE } from "../types/logs.types";
 
 const PER_PAGE = 15;
 const REFETCH_INTERVAL_MS = 30_000;
@@ -28,20 +31,26 @@ export default function LogDetailsPage() {
     const [eventType, setEventType] = useState("");
     const [source, setSource] = useState("");
     const [timeMinutes, setTimeMinutes] = useState<number | null>(null);
+    const [dateFrom, setDateFrom] = useState("");
+    const [dateTo, setDateTo] = useState("");
     const [page, setPage] = useState(1);
 
     const debouncedSearch = useDebounce(search, 300);
+
+    const isCustomRange = timeMinutes === CUSTOM_RANGE_VALUE;
 
     const params = useMemo<LogsQueryParams>(
         () => ({
             q: debouncedSearch || undefined,
             event_type: eventType || undefined,
             source: source || undefined,
-            minutes: timeMinutes ?? undefined,
+            minutes: isCustomRange ? undefined : (timeMinutes ?? undefined),
+            date_from: isCustomRange && dateFrom ? new Date(dateFrom).toISOString() : undefined,
+            date_to: isCustomRange && dateTo ? new Date(dateTo).toISOString() : undefined,
             page,
             per_page: PER_PAGE,
         }),
-        [debouncedSearch, eventType, source, timeMinutes, page],
+        [debouncedSearch, eventType, source, timeMinutes, isCustomRange, dateFrom, dateTo, page],
     );
 
     const { data, isPending, isError } = useQuery({
@@ -76,6 +85,20 @@ export default function LogDetailsPage() {
 
     const handleTimeChange = useCallback((v: number | null) => {
         setTimeMinutes(v);
+        if (v !== CUSTOM_RANGE_VALUE) {
+            setDateFrom("");
+            setDateTo("");
+        }
+        resetPage();
+    }, [resetPage]);
+
+    const handleDateFromChange = useCallback((v: string) => {
+        setDateFrom(v);
+        resetPage();
+    }, [resetPage]);
+
+    const handleDateToChange = useCallback((v: string) => {
+        setDateTo(v);
         resetPage();
     }, [resetPage]);
 
@@ -96,7 +119,7 @@ export default function LogDetailsPage() {
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }, [data]);
 
-    if (isError) return <div className="p-6 text-red-400">Failed to load logs</div>;
+    if (isError) return <DataError title="Failed to load logs" message="Could not fetch log entries. The SIEM backend might be unavailable or your session may have expired." queryKey={["logs", slug]} />;
 
     return (
         <div className="w-full pt-8">
@@ -130,12 +153,16 @@ export default function LogDetailsPage() {
                 onSourceChange={handleSourceChange}
                 timeMinutes={timeMinutes}
                 onTimeChange={handleTimeChange}
+                dateFrom={dateFrom}
+                dateTo={dateTo}
+                onDateFromChange={handleDateFromChange}
+                onDateToChange={handleDateToChange}
                 filters={filters}
                 onExport={handleExport}
             />
 
             {isPending && !data ? (
-                <div className="p-6 text-[#9aa0c3]">Loading logs…</div>
+                <DataLoader message="Loading logs..." rows={5} />
             ) : data ? (
                 <LogsTable
                     logs={data.items}

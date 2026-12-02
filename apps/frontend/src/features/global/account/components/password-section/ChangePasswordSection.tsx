@@ -75,7 +75,7 @@ return (
         <div className="flex flex-col gap-2">
             <label
                 htmlFor="old-password"
-                className="text-sm font-medium text-[#e9ecff]"
+                className="text-sm font-medium text-text"
             >
                 Current Password
             </label>
@@ -91,8 +91,8 @@ return (
                     disabled={isLoading}
                     className="h-[50px] w-full rounded-[10px] border
                         border-[#ffffff14] bg-[#050514] px-4 pr-12 text-sm
-                        text-[#e9ecff] outline-none transition-colors
-                        placeholder:text-[#777fA8] focus:border-blue-500
+                        text-text outline-none transition-colors
+                        placeholder:text-text-faint focus:border-primary
                         disabled:opacity-50"
                 />
 
@@ -102,7 +102,7 @@ return (
                     disabled={isLoading}
                     aria-label={showOldPassword ? "Hide password" : "Show password"}
                     className="absolute right-4 top-1/2 -translate-y-1/2
-                        text-[#9aa0c3] transition-colors hover:text-white
+                        text-text-muted transition-colors hover:text-text
                         disabled:opacity-50"
                 >
                     {showOldPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -114,7 +114,7 @@ return (
         <div className="flex flex-col gap-2">
             <label
                 htmlFor="new-password"
-                className="text-sm font-medium text-[#e9ecff]"
+                className="text-sm font-medium text-text"
             >
                 New Password
             </label>
@@ -130,8 +130,8 @@ return (
                     disabled={isLoading}
                     className="h-[50px] w-full rounded-[10px] border
                         border-[#ffffff14] bg-[#050514] px-4 pr-12 text-sm
-                        text-[#e9ecff] outline-none transition-colors
-                        placeholder:text-[#777fA8] focus:border-blue-500
+                        text-text outline-none transition-colors
+                        placeholder:text-text-faint focus:border-primary
                         disabled:opacity-50"
                 />
 
@@ -141,7 +141,7 @@ return (
                     disabled={isLoading}
                     aria-label={showNewPassword ? "Hide password" : "Show password"}
                     className="absolute right-4 top-1/2 -translate-y-1/2
-                        text-[#9aa0c3] transition-colors hover:text-white
+                        text-text-muted transition-colors hover:text-text
                         disabled:opacity-50"
                 >
                     {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -153,7 +153,7 @@ return (
         <div className="flex flex-col gap-2">
             <label
                 htmlFor="confirm-password"
-                className="text-sm font-medium text-[#e9ecff]"
+                className="text-sm font-medium text-text"
             >
                 Confirm New Password
             </label>
@@ -169,8 +169,8 @@ return (
                     disabled={isLoading}
                     className="h-[50px] w-full rounded-[10px] border
                         border-[#ffffff14] bg-[#050514] px-4 pr-12 text-sm
-                        text-[#e9ecff] outline-none transition-colors
-                        placeholder:text-[#777fA8] focus:border-blue-500
+                        text-text outline-none transition-colors
+                        placeholder:text-text-faint focus:border-primary
                         disabled:opacity-50"
                 />
 
@@ -180,7 +180,7 @@ return (
                     disabled={isLoading}
                     aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                     className="absolute right-4 top-1/2 -translate-y-1/2
-                        text-[#9aa0c3] transition-colors hover:text-white
+                        text-text-muted transition-colors hover:text-text
                         disabled:opacity-50"
                 >
                     {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -193,9 +193,9 @@ return (
             <button
                 type="submit"
                 disabled={isLoading}
-                className="rounded-[11px] bg-blue-600 px-7 py-3
-                    text-sm font-semibold text-white
-                    transition-colors hover:bg-blue-500
+                className="rounded-[11px] bg-primary px-7 py-3
+                    text-sm font-semibold text-text
+                    transition-colors hover:bg-primary-hover
                     disabled:cursor-not-allowed disabled:opacity-50"
             >
                 {isLoading ? "Updating..." : "Update Password"}

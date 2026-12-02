@@ -100,8 +100,8 @@ function AvatarUpload({
                     aria-label="Change avatar"
                     className="absolute bottom-0 right-0 flex h-9 w-9
                         items-center justify-center rounded-full
-                        border-2 border-[#111827] bg-blue-600
-                        text-white transition-colors hover:bg-blue-500
+                        border-2 border-[#111827] bg-primary
+                        text-text transition-colors hover:bg-primary-hover
                         disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <svg
@@ -132,13 +132,13 @@ function AvatarUpload({
                 className="hidden"
             />
 
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-text-muted">
                 PNG or JPG · Max 2 MB
             </p>
 
             {/* Message d'erreur */}
             {error && (
-                <p role="alert" className="text-center text-xs text-red-400">
+                <p role="alert" className="text-center text-xs text-danger-text">
                     {error}
                 </p>
             )}
