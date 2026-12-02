@@ -13,7 +13,7 @@ from ...schema import WorkspaceCtx
 
 router = APIRouter()
 
-VALID_STATUS = {"new", "acknowledged", "investigating", "resolved"}
+VALID_STATUS = {"new", "acknowledged", "investigating", "resolved", "false_positive"}
 
 
 class StatusUpdate(BaseModel):
@@ -82,7 +82,7 @@ def set_alert_status(
     ctx: WorkspaceCtx = Depends(require_workspace_access),
     session: Session = Depends(get_session),
 ):
-    if ctx.role != "soc_admin":
+    if ctx.role != "SOC_ADMIN":
         raise HTTPException(status_code=403, detail="Only the SOC admin can change status")
     if payload.status not in VALID_STATUS:
         raise HTTPException(status_code=422, detail="invalid status")
