@@ -143,6 +143,7 @@ export function NotificationItem({
       window.dispatchEvent(new CustomEvent('defendsoc:invitations-updated'));
 
       if (action === 'accept') {
+        window.dispatchEvent(new CustomEvent('defendsoc:workspaces-updated'));
         onClose?.();
         navigate('/workspaces');
       }

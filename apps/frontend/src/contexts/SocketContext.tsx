@@ -247,6 +247,11 @@ export function SocketProvider({ children }: { children: ReactNode }) {
           detail: payload,
         }),
       );
+      window.dispatchEvent(
+        new CustomEvent('defendsoc:workspaces-updated', {
+          detail: payload,
+        }),
+      );
     };
 
     const handleOnlineUsersList = (
