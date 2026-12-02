@@ -12,7 +12,10 @@ import {
 } from 'lucide-react';
 import { dmService } from '@/features/global/dm/services/friends-dms.service';
 import type { NotificationType } from '../types/notification.types';
-import type { GroupedNotification } from '../utils/groupNotifications';
+import {
+  extractSenderUsernameFromNotification,
+  type GroupedNotification,
+} from '../utils/groupNotifications';
 import {
   acceptInvitation,
   rejectInvitation,
@@ -79,6 +82,21 @@ function getCategoryStyle(type: NotificationType) {
         label: 'SYSTEM',
       };
   }
+}
+
+function getDirectMessagePath(notification: GroupedNotification): string {
+  const params = new URLSearchParams();
+  const senderId = notification.senderId ?? notification.sender?.id;
+  const senderUsername = extractSenderUsernameFromNotification(notification);
+
+  if (senderId) {
+    params.set('friendId', senderId);
+  } else if (senderUsername) {
+    params.set('friendUsername', senderUsername);
+  }
+
+  const search = params.toString();
+  return search ? `/friends-dms?${search}` : '/friends-dms';
 }
 
 export function NotificationItem({
@@ -220,10 +238,14 @@ export function NotificationItem({
       setIsMarkingRead(false);
     }
 
-    if (
-      notification.type === 'FRIEND_REQUEST'
-    ) {
+    if (notification.type === 'FRIEND_REQUEST') {
       window.dispatchEvent(new Event('defendsoc:friends-updated'));
+    }
+
+    if (notification.type === 'CHAT_MENTION') {
+      navigate(getDirectMessagePath(notification));
+      onClose?.();
+      return;
     }
 
     if (notification.link) {
@@ -238,7 +260,6 @@ export function NotificationItem({
         onClose?.();
         break;
       case 'FRIEND_REQUEST':
-      case 'CHAT_MENTION':
         navigate('/friends-dms');
         onClose?.();
         break;
