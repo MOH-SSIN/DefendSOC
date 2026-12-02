@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { OperatorProfile } from '@/features/global/dm/types/dm.types';
+import type { OperatorProfile } from '@/features/global/dm/types/friends-dms.types';
 
 export default function UserAvatar({
     operator,

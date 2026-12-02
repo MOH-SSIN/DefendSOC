@@ -83,6 +83,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
       FRONTEND_URL: ${FRONTEND_URL}
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:5173,https://localhost}"
+
     volumes:
       - uploads_nest:/app/apps/backend-nest/uploads
     networks:

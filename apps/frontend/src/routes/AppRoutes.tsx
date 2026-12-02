@@ -25,7 +25,7 @@ import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
 import WorkspacesPage from '@/features/global/workspaces/pages/WorkspacesPage';
 import AccountPage from '@/features/global/account/pages/AccountPage';
 import NotificationsPage from '@/features/global/notifications/pages/NotificationsPage';
-import DMPage from '@/features/global/dm/pages/DMPage';
+import {DMPage} from '@/features/global/dm/pages/DMPage';
 
 // Workspace pages
 import WorkspaceDashboardPage from '@/features/workspace/dashboard/pages/WorkspaceDashboardPage';

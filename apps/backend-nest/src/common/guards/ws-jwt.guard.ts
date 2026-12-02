@@ -11,11 +11,14 @@ export type SocketMiddleware = (client: Socket, next: (err?: Error) => void) => 
 
 function extractCookieToken(cookieHeader?: string, cookieName = 'access_token'): string | undefined {
   if (!cookieHeader) return undefined;
+  const prefix = `${cookieName}=`;
   const match = cookieHeader
     .split(';')
-    .map((c) => c.trim())
-    .find((c) => c.startsWith(`${cookieName}=`));
-  return match ? decodeURIComponent(match.split('=')[1]) : undefined;
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+
+  if (!match) return undefined;
+  return decodeURIComponent(match.slice(prefix.length));
 }
 
 export const createWsJwtMiddleware = (jwtService: JwtService): SocketMiddleware => {
@@ -24,35 +27,27 @@ export const createWsJwtMiddleware = (jwtService: JwtService): SocketMiddleware 
       const authHeader = client.handshake.headers?.authorization;
       const cookieHeader = client.handshake.headers?.cookie;
 
-      // 1. Check httpOnly cookie first (Browser), then auth payload / Bearer header (Postman)
       const token =
         extractCookieToken(cookieHeader, 'access_token') ||
-        (client.handshake.auth?.token as string) ||
-        (authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : undefined);
+        (client.handshake.auth?.token as string | undefined) ||
+        (authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined);
 
       if (!token) {
-        console.warn(`❌ [Socket ${client.id}] Connection rejected: No token provided`);
-        return next(new Error('Unauthorized: No token provided'));
+        return next(new Error('Unauthorized: No authentication token provided'));
       }
 
-      // 2. Verify signature using the shared JWT_SECRET
-      const decodedPayload = jwtService.verify(token, {
+      const decoded = jwtService.verify<{ sub?: string; id?: string; userId?: string }>(token, {
         secret: process.env.JWT_SECRET,
       });
 
-      const actualUserId = decodedPayload.sub || decodedPayload.id || decodedPayload.userId;
-
-      if (!actualUserId) {
-        console.warn(`❌ [Socket ${client.id}] Connection rejected: Malformed JWT payload`);
-        return next(new Error('Unauthorized: Malformed JWT payload'));
+      const userId = decoded.sub || decoded.id || decoded.userId;
+      if (!userId) {
+        return next(new Error('Unauthorized: Invalid JWT payload'));
       }
 
-      // 3. Attach verified userId to socket RAM
-      client.data.userId = actualUserId;
-      console.log(`🛡️ JWT Verified: Authenticated socket [${client.id}] for userId=${actualUserId}`);
+      client.data.userId = userId;
       next();
-    } catch (error) {
-      console.error(`❌ [Socket ${client.id}] Connection rejected: ${(error as Error).message}`);
+    } catch {
       next(new Error('Unauthorized: Invalid or expired token'));
     }
   };
