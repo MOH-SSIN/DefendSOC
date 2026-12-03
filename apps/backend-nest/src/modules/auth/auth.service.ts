@@ -655,7 +655,7 @@ export class AuthService
             const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
             
             if (!isPasswordValid)
-                throw new UnauthorizedException('Invalid password');
+                throw new BadRequestException('Invalid password');
         }
 
         // const isCodeValid = await this.twoFactorService.verifyCode(user.twoFactorSecret, dto.code);
