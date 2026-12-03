@@ -640,9 +640,8 @@ export class UsersService {
                 `Your verification code is ${otpCode} It expires in 2 minutes.`,
             )
         }
-        catch (error) {
-            console.error('Failed to send email change OTP:', error);
-
+        catch (error) 
+        {
             await this.clearOtp(userId);
 
             throw new HttpException('Unable to send the verification email. Please try again.',

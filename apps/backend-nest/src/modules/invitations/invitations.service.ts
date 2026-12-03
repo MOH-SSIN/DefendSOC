@@ -66,7 +66,7 @@ export class InvitationsService {
 
     if (senderRole === 'SOC_ADMIN' && role !== 'ANALYST') {
       throw new ForbiddenException(
-        'SOC_ADMIN can only invite users as ANALYST.',
+        'SOC Admin can only invite users as ANALYST.',
       );
     }
 
@@ -142,7 +142,7 @@ export class InvitationsService {
 
       if (existingAdmin || pendingAdminInvitation) {
         throw new BadRequestException(
-          'A SOC_ADMIN already exists or has already been invited to this workspace.',
+          'A SOC Admin already exists or has already been invited to this workspace.',
         );
       }
     }

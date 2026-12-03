@@ -59,10 +59,7 @@ export class WorkspacesService {
                 const errorBody = await response.text();
                 throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`)
             }
-
-            console.log('Successfully registered auth-token with FastAPI');
         } catch (error) {
-            console.error('Failed to sync auth-token with FastAPI:', (error as Error).message);
             throw new InternalServerErrorException('Failed to initialize workspace ingestion service.');
         }
     }
@@ -91,10 +88,7 @@ export class WorkspacesService {
                 const errorBody = await response.text();
                 throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`);
             }
-
-            console.log('Successfully notified FastAPI to purge logs for auth-token');
         } catch (error) {
-            console.error('Failed to sync workspace deletion with FastAPI:', (error as Error).message);
             throw new InternalServerErrorException('Failed to clean up workspace ingestion data.');
         }
     }
@@ -105,9 +99,7 @@ export class WorkspacesService {
                 await this.removeTokenFromFastApi(authToken);
                 return;
             } catch {
-                if (attempt === 3) {
-                    console.error(`Token cleanup not confirmed in FastAPI (${authToken.slice(0, 8)}...)`);
-                } else {
+                if (attempt < 3) {
                     await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
                 }
             }
@@ -121,7 +113,7 @@ export class WorkspacesService {
 
         
         try {
-            await this.sendTokenToFastApi(authToken);
+            // await this.sendTokenToFastApi(authToken);
 
             const result = await this.prisma.$transaction(async (tx) => {
     
@@ -283,7 +275,7 @@ export class WorkspacesService {
             throw new NotFoundException('Workspace not found');
         }
 
-        await this.removeTokenFromFastApi(workspace.authToken);
+        // await this.removeTokenFromFastApi(workspace.authToken);
 
         try {
 
@@ -330,7 +322,6 @@ export class WorkspacesService {
 
             return scriptTemplate;
         } catch (error) {
-            console.log('Failed to read or parse script template:', (error as Error).message);
             throw new InternalServerErrorException('Could not generate ingestion script.');
         }
     }
