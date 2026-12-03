@@ -23,7 +23,7 @@ interface FriendsSidebarProps {
   pendingRequests: FriendshipRecord[];
   onlineUsers: Set<string>;
   selectedFriendId: string | null;
-  unreadCountsByFriendId?: Record<string, number>;
+  unreadCountsByFriendId: Record<string, number>;
   isLoading: boolean;
   onSelectFriend: (friend: OperatorProfile) => void;
   onOpenAddModal: () => void;
@@ -38,7 +38,7 @@ export function FriendsSidebar({
   pendingRequests,
   onlineUsers,
   selectedFriendId,
-  unreadCountsByFriendId = {},
+  unreadCountsByFriendId,
   isLoading,
   onSelectFriend,
   onOpenAddModal,

@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Socket } from 'socket.io-client';
-import { getChatSocket } from '@/lib/socket';
+import { acquireChatSocket, releaseChatSocket } from '@/lib/socket';
 import { useAuth } from '@/hooks/useAuth';
 import type { AppNotification } from '@/features/global/notifications/types/notification.types';
 
@@ -149,7 +149,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const activeSocket = getChatSocket();
+    const activeSocket = acquireChatSocket(user.id);
     setSocket(activeSocket);
 
     const handleConnect = () => {
@@ -247,6 +247,11 @@ export function SocketProvider({ children }: { children: ReactNode }) {
           detail: payload,
         }),
       );
+      window.dispatchEvent(
+        new CustomEvent('defendsoc:workspaces-updated', {
+          detail: payload,
+        }),
+      );
     };
 
     const handleOnlineUsersList = (
@@ -310,7 +315,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       activeSocket.off('online_users_list', handleOnlineUsersList);
       activeSocket.off('presence.update', handlePresenceUpdate);
       activeSocket.off('dm.incoming', handleDmIncoming);
-      activeSocket.disconnect();
+      releaseChatSocket(activeSocket, user.id);
     };
   }, [user?.id, refreshNotifications]);
 

@@ -21,7 +21,9 @@ export function extractSenderUsernameFromNotification(
   if (notification.sender?.username) {
     return notification.sender.username.trim().toLowerCase();
   }
-  const match = notification.title?.match(/^new message from\s+(.+)$/i);
+  const match = notification.title?.match(
+    /^(?:new|direct) message from\s+(.+)$/i,
+  );
   return match?.[1]?.trim().toLowerCase() ?? null;
 }
 

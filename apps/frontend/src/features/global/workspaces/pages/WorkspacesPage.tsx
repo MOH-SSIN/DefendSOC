@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { getWorkspaces, deleteWorkspace } from "../services/workspace.service";
 
@@ -38,7 +38,7 @@ function WorkspacesPage() {
 	const [search, setSearch] = useState("");
 	const [roleFilter, setRoleFilter] = useState("ALL");
 
-	async function fetchWorkspaces() {
+	const fetchWorkspaces = useCallback(async () => {
 		try {
 			setError(null);
 
@@ -50,7 +50,7 @@ function WorkspacesPage() {
 				error instanceof Error ? error.message : "Something went wrong"
 			);
 		}
-	}
+	}, []);
 
 	async function handleWorkspaceDelete(workspaceId: string) {
 		try {
@@ -86,7 +86,24 @@ function WorkspacesPage() {
 		}
 
 		loadWorkspaces();
-	}, []);
+	}, [fetchWorkspaces]);
+
+	useEffect(() => {
+		const handleWorkspacesUpdated = () => {
+			void fetchWorkspaces();
+		};
+
+		window.addEventListener(
+			"defendsoc:workspaces-updated",
+			handleWorkspacesUpdated
+		);
+		return () => {
+			window.removeEventListener(
+				"defendsoc:workspaces-updated",
+				handleWorkspacesUpdated
+			);
+		};
+	}, [fetchWorkspaces]);
 
 	const filteredWorkspaces = useMemo(() => {
 		const query = search.trim().toLowerCase();
