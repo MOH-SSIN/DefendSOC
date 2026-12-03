@@ -136,7 +136,6 @@ export class InvitationsService {
         where: {
           workspaceId,
           role: 'SOC_ADMIN',
-          status: 'PENDING',
         },
       });
 
@@ -157,7 +156,6 @@ export class InvitationsService {
               senderUserId,
               role,
               message,
-              status: 'PENDING',
             },
             include: {
               invitedUser: {
@@ -208,7 +206,6 @@ export class InvitationsService {
     const invitations = await this.prisma.invitation.findMany({
       where: {
         invitedUserId: userId,
-        status: 'PENDING',
       },
       include: {
         workspace: {
@@ -281,7 +278,6 @@ export class InvitationsService {
             where: {
               id: invitationId,
               invitedUserId: userId,
-              status: 'PENDING',
             },
           });
 
@@ -362,7 +358,6 @@ export class InvitationsService {
           where: {
             id: invitationId,
             invitedUserId: userId,
-            status: 'PENDING',
           },
         });
 
@@ -425,7 +420,6 @@ export class InvitationsService {
       where: {
         id: invitationId,
         workspaceId,
-        status: 'PENDING',
         ...(requesterRole === 'SOC_ADMIN' ? { role: 'ANALYST' } : {}),
       },
       select: {
@@ -443,7 +437,6 @@ export class InvitationsService {
         where: {
           id: invitationId,
           workspaceId,
-          status: 'PENDING',
           ...(requesterRole === 'SOC_ADMIN' ? { role: 'ANALYST' } : {}),
         },
       });
@@ -497,7 +490,6 @@ export class InvitationsService {
       this.prisma.invitation.findMany({
         where: {
           workspaceId,
-          status: 'PENDING',
         },
         select: {
           invitedUserId: true,

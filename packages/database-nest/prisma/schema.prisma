@@ -28,10 +28,6 @@ enum InvitationRole {
   ANALYST
 }
 
-enum InvitationStatus {
-  PENDING
-}
-
 enum FriendshipStatus {
   PENDING
   ACCEPTED
@@ -212,7 +208,6 @@ model Invitation {
   invitedUserId String           @map("invited_user_id")
   senderUserId  String           @map("sender_user_id")
   role          InvitationRole
-  status        InvitationStatus @default(PENDING)
   message       String?          @db.Text
   createdAt     DateTime         @default(now()) @map("created_at")
   updatedAt     DateTime         @updatedAt @map("updated_at")
@@ -223,7 +218,7 @@ model Invitation {
   notifications Notification[]
 
   @@unique([workspaceId, invitedUserId])
-  @@index([workspaceId, status])
+  @@index([workspaceId])
   @@index([senderUserId, workspaceId])
   @@map("invitations")
 }

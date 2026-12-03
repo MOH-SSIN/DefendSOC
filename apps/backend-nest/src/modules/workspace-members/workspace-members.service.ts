@@ -163,7 +163,6 @@ export class WorkspaceMembersService {
                 where: {
                     workspaceId,
                     role: 'SOC_ADMIN',
-                    status: 'PENDING',
                 },
             });
 
