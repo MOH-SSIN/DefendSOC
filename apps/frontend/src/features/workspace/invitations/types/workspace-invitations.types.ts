@@ -57,7 +57,3 @@ export interface GetWorkspaceInvitationsResponse {
 export interface CancelInvitationResponse {
     message: string;
 }
-
-export interface InvitationActionResponse {
-    message: string;
-}
