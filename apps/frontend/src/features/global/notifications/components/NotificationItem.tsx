@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { dmService } from '@/features/global/dm/services/friends-dms.service';
+import { getWorkspaces } from '@/features/global/workspaces/services/workspace.service';
 import type { NotificationType } from '../types/notification.types';
 import {
   extractSenderUsernameFromNotification,
@@ -97,6 +98,24 @@ function getDirectMessagePath(notification: GroupedNotification): string {
 
   const search = params.toString();
   return search ? `/friends-dms?${search}` : '/friends-dms';
+}
+
+async function getAcceptedInvitationMembersPath(
+  notification: GroupedNotification,
+): Promise<string> {
+  const workspaceId = notification.workspaceId ?? notification.referenceId;
+  if (!workspaceId) return '/workspaces';
+
+  try {
+    const { workspaces } = await getWorkspaces();
+    const workspace = workspaces.find((item) => item.id === workspaceId);
+
+    return workspace
+      ? `/workspaces/${encodeURIComponent(workspace.slug)}/members`
+      : '/workspaces';
+  } catch {
+    return '/workspaces';
+  }
 }
 
 export function NotificationItem({
@@ -248,6 +267,30 @@ export function NotificationItem({
       return;
     }
 
+    if (notification.type === 'WORKSPACE_INVITE') {
+      navigate('/invitations');
+      onClose?.();
+      return;
+    }
+
+    if (notification.type === 'WORKSPACE_MEMBER_REMOVED') {
+      navigate('/workspaces');
+      onClose?.();
+      return;
+    }
+
+    if (notification.type === 'WORKSPACE_INVITE_RESPONSE') {
+      const isAccepted =
+        notification.title?.trim().toLowerCase() === 'invitation accepted';
+      const targetPath = isAccepted
+        ? await getAcceptedInvitationMembersPath(notification)
+        : '/workspaces';
+
+      navigate(targetPath);
+      onClose?.();
+      return;
+    }
+
     if (notification.link) {
       navigate(notification.link);
       onClose?.();
@@ -255,16 +298,11 @@ export function NotificationItem({
     }
 
     switch (notification.type) {
-      case 'WORKSPACE_INVITE':
-        navigate(`/workspaces`);
-        onClose?.();
-        break;
       case 'FRIEND_REQUEST':
         navigate('/friends-dms');
         onClose?.();
         break;
       case 'SOC_ALERT':
-      case 'WORKSPACE_INVITE_RESPONSE':
         navigate('/workspaces');
         onClose?.();
         break;

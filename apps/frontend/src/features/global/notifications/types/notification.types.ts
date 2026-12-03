@@ -21,6 +21,7 @@ export interface AppNotification {
   message: string;
   isRead: boolean;
   link?: string | null;
+  workspaceId?: string | null;
   senderId?: string | null;
   referenceId?: string | null;
   invitationId?: string | null;

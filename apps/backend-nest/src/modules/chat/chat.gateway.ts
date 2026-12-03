@@ -1,5 +1,4 @@
 import {
-  Logger,
   UseFilters,
   UsePipes,
   ValidationPipe,
@@ -16,7 +15,12 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
-import { ChannelType, FriendshipStatus } from 'database-nest';
+import {
+  ChannelType,
+  FriendshipStatus,
+  WorkspaceMemberStatus,
+  WorkspaceRole,
+} from 'database-nest';
 import { Server } from 'socket.io';
 import {
   INTERNAL_EVENTS,
@@ -244,6 +248,27 @@ export class ChatGateway
       .to(workspaceRoom)
       .to(userRoom)
       .emit(WS_EVENTS.WORKSPACE_MEMBER_UPDATED, payload);
+  }
+
+  @OnEvent(INTERNAL_EVENTS.WORKSPACE_INVITATION_CHANGED)
+  async handleWorkspaceInvitationChanged(payload: {
+    workspaceId: string;
+    action: 'created' | 'cancelled' | 'accepted' | 'rejected';
+  }) {
+    const authorizedMembers = await this.prisma.workspaceMember.findMany({
+      where: {
+        workspaceId: payload.workspaceId,
+        status: WorkspaceMemberStatus.ACTIVE,
+        role: { in: [WorkspaceRole.OWNER, WorkspaceRole.SOC_ADMIN] },
+      },
+      select: { userId: true },
+    });
+
+    for (const { userId } of authorizedMembers) {
+      this.server
+        .to(`user_${userId}`)
+        .emit(WS_EVENTS.WORKSPACE_INVITATION_UPDATED, payload);
+    }
   }
 
   @OnEvent(INTERNAL_EVENTS.FRIENDSHIP_CHANGED)

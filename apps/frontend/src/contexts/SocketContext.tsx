@@ -207,6 +207,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       type: string;
       senderId?: string;
       senderUsername?: string;
+      referenceId?: string;
     }) => {
       const usernameLower = payload.senderUsername?.toLowerCase();
 
@@ -225,7 +226,16 @@ export function SocketProvider({ children }: { children: ReactNode }) {
             (n.title?.toLowerCase().includes(usernameLower ?? '') ||
               n.message?.toLowerCase().includes(usernameLower ?? ''));
 
-          return !(matchesSenderId || matchesUsername);
+          const matchesReferenceId =
+            Boolean(payload.referenceId) &&
+            (n.invitationId === payload.referenceId ||
+              n.referenceId === payload.referenceId);
+
+          return !(
+            matchesSenderId ||
+            matchesUsername ||
+            matchesReferenceId
+          );
         }),
       );
     };
@@ -249,6 +259,14 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       );
       window.dispatchEvent(
         new CustomEvent('defendsoc:workspaces-updated', {
+          detail: payload,
+        }),
+      );
+    };
+
+    const handleWorkspaceInvitationSync = (payload: unknown) => {
+      window.dispatchEvent(
+        new CustomEvent('defendsoc:invitations-updated', {
           detail: payload,
         }),
       );
@@ -294,6 +312,10 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     activeSocket.on('friendship.changed', handleFriendshipSync);
     activeSocket.on('friendship.removed', handleFriendshipSync);
     activeSocket.on('workspace_member.updated', handleWorkspaceMemberSync);
+    activeSocket.on(
+      'workspace_invitation.updated',
+      handleWorkspaceInvitationSync,
+    );
     activeSocket.on('online_users_list', handleOnlineUsersList);
     activeSocket.on('presence.update', handlePresenceUpdate);
     activeSocket.on('dm.incoming', handleDmIncoming);
@@ -312,6 +334,10 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       activeSocket.off('friendship.changed', handleFriendshipSync);
       activeSocket.off('friendship.removed', handleFriendshipSync);
       activeSocket.off('workspace_member.updated', handleWorkspaceMemberSync);
+      activeSocket.off(
+        'workspace_invitation.updated',
+        handleWorkspaceInvitationSync,
+      );
       activeSocket.off('online_users_list', handleOnlineUsersList);
       activeSocket.off('presence.update', handlePresenceUpdate);
       activeSocket.off('dm.incoming', handleDmIncoming);
