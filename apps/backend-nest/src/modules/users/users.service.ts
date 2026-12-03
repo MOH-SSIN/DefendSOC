@@ -768,7 +768,7 @@ export class UsersService {
     //  search for a user
     async searchUsers(searchQuery: string, excludedUserIds: string[] = []) {
         const cleanQuery = searchQuery?.trim(); // Guard
-        if (!cleanQuery) {
+        if (!cleanQuery  || cleanQuery.length < 2) {
             return [];
         }
         return await this.prisma.user.findMany({
@@ -796,12 +796,10 @@ export class UsersService {
                 ],
             },
             select: {
-                id: true,
                 username: true,
                 email: true,
                 avatarUrl: true,
                 bio: true,
-                isEmailVerified: true,
             },
             take: 10, // to prevent massive payloads (10 is a reasonable limit for a dropdown search)
             orderBy: {

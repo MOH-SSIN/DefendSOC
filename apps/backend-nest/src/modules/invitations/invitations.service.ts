@@ -26,7 +26,7 @@ export class InvitationsService {
       error.code === 'P2002'
     ) {
       throw new ConflictException(
-        'This invitation conflicts with an existing invitation or SOC_ADMIN in this workspace.',
+        'This invitation conflicts with an existing invitation or SOC Admin in this workspace.',
       );
     }
     throw error;
@@ -87,7 +87,7 @@ export class InvitationsService {
 
     if (!targetUser) {
       throw new NotFoundException(
-        `User with identifier '${identifier}' does not exist.`,
+        'User not found.',
       );
     }
 
@@ -249,6 +249,7 @@ export class InvitationsService {
             username: true,
             email: true,
             workspaceMembers: {
+              where: { workspaceId },
               select: {
                 workspaceId: true,
                 role: true,
@@ -479,7 +480,7 @@ export class InvitationsService {
   ) {
     const cleanQuery = searchQuery?.trim();
 
-    if (!cleanQuery) {
+    if (!cleanQuery || cleanQuery.length < 2) {
       return [];
     }
 

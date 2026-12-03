@@ -113,7 +113,7 @@ export class WorkspacesService {
 
         
         try {
-            // await this.sendTokenToFastApi(authToken);
+            await this.sendTokenToFastApi(authToken);
 
             const result = await this.prisma.$transaction(async (tx) => {
     
@@ -275,7 +275,7 @@ export class WorkspacesService {
             throw new NotFoundException('Workspace not found');
         }
 
-        // await this.removeTokenFromFastApi(workspace.authToken);
+        await this.removeTokenFromFastApi(workspace.authToken);
 
         try {
 

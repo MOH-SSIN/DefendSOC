@@ -1,10 +1,13 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Delete, UseGuards, ParseUUIDPipe, Req, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Delete, UseGuards, ParseUUIDPipe, Query } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { WorkspaceRolesGuard } from '../../common/guards/workspace-roles.guard.js';
 import { InvitationsService } from './invitations.service.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { CreateInvitationDto } from './dto/create-invitation.dto.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { CurrentMember } from '../../common/decorators/workspace-member.decorator.js'
+import { WorkspaceRole } from 'database-nest';
+
 
 @Controller('workspaces/:workspaceId/invitations')
 @UseGuards(JwtAuthGuard, WorkspaceRolesGuard)
@@ -18,13 +21,13 @@ export class WorkspaceInvitationsController {
         @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
         @Body() dto: CreateInvitationDto,
         @CurrentUser('userId') senderUserId: string,
-        @Req() request: any,
+        @CurrentMember('role') role: WorkspaceRole,
     ) {
         return this.invitationService.createInvitation(
             workspaceId,
             dto,
             senderUserId,
-            request.workspaceMember.role
+            role,
         );
     }
 
@@ -43,12 +46,12 @@ export class WorkspaceInvitationsController {
     async cancelInvitation(
         @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
         @Param('invitationId', ParseUUIDPipe) invitationId: string,
-        @Req() request: any,
+        @CurrentMember('role') role: WorkspaceRole,
     ) {
         return this.invitationService.cancelInvitation(
             workspaceId,
             invitationId,
-            request.workspaceMember.role,
+            role,
         );
     }
 
