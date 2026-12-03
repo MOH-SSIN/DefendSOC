@@ -109,8 +109,6 @@ model User {
   resetPasswordRequestCount          Int       @default(0) @map("reset_password_request_count")
   resetPasswordRequestWindowStartedAt DateTime? @map("reset_password_request_window_started_at")
 
-  jwtToken           String?   @map("jwt_token")
-  jwtExpiresAt       DateTime? @map("jwt_expires_at")
   lastPasswordUpdate DateTime? @map("last_password_update")
 
   lastLoginAt DateTime? @map("last_login_at")

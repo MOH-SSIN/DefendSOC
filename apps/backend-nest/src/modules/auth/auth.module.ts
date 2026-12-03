@@ -22,7 +22,7 @@ import { InternalAuthController } from './internal-auth.controller.js';
 			inject: [ConfigService],
 			useFactory: (configService: ConfigService) => ({
 			secret: configService.getOrThrow<string>('JWT_SECRET'), //secret: process.env.JWT_SECRET,
-			signOptions: { expiresIn: '1day' },
+			signOptions: { expiresIn: '1h' },
 			}),
 		}
 		),

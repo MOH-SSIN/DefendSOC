@@ -59,7 +59,10 @@ function InvitationsPage() {
 	}, [loadInvitations]);
 
 	useEffect(() => {
-		const handleInvitationsUpdated = () => {
+		const handleInvitationsUpdated = (event: Event) => {
+			const detail = (event as CustomEvent<{ workspaceId?: string }>).detail;
+			if (detail?.workspaceId && detail.workspaceId !== workspace.id) return;
+
 			void loadInvitations();
 		};
 
@@ -73,7 +76,7 @@ function InvitationsPage() {
 				handleInvitationsUpdated
 			);
 		};
-	}, [loadInvitations]);
+	}, [loadInvitations, workspace.id]);
 
 	const handleSearchUsers = useCallback(
 		(query: string) => {

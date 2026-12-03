@@ -193,6 +193,11 @@ export class InvitationsService {
         },
       });
 
+      this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_INVITATION_CHANGED, {
+        workspaceId,
+        action: 'created',
+      });
+
       return {
         message: 'Invitation sent successfully.',
         invitation,
@@ -334,6 +339,17 @@ export class InvitationsService {
         },
       });
 
+      this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_REMOVED, {
+        targetUserId: userId,
+        type: NotificationType.WORKSPACE_INVITE,
+        referenceId: invitationId,
+      });
+
+      this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_INVITATION_CHANGED, {
+        workspaceId: invitation.workspaceId,
+        action: 'accepted',
+      });
+
       return {
         message:
           'Invitation accepted successfully. Welcome to the workspace!',
@@ -405,6 +421,17 @@ export class InvitationsService {
       },
     });
 
+    this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_REMOVED, {
+      targetUserId: userId,
+      type: NotificationType.WORKSPACE_INVITE,
+      referenceId: invitationId,
+    });
+
+    this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_INVITATION_CHANGED, {
+      workspaceId: invitation.workspace.id,
+      action: 'rejected',
+    });
+
     return {
       message: 'Invitation rejected successfully.',
       invitation,
@@ -459,6 +486,11 @@ export class InvitationsService {
       targetUserId: existingInvitation.invitedUserId,
       type: NotificationType.WORKSPACE_INVITE,
       referenceId: invitationId,
+    });
+
+    this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_INVITATION_CHANGED, {
+      workspaceId,
+      action: 'cancelled',
     });
 
     return {

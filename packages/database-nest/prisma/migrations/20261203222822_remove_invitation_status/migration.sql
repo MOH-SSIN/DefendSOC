@@ -1,9 +1,3 @@
-/*
-  Warnings:
-
-  - You are about to drop the column `status` on the `invitations` table. All the data in the column will be lost.
-
-*/
 -- Drop the raw partial index that depends on the status column
 DROP INDEX IF EXISTS one_pending_admin_invitation;
 

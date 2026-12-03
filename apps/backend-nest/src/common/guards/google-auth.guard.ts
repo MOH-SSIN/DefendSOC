@@ -6,13 +6,19 @@ import { randomUUID } from 'crypto';
 @Injectable()
 export class GoogleAuthGuard extends AuthGuard('google')
 {
+    private isCallback(req: any): boolean
+    {
+        const path = req.path.replace(/\/+$/, '').toLowerCase();
+        return path.endsWith('/google/callback');
+    }
+
     async canActivate(context: ExecutionContext)
     {
         const req = context.switchToHttp().getRequest();
         const res = context.switchToHttp().getResponse();
 
         //User starts Google login
-        if (!req.path.endsWith('/google/callback'))
+        if (!this.isCallback(req))
         {
             const state = randomUUID();
 
@@ -52,7 +58,7 @@ export class GoogleAuthGuard extends AuthGuard('google')
         const req = context.switchToHttp().getRequest();
 
         // Send state only when starting OAuth
-        if (req.path.endsWith('/google/callback'))
+        if (this.isCallback(req))
             return {};
 
         return { state: req.oauthState };
