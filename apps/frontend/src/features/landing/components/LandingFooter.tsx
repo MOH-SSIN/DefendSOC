@@ -119,7 +119,7 @@ export default function LandingFooter()
 
                         <ul className="space-y-4 text-[15px] text-[#9aa0c3]">
                             <li>
-                                <Link to="/privacy" className="hover:text-white">
+                                <Link to="/privacy" className="hover:text-white" target="_blank" >
                                     Privacy Policy
                                 </Link>
                             </li>

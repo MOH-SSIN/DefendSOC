@@ -13,7 +13,7 @@ import type {
   FriendEntry,
   FriendshipRecord,
   OperatorProfile,
-} from '../types/dm.types';
+} from '../types/friends-dms.types';
 import { FriendItem } from './FriendItem';
 import UserAvatar from '@/components/ui/UserAvatar';
 
@@ -23,6 +23,7 @@ interface FriendsSidebarProps {
   pendingRequests: FriendshipRecord[];
   onlineUsers: Set<string>;
   selectedFriendId: string | null;
+  unreadCountsByFriendId: Record<string, number>;
   isLoading: boolean;
   onSelectFriend: (friend: OperatorProfile) => void;
   onOpenAddModal: () => void;
@@ -37,6 +38,7 @@ export function FriendsSidebar({
   pendingRequests,
   onlineUsers,
   selectedFriendId,
+  unreadCountsByFriendId,
   isLoading,
   onSelectFriend,
   onOpenAddModal,
@@ -207,6 +209,7 @@ export function FriendsSidebar({
                 friendshipId={friendshipId}
                 isOnline={onlineUsers.has(friend.id)}
                 isSelected={selectedFriendId === friend.id}
+                unreadCount={unreadCountsByFriendId[friend.id] ?? 0}
                 onSelect={() => onSelectFriend(friend)}
                 onRemove={
                   friendshipId

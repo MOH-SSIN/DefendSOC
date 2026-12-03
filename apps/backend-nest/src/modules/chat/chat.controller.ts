@@ -1,47 +1,76 @@
-import { Controller, Query, Body, Post, UseGuards, BadRequestException, Get } from '@nestjs/common';
-import { ChatService } from './chat.service.js';
+import {
+  Controller,
+  DefaultValuePipe,
+  Get,
+  Param,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
+import { ChatService } from './chat.service.js';
 
+@Controller('chat')
 @UseGuards(JwtAuthGuard)
-@Controller('/chat')
 export class ChatController {
-    constructor(
-        private readonly chatService: ChatService
-    ) { }
+  constructor(private readonly chatService: ChatService) {}
 
-    // ================ Get DM chat channel =================
-    @Get('/dm-chat-channel')
-    async getDmChatChannel(
-        @CurrentUser('userId') id: string,
-        @Query('targetId') targetId: string,
-        @Query('workspaceId') workspaceId?: string
-    ) {
-        console.log(`Fetching DM chat channel for user ${id} and target ${targetId} in workspace ${workspaceId || 'N/A'}`);
-        if (!workspaceId) {
-            const channelData = await this.chatService.findDmChannel(id, targetId);
-            const messages = await this.chatService.getChannelMessages(channelData.channelId, id, 10);
-            return { channelData, messages };
-        } else {
-            return await this.chatService.findWorkspaceDmChannel(targetId, id, workspaceId);
-        }
-    }
+  /**
+   * GET /api/v1/chat/dm-chat-channel?targetId=<uuid>&workspaceId=<optional-uuid>
+   * Resolves (or provisions) a 1-on-1 DIRECT channel and hydrates the latest 30 messages.
+   */
+  @Get('dm-chat-channel')
+  async getDmChatChannel(
+    @CurrentUser('userId') userId: string,
+    @Query('targetId', ParseUUIDPipe) targetId: string,
+    @Query('workspaceId') workspaceId?: string,
+  ) {
+    const channel = await this.chatService.findOrCreateDmChannel(
+      userId,
+      targetId,
+      workspaceId,
+    );
 
-    // @Get('channels/:id/get-messages')
-    // async getMessages(
-    //     // ParseUUIDPipe instantly blocks fake IDs like /channels/hacked/messages
-    //     @Param('id', ParseUUIDPipe) channelId: string,
-    //     @Headers('userId') userId: string,
-    //     @Query() query: GetMessagesQueryDto, // Applies the DTO to the URL Query string[cite: 9]
-    // ) {
-    //     if (!userId) {
-    //         throw new BadRequestException('Testing Mode: Missing userId header');
-    //     }
+    const messages = await this.chatService.getChannelMessages(
+      channel.id,
+      userId,
+      30,
+    );
 
-    //     // Since the DTO handles conversion and defaults, we can safely fallback to 50 here
-    //     const finalLimit = query.limit || 50;
+    return {
+      success: true,
+      channelId: channel.id,
+      messages,
+      data: {
+        channelId: channel.id,
+        messages,
+      },
+    };
+  }
 
-    //     return await this.chatService.getChannelMessages(channelId, userId, finalLimit);
-    // }
+  /**
+   * GET /api/v1/chat/channels/:channelId/messages?limit=30&cursor=<oldestMessageId>
+   * Cursor-based history pagination when scrolling up in a conversation.
+   */
+  @Get('channels/:channelId/messages')
+  async getChannelMessages(
+    @CurrentUser('userId') userId: string,
+    @Param('channelId', ParseUUIDPipe) channelId: string,
+    @Query('limit', new DefaultValuePipe(30), ParseIntPipe) limit: number,
+    @Query('cursor') cursor?: string,
+  ) {
+    const messages = await this.chatService.getChannelMessages(
+      channelId,
+      userId,
+      limit,
+      cursor,
+    );
 
+    return {
+      success: true,
+      data: messages,
+    };
+  }
 }

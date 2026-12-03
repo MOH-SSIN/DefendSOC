@@ -67,7 +67,6 @@ export function NotificationBell() {
       {isOpen && (
         <NotificationDropdown
           notifications={notifications}
-          isConnected={isConnected}
           onMarkAsRead={markNotificationAsRead}
           onClose={() => setIsOpen(false)}
         />

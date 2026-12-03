@@ -1,32 +1,37 @@
-import { useState } from 'react';
+import { useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
-  // Building2,
+  Building2,
   Check,
   Loader2,
   MessageSquare,
-  // ShieldAlert,
+  ShieldAlert,
   UserPlus,
   X,
 } from 'lucide-react';
-import { dmService } from '@/features/global/dm/services/dm.service';
-import type {
-  AppNotification,
-  NotificationType,
-} from '../types/notification.types';
+import { dmService } from '@/features/global/dm/services/friends-dms.service';
+import type { NotificationType } from '../types/notification.types';
+import {
+  extractSenderUsernameFromNotification,
+  type GroupedNotification,
+} from '../utils/groupNotifications';
+import {
+  acceptInvitation,
+  rejectInvitation,
+} from '@/features/workspace/invitations/services/workspace-invitations.service';
 
 interface NotificationItemProps {
-  notification: AppNotification;
+  notification: GroupedNotification;
   onMarkAsRead: (id: string) => Promise<void>;
   onClose?: () => void;
 }
 
 function formatRelativeTime(isoDate: string): string {
-  const diffSeconds = Math.max(
-    1,
-    Math.floor((Date.now() - new Date(isoDate).getTime()) / 1000)
-  );
+  const timestamp = new Date(isoDate).getTime();
+  if (Number.isNaN(timestamp)) return 'Just now';
+
+  const diffSeconds = Math.max(1, Math.floor((Date.now() - timestamp) / 1000));
   if (diffSeconds < 60) return 'Just now';
   const diffMinutes = Math.floor(diffSeconds / 60);
   if (diffMinutes < 60) return `${diffMinutes}m ago`;
@@ -38,23 +43,24 @@ function formatRelativeTime(isoDate: string): string {
 
 function getCategoryStyle(type: NotificationType) {
   switch (type) {
-    // case 'SOC_ALERT':
-    //   return {
-    //     icon: ShieldAlert,
-    //     badgeBg: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
-    //     accentBorder: 'border-l-rose-500',
-    //     label: 'SIEM ALERT',
-    //   };
-    // case 'WORKSPACE_INVITE':
-    // case 'WORKSPACE_INVITE_RESPONSE':
-    //   return {
-    //     icon: Building2,
-    //     badgeBg: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
-    //     accentBorder: 'border-l-amber-500',
-    //     label: 'WORKSPACE',
-    //   };
+    case 'SOC_ALERT':
+      return {
+        icon: ShieldAlert,
+        badgeBg: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
+        accentBorder: 'border-l-rose-500',
+        label: 'SIEM ALERT',
+      };
+    case 'WORKSPACE_MEMBER_UPDATED':
+    case 'WORKSPACE_MEMBER_REMOVED':
+    case 'WORKSPACE_INVITE':
+    case 'WORKSPACE_INVITE_RESPONSE':
+      return {
+        icon: Building2,
+        badgeBg: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
+        accentBorder: 'border-l-amber-500',
+        label: 'WORKSPACE',
+      };
     case 'FRIEND_REQUEST':
-    case 'FRIEND_REQUEST_ACCEPTED':
       return {
         icon: UserPlus,
         badgeBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
@@ -78,6 +84,21 @@ function getCategoryStyle(type: NotificationType) {
   }
 }
 
+function getDirectMessagePath(notification: GroupedNotification): string {
+  const params = new URLSearchParams();
+  const senderId = notification.senderId ?? notification.sender?.id;
+  const senderUsername = extractSenderUsernameFromNotification(notification);
+
+  if (senderId) {
+    params.set('friendId', senderId);
+  } else if (senderUsername) {
+    params.set('friendUsername', senderUsername);
+  }
+
+  const search = params.toString();
+  return search ? `/friends-dms?${search}` : '/friends-dms';
+}
+
 export function NotificationItem({
   notification,
   onMarkAsRead,
@@ -85,72 +106,94 @@ export function NotificationItem({
 }: NotificationItemProps) {
   const navigate = useNavigate();
   const [activeAction, setActiveAction] = useState<'ACCEPT' | 'REJECT' | null>(
-    null
+    null,
   );
+  const [isMarkingRead, setIsMarkingRead] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const isProcessing = activeAction !== null;
+  const isProcessing = activeAction !== null || isMarkingRead;
   const style = getCategoryStyle(notification.type);
   const Icon = style.icon;
+  const messageCount = notification.count ?? 1;
+  const targetIds =
+    notification.groupedIds?.length > 0
+      ? notification.groupedIds
+      : [notification.id];
 
-  // const canRespondWorkspaceInvite =
-  //   notification.type === 'WORKSPACE_INVITE' && Boolean(notification.invitationId);
+  const isDeclinedAlert = notification.title
+    ?.toLowerCase()
+    .startsWith('friend request declined');
 
-  const isFriendRequest = notification.type === 'FRIEND_REQUEST';
+  const canRespondFriendRequest =
+    notification.type === 'FRIEND_REQUEST' && !isDeclinedAlert;
 
-  // const handleWorkspaceInviteAction = async (
-  //   e: React.MouseEvent,
-  //   decision: 'accept' | 'reject'
-  // ) => {
-  //   e.stopPropagation();
-  //   if (!notification.invitationId || isProcessing) return;
+  const markGroupAsRead = async () => {
+    await Promise.allSettled(targetIds.map((id) => onMarkAsRead(id)));
+  };
+  const invitationId = notification.invitationId ?? notification.referenceId;
+  const canRespondWorkspaceInvite =
+    notification.type === 'WORKSPACE_INVITE' && Boolean(invitationId);
 
-  //   setActiveAction(decision === 'accept' ? 'ACCEPT' : 'REJECT');
-  //   setActionError(null);
-  //   try {
-  //     const res = await fetch(
-  //       `/api/v1/invitations/${notification.invitationId}/${decision}`,
-  //       {
-  //         method: 'POST',
-  //         credentials: 'include',
-  //         headers: { 'Content-Type': 'application/json' },
-  //       }
-  //     );
+  const handleWorkspaceInviteAction = async (
+    e: MouseEvent<HTMLButtonElement>,
+    action: 'accept' | 'reject',
+  ) => {
+    e.stopPropagation();
+    if (isProcessing || !invitationId) return;
 
-  //     if (!res.ok) {
-  //       throw new Error(`Failed to ${decision} invitation`);
-  //     }
+    setActiveAction(action === 'accept' ? 'ACCEPT' : 'REJECT');
+    setActionError(null);
 
-  //     await onMarkAsRead(notification.id);
-  //   } catch (err) {
-  //     setActionError(
-  //       err instanceof Error ? err.message : 'Unable to process invitation'
-  //     );
-  //   } finally {
-  //     setActiveAction(null);
-  //   }
-  // };
+    try {
+      if (action === 'accept') {
+        await acceptInvitation(invitationId);
+      } else {
+        await rejectInvitation(invitationId);
+      }
+
+      // Accept/reject deletes the invitation, which cascades to its notification.
+      // Dismiss the stale client row locally instead of PATCHing the deleted row.
+      window.dispatchEvent(
+        new CustomEvent('defendsoc:notification-dismissed', {
+          detail: { ids: targetIds },
+        }),
+      );
+      window.dispatchEvent(new CustomEvent('defendsoc:invitations-updated'));
+
+      if (action === 'accept') {
+        window.dispatchEvent(new CustomEvent('defendsoc:workspaces-updated'));
+        onClose?.();
+        navigate('/workspaces');
+      }
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to respond to workspace invitation',
+      );
+    } finally {
+      setActiveAction(null);
+    }
+  };
 
   const handleFriendRequestAction = async (
-    e: React.MouseEvent,
-    status: 'ACCEPTED' | 'REJECTED'
+    e: MouseEvent<HTMLButtonElement>,
+    status: 'ACCEPTED' | 'REJECTED',
   ) => {
     e.stopPropagation();
     if (isProcessing) return;
 
+    setActiveAction(status === 'ACCEPTED' ? 'ACCEPT' : 'REJECT');
     setActionError(null);
+
     try {
-      const senderId = await dmService.resolveSenderIdFromNotification(notification);
+      const senderId =
+        await dmService.resolveSenderIdFromNotification(notification);
 
-      await dmService.respondToFriendRequest({
-        senderId,
-        status,
-      });
+      await dmService.respondToFriendRequest({ senderId, status });
+      await markGroupAsRead();
 
-      await onMarkAsRead(notification.id);
-
-      // Notify DMPage (if already mounted) to re-fetch Friends & Pending Invites
-      window.dispatchEvent(new Event('defendsoc:friends-updated'));
+      window.dispatchEvent(new CustomEvent('defendsoc:friends-updated'));
 
       onClose?.();
       if (status === 'ACCEPTED') {
@@ -158,22 +201,51 @@ export function NotificationItem({
       }
     } catch (err) {
       setActionError(
-        err instanceof Error ? err.message : 'Unable to update friend request'
+        err instanceof Error ? err.message : 'Unable to update friend request',
       );
     } finally {
       setActiveAction(null);
     }
   };
 
+  const handleQuickMarkAsRead = async (e: MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (isProcessing) return;
+
+    setIsMarkingRead(true);
+    setActionError(null);
+
+    try {
+      await markGroupAsRead();
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to mark notification as read',
+      );
+    } finally {
+      setIsMarkingRead(false);
+    }
+  };
+
   const handleRowClick = async () => {
     if (isProcessing) return;
-    await onMarkAsRead(notification.id);
 
-    if (
-      notification.type === 'FRIEND_REQUEST' ||
-      notification.type === 'FRIEND_REQUEST_ACCEPTED'
-    ) {
+    setIsMarkingRead(true);
+    try {
+      await markGroupAsRead();
+    } finally {
+      setIsMarkingRead(false);
+    }
+
+    if (notification.type === 'FRIEND_REQUEST') {
       window.dispatchEvent(new Event('defendsoc:friends-updated'));
+    }
+
+    if (notification.type === 'CHAT_MENTION') {
+      navigate(getDirectMessagePath(notification));
+      onClose?.();
+      return;
     }
 
     if (notification.link) {
@@ -182,19 +254,30 @@ export function NotificationItem({
       return;
     }
 
-    if (notification.type === 'WORKSPACE_INVITE') {
-      navigate('/invitations');
-      onClose?.();
-    } else if (
-      notification.type === 'FRIEND_REQUEST' ||
-      notification.type === 'FRIEND_REQUEST_ACCEPTED' ||
-      notification.type === 'CHAT_MENTION'
-    ) {
-      navigate('/friends-dms');
-      onClose?.();
-    } else if(notification.type === 'SOC_ALERT') {
-      navigate('/workspaces');
-      onClose?.();
+    switch (notification.type) {
+      case 'WORKSPACE_INVITE':
+        navigate(`/workspaces`);
+        onClose?.();
+        break;
+      case 'FRIEND_REQUEST':
+        navigate('/friends-dms');
+        onClose?.();
+        break;
+      case 'SOC_ALERT':
+      case 'WORKSPACE_INVITE_RESPONSE':
+        navigate('/workspaces');
+        onClose?.();
+        break;
+      default:
+        break;
+    }
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      void handleRowClick();
     }
   };
 
@@ -203,12 +286,7 @@ export function NotificationItem({
       role="button"
       tabIndex={0}
       onClick={() => void handleRowClick()}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          void handleRowClick();
-        }
-      }}
+      onKeyDown={handleKeyDown}
       className={`group relative flex cursor-pointer items-start gap-3 border-b border-slate-800/80 border-l-2 ${style.accentBorder} bg-[#0B1120]/90 px-4 py-3.5 transition-colors hover:bg-[#131C31]`}
     >
       {/* Category Icon */}
@@ -221,52 +299,29 @@ export function NotificationItem({
       {/* Content */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] font-semibold tracking-wider text-cyan-400/90 uppercase">
-            {notification.title || style.label}
-          </span>
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate font-mono text-[10px] font-semibold tracking-wider text-cyan-400/90 uppercase">
+              {notification.title || style.label}
+            </span>
+
+            {notification.type === 'CHAT_MENTION' && messageCount > 1 && (
+              <span className="inline-flex shrink-0 items-center justify-center rounded-full border border-cyan-500/40 bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold text-cyan-300">
+                {messageCount > 99 ? '99+' : messageCount}
+              </span>
+            )}
+          </div>
+
           <span className="shrink-0 text-[11px] text-slate-500">
             {formatRelativeTime(notification.createdAt)}
           </span>
         </div>
 
-        <p className="mt-1 text-xs leading-relaxed text-slate-200">
+        <p className="mt-1 line-clamp-2 text-xs leading-relaxed break-words text-slate-200">
           {notification.message}
         </p>
 
-        {/* Inline Action Buttons for Workspace Invites */}
-        {/* {canRespondWorkspaceInvite && (
-          <div className="mt-2.5 flex items-center gap-2">
-            <button
-              type="button"
-              disabled={isProcessing}
-              onClick={(e) => void handleWorkspaceInviteAction(e, 'accept')}
-              className="inline-flex items-center gap-1 rounded-md bg-cyan-500/20 px-2.5 py-1 text-[11px] font-medium text-cyan-300 ring-1 ring-cyan-500/40 transition hover:bg-cyan-500/30 disabled:opacity-50"
-            >
-              {activeAction === 'ACCEPT' ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
-              ) : (
-                <Check className="h-3 w-3" />
-              )}
-              Accept
-            </button>
-            <button
-              type="button"
-              disabled={isProcessing}
-              onClick={(e) => void handleWorkspaceInviteAction(e, 'reject')}
-              className="inline-flex items-center gap-1 rounded-md bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-300 ring-1 ring-slate-700 transition hover:bg-rose-500/20 hover:text-rose-300 hover:ring-rose-500/40 disabled:opacity-50"
-            >
-              {activeAction === 'REJECT' ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
-              ) : (
-                <X className="h-3 w-3" />
-              )}
-              Decline
-            </button>
-          </div>
-        )} */}
-
-        {/* Inline Action Buttons for Friend Requests */}
-        {isFriendRequest && (
+        {/* Inline Action Buttons for Incoming Friend Requests */}
+        {canRespondFriendRequest && (
           <div className="mt-2.5 flex items-center gap-2">
             <button
               type="button"
@@ -297,6 +352,38 @@ export function NotificationItem({
           </div>
         )}
 
+        {/* Inline Action Buttons for Workspace Invites */}
+        {canRespondWorkspaceInvite && (
+          <div className="mt-2.5 flex items-center gap-2">
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={(e) => void handleWorkspaceInviteAction(e, 'accept')}
+              className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/20 px-3 py-1 text-[11px] font-medium text-amber-300 ring-1 ring-amber-500/40 transition hover:bg-amber-500/30 disabled:opacity-50"
+            >
+              {activeAction === 'ACCEPT' ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Check className="h-3 w-3" />
+              )}
+              Accept
+            </button>
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={(e) => void handleWorkspaceInviteAction(e, 'reject')}
+              className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-3 py-1 text-[11px] font-medium text-slate-300 ring-1 ring-slate-700 transition hover:bg-rose-500/20 hover:text-rose-300 hover:ring-rose-500/40 disabled:opacity-50"
+            >
+              {activeAction === 'REJECT' ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <X className="h-3 w-3" />
+              )}
+              Decline
+            </button>
+          </div>
+        )}
+
         {actionError && (
           <p className="mt-1.5 text-[11px] text-rose-400">{actionError}</p>
         )}
@@ -306,11 +393,10 @@ export function NotificationItem({
       <button
         type="button"
         title="Mark as read"
-        onClick={(e) => {
-          e.stopPropagation();
-          void onMarkAsRead(notification.id);
-        }}
-        className="mt-1 shrink-0 rounded p-1 text-slate-500 opacity-0 transition hover:bg-slate-800 hover:text-cyan-400 group-hover:opacity-100"
+        aria-label="Mark as read"
+        disabled={isProcessing}
+        onClick={(e) => void handleQuickMarkAsRead(e)}
+        className="mt-1 shrink-0 rounded p-1 text-slate-500 opacity-0 transition hover:bg-slate-800 hover:text-cyan-400 focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-50"
       >
         <span className="block h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
       </button>

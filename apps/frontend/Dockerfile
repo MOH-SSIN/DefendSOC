@@ -1,7 +1,7 @@
 # --- Stage 1: Builder ---
 FROM node:22-alpine AS builder
 
-RUN npm install -g pnpm && apk add --no-cache openssl
+RUN npm install -g pnpm@12.23.0 && apk add --no-cache openssl
 
 WORKDIR /app
 

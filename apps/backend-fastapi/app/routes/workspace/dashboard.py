@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import cast, Date
@@ -7,7 +8,7 @@ from sqlmodel import Session, func, select
 
 from common.db import get_session
 from common.models import Alert
-
+from fastapi import HTTPException
 from ...dependencies import require_workspace_access, token_id_for
 from ...schema import WorkspaceCtx
 
@@ -24,29 +25,51 @@ def _primary_group(rule_groups: list[str] | None) -> str:
     return _display_name(rule_groups[0])
 
 
+def _parse_range(
+    date_from: Optional[str], date_to: Optional[str]
+) -> tuple[Optional[datetime], Optional[datetime]]:
+    try:
+        start = datetime.fromisoformat(date_from) if date_from else None
+        end = datetime.fromisoformat(date_to) if date_to else None
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid date format, expected ISO 8601")
+    if start and start.tzinfo is None:
+        start = start.replace(tzinfo=timezone.utc)
+    if end and end.tzinfo is None:
+        end = end.replace(tzinfo=timezone.utc)
+    return start, end
+
+
 @router.get("/dashboard")
 def get_dashboard_statistics(
+    date_from: Optional[str] = Query(default=None),
+    date_to: Optional[str] = Query(default=None),
     ctx: WorkspaceCtx = Depends(require_workspace_access),
     session: Session = Depends(get_session),
 ):
     tid = token_id_for(session, ctx.auth_token)
+    start, end = _parse_range(date_from, date_to)
 
-    status_rows = session.exec(
-        select(Alert.status, func.count())
-        .where(Alert.token_id == tid)
-        .group_by(Alert.status)
-    ).all()
+    base = select(Alert.status, func.count()).where(Alert.token_id == tid)
+    if start:
+        base = base.where(Alert.event_time >= start)
+    if end:
+        base = base.where(Alert.event_time <= end)
+
+    status_rows = session.exec(base.group_by(Alert.status)).all()
 
     status_counts: dict[str, int] = {}
     for status, count in status_rows:
         key = status.lower()
         status_counts[key] = status_counts.get(key, 0) + count
 
-    group_rows = session.exec(
-        select(Alert.rule_groups, func.count())
-        .where(Alert.token_id == tid)
-        .group_by(Alert.rule_groups)
-    ).all()
+    group_base = select(Alert.rule_groups, func.count()).where(Alert.token_id == tid)
+    if start:
+        group_base = group_base.where(Alert.event_time >= start)
+    if end:
+        group_base = group_base.where(Alert.event_time <= end)
+
+    group_rows = session.exec(group_base.group_by(Alert.rule_groups)).all()
 
     type_counts: dict[str, int] = {}
     for rule_groups, count in group_rows:
@@ -71,18 +94,31 @@ def get_dashboard_statistics(
 @router.get("/dashboard/timeline")
 def get_alert_timeline(
     days: int = Query(default=14, ge=1, le=90),
+    date_from: Optional[str] = Query(default=None),
+    date_to: Optional[str] = Query(default=None),
     ctx: WorkspaceCtx = Depends(require_workspace_access),
     session: Session = Depends(get_session),
 ):
     tid = token_id_for(session, ctx.auth_token)
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    start, end = _parse_range(date_from, date_to)
+
+    if start and end:
+        cutoff = start
+        end_date = end
+    else:
+        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        end_date = datetime.now(timezone.utc)
 
     rows = session.exec(
         select(
             cast(Alert.event_time, Date).label("day"),
             func.count().label("count"),
         )
-        .where(Alert.token_id == tid, Alert.event_time >= cutoff)
+        .where(
+            Alert.token_id == tid,
+            Alert.event_time >= cutoff,
+            Alert.event_time <= end_date,
+        )
         .group_by("day")
         .order_by("day")
     ).all()
@@ -91,10 +127,10 @@ def get_alert_timeline(
 
     points = []
     current = cutoff.date()
-    end = datetime.now(timezone.utc).date()
-    while current <= end:
+    final = end_date.date()
+    while current <= final:
         iso = current.isoformat()
         points.append({"date": iso, "count": day_map.get(iso, 0)})
         current += timedelta(days=1)
 
-    return {"days": days, "timeline": points}
+    return {"days": (final - cutoff.date()).days, "timeline": points}

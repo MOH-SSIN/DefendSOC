@@ -69,6 +69,36 @@ function MembersPage() {
 		fetchMembers();
 	}, [workspace.id]);
 
+	useEffect(() => {
+		const handleMembersUpdated = async (event: Event) => {
+			const payload = (event as CustomEvent<{ workspaceId?: string }>).detail;
+			if (payload?.workspaceId !== workspace.id) return;
+
+			try {
+				const response = await getWorkspaceMembers(workspace.id);
+				setMembers(response.members);
+				setError("");
+			} catch (error) {
+				setError(
+					error instanceof Error
+						? error.message
+						: "Failed to refresh workspace members."
+				);
+			}
+		};
+
+		window.addEventListener(
+			"defendsoc:workspace-members-updated",
+			handleMembersUpdated
+		);
+		return () => {
+			window.removeEventListener(
+				"defendsoc:workspace-members-updated",
+				handleMembersUpdated
+			);
+		};
+	}, [workspace.id]);
+
     const filteredMembers = members.filter((member) => {
         const query = searchQuery.trim().toLowerCase();
 

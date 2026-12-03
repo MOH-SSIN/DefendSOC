@@ -25,14 +25,12 @@ def get_logs(
     event_type: Optional[str] = Query(default=None),
     source: Optional[str] = Query(default=None),
     minutes: Optional[int] = Query(default=None, ge=1),
-    date_from: Optional[str] = Query(default=None),
-    date_to: Optional[str] = Query(default=None),
     page: int = Query(default=1, ge=1),
     per_page: int = Query(default=15, ge=1, le=200),
     ctx: WorkspaceCtx = Depends(require_workspace_access),
     session: Session = Depends(get_session),
 ):
-    if ctx.role not in ("SOC_ADMIN", "SOC_ANALYST"):
+    if ctx.role not in ("SOC_ADMIN", "ANALYST"):
         raise HTTPException(status_code=403, detail="Insufficient permissions")
 
     tid = token_id_for(session, ctx.auth_token)
@@ -55,21 +53,7 @@ def get_logs(
     if source:
         base = base.where(Log.source == source)
 
-    if date_from:
-        try:
-            dt_from = datetime.fromisoformat(date_from).replace(tzinfo=timezone.utc)
-            base = base.where(Log.event_time >= dt_from)
-        except ValueError:
-            raise HTTPException(status_code=422, detail="Invalid date_from format")
-
-    if date_to:
-        try:
-            dt_to = datetime.fromisoformat(date_to).replace(tzinfo=timezone.utc)
-            base = base.where(Log.event_time <= dt_to)
-        except ValueError:
-            raise HTTPException(status_code=422, detail="Invalid date_to format")
-
-    if minutes and not date_from and not date_to:
+    if minutes:
         cutoff = datetime.now(timezone.utc) - timedelta(minutes=minutes)
         base = base.where(Log.event_time >= cutoff)
 
@@ -97,7 +81,7 @@ def get_log_filters(
     ctx: WorkspaceCtx = Depends(require_workspace_access),
     session: Session = Depends(get_session),
 ):
-    if ctx.role not in ("SOC_ADMIN", "SOC_ANALYST"):
+    if ctx.role not in ("SOC_ADMIN", "ANALYST"):
         raise HTTPException(status_code=403, detail="Insufficient permissions")
 
     tid = token_id_for(session, ctx.auth_token)
