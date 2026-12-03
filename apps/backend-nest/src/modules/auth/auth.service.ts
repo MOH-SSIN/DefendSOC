@@ -205,12 +205,12 @@ export class AuthService
 
         if (!user || user.isEmailVerified)
         {
-            throw new BadRequestException('Invalid verification request.');
+            throw new BadRequestException('Invalid or expired code.');
         }
 
         if (!user.otpCode || !user.otpExpiresAt || user.otpExpiresAt.getTime() <= Date.now())
         {
-            throw new BadRequestException('Invalid or expired verification code');
+            throw new BadRequestException('Invalid or expired code.');
         }
 
         if (user.otpBlockedUntil)
@@ -231,7 +231,7 @@ export class AuthService
                 attempts >= 5 ? user.otpExpiresAt : null,
             );
 
-            throw new BadRequestException('Invalid or expired verification code');
+            throw new BadRequestException('Invalid or expired code.');
         }
 
         await this.usersService.markEmailAsVerified(user.id);
@@ -249,7 +249,7 @@ export class AuthService
         //voila hna mkn7dadtch wach compte exist ou deja verifie
         if (!user || user.isEmailVerified)
         {
-            return { message: 'If the account requires verification, a new code will be sent when permitted.' };
+            return { message: 'If your account needs it, a new code will be sent.' };
 
         }
 
@@ -304,7 +304,7 @@ export class AuthService
             throw new HttpException( 'Unable to send the verification email. Please try again.',
                 HttpStatus.SERVICE_UNAVAILABLE );
         }
-        return { message: 'If the account requires verification, a new code has been sent.' };
+        return { message: 'If your account needs it, a new code will be sent.' };
     }
 
     // forgotPassword methode
@@ -398,13 +398,13 @@ export class AuthService
 
         if (!user || !user.isEmailVerified)
         {
-           throw new BadRequestException('Invalid or expired password reset code.'); 
+           throw new BadRequestException('Invalid or expired code.'); 
         }
 
         //verifier wach code existe
         if (!user.resetPasswordCode || !user.resetPasswordExpiresAt)
         {
-            throw new BadRequestException('Password reset code has expired.');
+            throw new BadRequestException('Invalid or expired code.');
         }
 
         //Verifier l’expiration dyale code resu
@@ -412,7 +412,7 @@ export class AuthService
         {
             await this.usersService.clearPasswordResetCode(user.id);
 
-            throw new BadRequestException('Invalid or expired password reset code.');
+            throw new BadRequestException('Invalid or expired code.');
         }
 
         //limiter tentative 
@@ -428,7 +428,7 @@ export class AuthService
         {
             await this.usersService.incrementPasswordResetAttempts(user.id);
 
-            throw new BadRequestException('Invalid or expired password reset code.');
+            throw new BadRequestException('Invalid or expired code.');
         }
 
         //Enregistrer new password
