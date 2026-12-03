@@ -99,14 +99,30 @@ export class WorkspacesService {
         }
     }
 
+    private async cleanupTokenWithRetry(authToken: string) {
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+                await this.removeTokenFromFastApi(authToken);
+                return;
+            } catch {
+                if (attempt === 3) {
+                    console.error(`Token cleanup not confirmed in FastAPI (${authToken.slice(0, 8)}...)`);
+                } else {
+                    await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+                }
+            }
+        } 
+    }
+
     async create(userId: string, dto: CreateWorkspaceDto) {
 
         const slug = this.generateWorkspaceSlug(dto.name);
         const authToken = this.generateAuthToken();
 
-        // await this.sendTokenToFastApi(authToken);
-
+        
         try {
+            await this.sendTokenToFastApi(authToken);
+
             const result = await this.prisma.$transaction(async (tx) => {
     
                 const workspace = await tx.workspace.create({
@@ -135,11 +151,9 @@ export class WorkspacesService {
                 message: 'Workspace successfully created',
                 workspace: result,
             };
-        } catch (dbError) {
-            // await this.removeTokenFromFastApi(authToken).catch((err) =>
-            //     console.error('Failed to rollback token in FastAPI:', err),
-            // );
-            throw dbError;
+        } catch (error) {
+            await this.cleanupTokenWithRetry(authToken);
+            throw error;
         }
     }
 
@@ -269,7 +283,7 @@ export class WorkspacesService {
             throw new NotFoundException('Workspace not found');
         }
 
-        // await this.removeTokenFromFastApi(workspace.authToken);
+        await this.removeTokenFromFastApi(workspace.authToken);
 
         try {
 
