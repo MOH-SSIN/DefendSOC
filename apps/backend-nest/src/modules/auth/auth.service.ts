@@ -23,6 +23,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { TwoFactorService } from './two-factor.service.js';
 import { DisableTwoFactorDto } from './dto/disable-2fa.dto.js'
 import { OAuthProfile } from '../../common/interfaces/oauth-profile.interface.js';
+import { encryptSecret, decryptSecret } from '../../common/utils/secret-crypto.js';
 
 
 @Injectable()
@@ -526,7 +527,7 @@ export class AuthService
         if (!secret)
             return this.consumeBackupCode(userId, code);
 
-        if (await this.twoFactorService.verifyCode(secret, code))
+        if (await this.twoFactorService.verifyCode(decryptSecret(secret), code))
             return true;
 
         return this.consumeBackupCode(userId, code);
@@ -578,7 +579,7 @@ export class AuthService
             where: { id: userId },
             data:
             {
-                twoFactorTempSecret: secret,
+                twoFactorTempSecret: encryptSecret(secret),
             },
         });
 
@@ -600,7 +601,7 @@ export class AuthService
             throw new BadRequestException('Two-factor setup has not been started.');
 
         const isValid = await this.twoFactorService.verifyCode(
-            user.twoFactorTempSecret,
+            decryptSecret(user.twoFactorTempSecret),
             code,
         );
 
