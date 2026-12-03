@@ -4,6 +4,7 @@ import {
 	MessageSquare,
 	UserRoundCog,
 	LogOut,
+	Mail,
 } from "lucide-react";
 
 import Logo from "@/components/ui/Logo";
@@ -19,6 +20,11 @@ const navigationItems = [
 		label: "Friends & DMs",
 		path: "/friends-dms",
 		icon: MessageSquare,
+	},
+	{
+		label: "Invitations",
+		path: "/invitations",
+		icon: Mail,
 	},
 ];
 

@@ -26,6 +26,7 @@ import WorkspacesPage from '@/features/global/workspaces/pages/WorkspacesPage';
 import AccountPage from '@/features/global/account/pages/AccountPage';
 import NotificationsPage from '@/features/global/notifications/pages/NotificationsPage';
 import {DMPage} from '@/features/global/dm/pages/DMPage';
+import MyInvitationsPage from '@/features/global/invitations/pages/MyInvitationsPage';
 
 // Workspace pages
 import WorkspaceDashboardPage from '@/features/workspace/dashboard/pages/WorkspaceDashboardPage';
@@ -63,6 +64,7 @@ function AppRoutes() {
 				<Route element={<GlobalLayout />}>
 					<Route path="/workspaces" element={<WorkspacesPage />} />
 					<Route path="/account" element={<AccountPage />} />
+					<Route path="/invitations" element={<MyInvitationsPage />} />
 					<Route path="/notifications" element={<NotificationsPage />} />
 					<Route path="/friends-dms" element={<DMPage />} />
 				</Route>
