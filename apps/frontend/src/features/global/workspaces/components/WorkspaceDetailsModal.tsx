@@ -84,7 +84,6 @@ function WorkspaceDetailsModal({
 			}}
 		>
 			<div
-				role="dialog"
 				aria-modal="true"
 				aria-labelledby="workspace-details-title"
 				className="
