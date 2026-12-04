@@ -1,7 +1,5 @@
-import type { IconName } from '../../components/Icon'
-
 export interface Workspace {
-    id: string; 
+    id: string;
     name: string;
 }
 
@@ -15,7 +13,7 @@ export interface TableProps {
 }
 
 export interface NoteProps {
-    icon: IconName;
+    icon: string;
     className: string;
     children: React.ReactNode;
 }

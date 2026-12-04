@@ -8,7 +8,7 @@ from sqlmodel import Session, select
 from common.models import AuthToken
 
 from .config import (
-    INTERNAL_SECRET, DEV_MODE, DEV_TOKEN_HASH,
+    INTERNAL_SECRET,
     AUTH_CACHE_TTL, AUTH_CACHE_MAX_SIZE,
 )
 from .schema import WorkspaceCtx
@@ -50,8 +50,6 @@ async def require_workspace_access(
     workspace_slug: str,
     access_token: str | None = Cookie(default=None),
 ) -> WorkspaceCtx:
-    if DEV_MODE:
-        return WorkspaceCtx(auth_token=DEV_TOKEN_HASH, role="SOC_ADMIN")
 
     if not access_token:
         raise HTTPException(status_code=401, detail="Missing access token")
@@ -63,7 +61,7 @@ async def require_workspace_access(
 
     try:
         resp = await request.app.state.http.post(
-            "/api/internal/validate",
+            "/api/v1/internal/validate",
             headers={"Authorization": f"Bearer {INTERNAL_SECRET}"},
             json={"access_token": access_token, "workspace_slug": workspace_slug},
         )
@@ -78,7 +76,7 @@ async def require_workspace_access(
         raise HTTPException(status_code=502, detail="Authorization service error")
 
     data = resp.json()
-    ctx = WorkspaceCtx(auth_token=data["auth_token"], role=data["role"])
+    ctx = WorkspaceCtx(auth_token=data["authToken"], role=data["role"])
     _cache_set(cache_key, ctx)
     return ctx
 

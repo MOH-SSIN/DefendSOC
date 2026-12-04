@@ -6,6 +6,8 @@ import type { User } from "@/features/auth/types/auth.types";
 import type {
     LoginCredentials,
     LoginResponse,
+    VerifyLogin2faCredentials,
+    VerifyLogin2faResponse,
 } from "@/features/auth/types/auth.types";
 
 export interface AuthContextType {
@@ -16,6 +18,11 @@ export interface AuthContextType {
     isLoading: boolean;
 
     login: (credentials: LoginCredentials) => Promise<LoginResponse>;
+
+    verifyTwoFactor: (
+        credentials: VerifyLogin2faCredentials
+      ) => Promise<VerifyLogin2faResponse>;
+
     logout: () => Promise<void>;
 }
 

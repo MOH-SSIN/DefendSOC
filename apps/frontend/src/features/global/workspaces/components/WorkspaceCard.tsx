@@ -12,23 +12,23 @@ interface WorkspaceCardProps {
 
 const roleStyles = {
 	OWNER: {
-		badge: "border-[#ffa62b]/45 bg-[#ffa62b]/15 text-[#ffa62b]",
-		glow: "bg-[#ffa62b]",
+		badge: "border-role-owner/45 bg-role-owner/15 text-role-owner",
+		glow: "bg-role-owner",
 	},
 	SOC_ADMIN: {
-		badge: "border-[#a78bfa]/45 bg-[#a78bfa]/15 text-[#a78bfa]",
-		glow: "bg-[#a78bfa]",
+		badge: "border-role-admin/45 bg-role-admin/15 text-role-admin",
+		glow: "bg-role-admin",
 	},
 	ANALYST: {
-		badge: "border-[#38bdf8]/45 bg-[#38bdf8]/15 text-[#38bdf8]",
-		glow: "bg-[#38bdf8]",
+		badge: "border-role-analyst/45 bg-role-analyst/15 text-role-analyst",
+		glow: "bg-role-analyst",
 	},
 } as const;
 
 function WorkspaceCard({ workspace, onDelete, onEdit, onViewDetails, isDeleting }: WorkspaceCardProps) {
 
 	const navigate = useNavigate();
-	const role = workspace.members[0].role;
+	const role = workspace.members[0]?.role;
 	const status = workspace.members[0]?.status;
 	const isDisabled = status === "DISABLED";
 
@@ -48,9 +48,9 @@ function WorkspaceCard({ workspace, onDelete, onEdit, onViewDetails, isDeleting 
 					transition duration-200
 					${
 						isDisabled
-						? "cursor-pointer border-white/[0.05] bg-[#10111d] opacity-60 grayscale"
-						: "cursor-pointer border-white/[0.08] \
-							bg-[linear-gradient(160deg,rgba(255,255,255,0.045),rgba(255,255,255,0.012)),#0b0c24] \
+						? "cursor-pointer border-white/[0.05] bg-card opacity-60 grayscale"
+						: "cursor-pointer border-border \
+							bg-card bg-[linear-gradient(160deg,rgba(255,255,255,0.045),rgba(255,255,255,0.012))] \
 							hover:-translate-y-0.5 hover:border-[#6d8cff]/40 \
 							hover:shadow-[0_24px_60px_rgba(2,3,15,0.7),0_0_40px_rgba(59,130,246,0.13)]"
 					}
@@ -82,12 +82,12 @@ function WorkspaceCard({ workspace, onDelete, onEdit, onViewDetails, isDeleting 
 			</div>
 
 			{/* Name */}
-			<h2 className="relative text-[21px] font-semibold leading-tight tracking-tight text-white">
+			<h2 className="relative text-[21px] font-semibold leading-tight tracking-tight text-text">
 				{workspace.name}
 			</h2>
 
 			{/* Description */}
-			<p className="relative line-clamp-3 text-[14.5px] leading-relaxed text-[#9aa0c3]">
+			<p className="relative line-clamp-3 text-[14.5px] leading-relaxed text-text-muted">
 				{workspace.description || "No description"}
 			</p>
 
@@ -105,9 +105,9 @@ function WorkspaceCard({ workspace, onDelete, onEdit, onViewDetails, isDeleting 
 								}}
 								className="
 									grid h-[34px] w-[34px] place-items-center rounded-[9px]
-									border border-white/[0.08] bg-[#0a0b22] text-[#8d9bd0]
+									border border-border bg-card text-[#8d9bd0]
 									transition-colors
-									hover:border-[#6d8cff]/40 hover:bg-[#3b82f6]/15 hover:text-[#cfe0ff]
+									hover:border-[#6d8cff]/40 hover:bg-primary/15 hover:text-[#cfe0ff]
 								"
 							>
 								<Pencil size={16} />
@@ -123,9 +123,9 @@ function WorkspaceCard({ workspace, onDelete, onEdit, onViewDetails, isDeleting 
 								disabled={isDeleting}
 								className="
 									grid h-[34px] w-[34px] place-items-center rounded-[9px]
-									border border-white/[0.08] bg-[#0a0b22] text-[#8d9bd0]
+									border border-border bg-card text-[#8d9bd0]
 									transition-colors
-									hover:border-[#ff4d5e]/45 hover:bg-[#ff4d5e]/10 hover:text-[#ff8a95]
+									hover:border-danger/45 hover:bg-danger/10 hover:text-danger-text
 								"
 							>
 								<Trash2 size={16} />

@@ -2,13 +2,27 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module.js';
 import cookieParser from 'cookie-parser';
+import { join } from 'path';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { corsOriginCallback } from './common/utils/allowed-origins.js';
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+async function bootstrap()
+{
+  // const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(
+    AppModule);
 
   app.enableShutdownHooks();
 
   app.setGlobalPrefix('api/v1');
+
+  // Expose uploaded avatars through HTTP
+    app.useStaticAssets(
+        join(process.cwd(), 'uploads'),
+        {
+            prefix: '/uploads/',
+        },
+    );
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -21,9 +35,12 @@ async function bootstrap() {
   //middleware
   app.use(cookieParser());
 
-  // CORS configuration for local React Vite client
+  // trust proxy for rate limiting
+  app.set('trust proxy', 1);
+
+  // Use the same explicit origin allowlist for HTTP and Socket.IO.
   app.enableCors({
-    origin: process.env.VITE_FRONTEND_URL || 'http://localhost:5173',
+    origin: corsOriginCallback,
     credentials: true,
   });
 

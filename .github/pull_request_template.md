@@ -1,31 +1,56 @@
-## 🎯 Objective
-<!-- What does this PR do? Why is it needed? Include issue numbers if applicable. -->
-*Brief summary of the feature, bug fix, or architectural change.*
+## Summary
 
-## 🏗️ Domain
-- [ ] 🔐 Auth & Users (Dev 1)
-- [ ] 🏢 Workspaces & RBAC (Dev 2)
-- [ ] 💬 Chat, Real-Time & Notifications (Dev 3)
-- [ ] 📡 Ingestion & SIEM Engine (Dev 4 & 5)
-- [ ] ⚙️ Core / Infrastructure (Docker, Prisma, Config)
+<!-- In 2–4 sentences, explain what changed and why. Include the user or operational impact. -->
 
-## 🔄 Type of Change
-- [ ] 🚀 New feature (`feat: ...`)
-- [ ] 🐛 Bug fix (`fix: ...`)
-- [ ] 🛠️ Refactor (code improvement without behavioral change)
-- [ ] 📦 Chore / Build (Dependencies, Docker, Prisma schema adjustments)
+## Related issue(s)
 
-## 🛡️ Developer Quality Checklist
-*Before requesting a review, verify all of the following:*
-- [ ] My commit messages follow **Conventional Commits** (e.g., `feat(chat): add DM channel routing`).
-- [ ] The monorepo compiles locally without errors via `pnpm run build`[cite: 10].
-- [ ] If I modified `schema.prisma`, I successfully tested `pnpm run db:push` and `pnpm run db:generate`.
-- [ ] I have verified this change does not break the mandatory `docker compose up --build` deployment.
-- [ ] No sensitive credentials (JWT secrets, database passwords) are hardcoded in the source code[cite: 10].
-- [ ] I have implemented/tested both the **Frontend** and **Backend** components of this feature.
+<!-- Link issues, tickets, or planning docs. Use "N/A" when none apply. -->
+- Closes #
 
-## 👁️ Tech Lead / Peer Reviewer Checklist
-*To be filled by the designated reviewer before hitting Merge:*
-- [ ] The code avoids race conditions and handles concurrency safely.
-- [ ] Unnecessary `console.log` statements and debugging junk are removed.
-- [ ] The PR is tightly scoped, safely isolated, and ready for the `main` branch.
+## Scope
+
+<!-- Select all areas touched by this PR. -->
+- [ ] Frontend (React)
+- [ ] Backend API (NestJS)
+- [ ] Real-time / WebSockets
+- [ ] Database / Prisma / migrations
+- [ ] Infrastructure / Docker / CI
+- [ ] Documentation
+- [ ] Other:
+
+## Changes
+
+<!-- List the important implementation changes. Keep this focused on reviewer-relevant details. -->
+-
+
+## Verification
+
+<!-- Record commands or manual flows actually run. Mark anything not run as such and briefly explain why. -->
+- [ ] Build: `command` — result
+- [ ] Tests: `command` — result
+- [ ] Lint / typecheck: `command` — result
+- [ ] Manual verification: describe the flow and result, or N/A
+
+## Data, configuration, and deployment
+
+<!-- Mention database migrations/schema changes, new environment variables, dependencies, or deployment steps. Write "None" if not applicable. -->
+- Database / migrations:
+- Environment variables / secrets:
+- Dependencies / deployment steps:
+
+## Security and failure handling
+
+<!-- Note relevant authorization, validation, sensitive data, error handling, or concurrency considerations. Write "N/A" if not applicable. -->
+-
+
+## Screenshots or API examples
+
+<!-- For UI changes, add before/after screenshots or a short recording. For API changes, include representative request/response examples. Otherwise write "N/A". -->
+
+## Reviewer checklist
+
+- [ ] The change is focused and the description matches the implementation.
+- [ ] I reviewed the code and removed temporary debugging output and secrets.
+- [ ] Relevant tests, checks, and manual verification are recorded accurately.
+- [ ] Documentation and configuration examples are updated where needed.
+- [ ] Breaking changes and required rollout steps are clearly described.

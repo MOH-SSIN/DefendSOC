@@ -127,7 +127,7 @@ export default function Docs() {
 
       <Section id="verify" title="4. Check that it works">
         <CodeBlock filename="terminal" code="sudo tail -f /var/ossec/logs/ossec.log" />
-        <p>You should see the agent connect to the server, then one <b>Analyzing file</b> line per <Code>localfile</Code>. Events then appear on the <Link to={`${base}/logs`} className={link}>Logs</Link> page.</p>
+        <p>You should see the agent connect to the server, then one <b>Analyzing file</b> line per <Code>localfile</Code>. Events then appear on the Logs page.</p>
       </Section>
 
       <Note icon="alert" className="border-[#ff7b8866] bg-[#ff4d5e14] text-[#e6cfd3]">

@@ -46,4 +46,5 @@ export const TIME_RANGES: TimeRange[] = [
     { label: "Last hour", value: 60 },
     { label: "Last 24 hours", value: 1440 },
     { label: "Last 7 days", value: 10080 },
+    { label: "Last 30 days", value: 43200 },
 ];

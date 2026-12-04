@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom"; // useNavigate
 
 interface VerifyEmailLocationState
 {
@@ -9,7 +9,7 @@ interface VerifyEmailLocationState
 function VerifyEmailPage()
 {
 	const location = useLocation();
-	const navigate = useNavigate();
+	// const navigate = useNavigate();
 
 	const state = location.state as VerifyEmailLocationState | null;
 
@@ -20,13 +20,13 @@ function VerifyEmailPage()
 	if (!email)
 	{
 		return (
-			<main className="w-screen min-h-screen flex items-center justify-center bg-gray-950 px-4 text-white">
+			<main className="w-screen min-h-screen flex items-center justify-center bg-gray-950 px-4 text-text">
 				<div className="text-center">
 					<h1 className="text-2xl font-bold">
 						Verification unavailable
 					</h1>
 
-					<p className="mt-2 text-gray-400">
+					<p className="mt-2 text-text-muted">
 						Please create an account first.
 					</p>
 
@@ -42,19 +42,19 @@ function VerifyEmailPage()
 	}
 
   	// Preparer la navigation
-	const handleVerifySuccess = (successMessage: string) =>
-		{
-			navigate('/login',
-			{
-				state:
-				{
-					message: successMessage,
-				},
-				});
-		};
+	// const handleVerifySuccess = (successMessage: string) =>
+	// 	{
+	// 		navigate('/login',
+	// 		{
+	// 			state:
+	// 			{
+	// 				message: successMessage,
+	// 			},
+	// 			});
+	// 	};
 
 	return (
-		<main className="w-screen min-h-screen flex items-center justify-center bg-gray-950 px-4 py-8 text-white">
+		<main className="w-screen min-h-screen flex items-center justify-center bg-gray-950 px-4 py-8 text-text">
 			<div className="flex w-full max-w-md flex-col gap-6 text-center">
 				
 				<div>
@@ -62,17 +62,17 @@ function VerifyEmailPage()
 						Verify your email
 					</h1>
 
-					<p className="mt-2 text-sm text-gray-400">
+					<p className="mt-2 text-sm text-text-muted">
 						{message || 'Please verify your email address.'}
 					</p>
 				</div>
 
 				<div>
-					<p className="text-sm text-gray-400">
+					<p className="text-sm text-text-muted">
 						We sent a verification code to:
 					</p>
 
-					<p className="mt-2 font-semibold text-white">
+					<p className="mt-2 font-semibold text-text">
 						{email}
 					</p>
 				</div>
@@ -80,7 +80,7 @@ function VerifyEmailPage()
 				{/* VerifyEmailForm sera ajouté à suivant */}
 
 				<button
-					className="text-sm text-gray-500 cursor-not-allowed"
+					className="text-sm text-text-faint cursor-not-allowed"
 					disabled
 				>
 						Resend verification code
