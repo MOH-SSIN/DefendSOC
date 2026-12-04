@@ -35,6 +35,9 @@ async function bootstrap()
   //middleware
   app.use(cookieParser());
 
+  // trust proxy for rate limiting
+  app.set('trust proxy', 1);
+
   // Use the same explicit origin allowlist for HTTP and Socket.IO.
   app.enableCors({
     origin: corsOriginCallback,
