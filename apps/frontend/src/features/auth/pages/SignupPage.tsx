@@ -19,7 +19,7 @@ export default function SignupPage()
     const [isVerified, setIsVerified] = useState(false);
 
     // Apres la création syl compte
-    const handleSignupSuccess = (userEmail: string, _message: string) => {
+    const handleSignupSuccess = (userEmail: string) => {
         setEmail(userEmail);
         setIsModalOpen(true);
     };
