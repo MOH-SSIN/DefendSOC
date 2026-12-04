@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MessageSquareLock } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { showToast } from '@/components/ui/toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useSocket } from '@/hooks/useSocket';
 import { isNotificationFromFriend } from '@/features/global/notifications/utils/groupNotifications';
@@ -29,6 +30,7 @@ export function DMPage() {
   const [friends, setFriends] = useState<FriendEntry[]>([]);
   const [pendingRequests, setPendingRequests] = useState<FriendshipRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [rosterLoadFailed, setRosterLoadFailed] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   const requestedFriendId = searchParams.get('friendId')?.trim() ?? '';
@@ -68,6 +70,7 @@ export function DMPage() {
 
         setFriends(accepted);
         setPendingRequests(pending);
+        setRosterLoadFailed(false);
 
         const friendIds = accepted.map((entry) => entry.friend.id);
         if (friendIds.length > 0) {
@@ -75,6 +78,10 @@ export function DMPage() {
         }
       } catch (err) {
         console.error('Failed to sync DM roster:', err);
+        if (!silent) {
+          setRosterLoadFailed(true);
+          showToast.error(err instanceof Error ? err.message : 'Could not load your friends.', 'friends-roster');
+        }
       } finally {
         if (!silent) setIsLoading(false);
       }
@@ -236,6 +243,7 @@ export function DMPage() {
           selectedFriendId={selectedFriend?.id ?? null}
           unreadCountsByFriendId={unreadCountsByFriendId}
           isLoading={isLoading}
+          onRetryLoad={rosterLoadFailed ? () => void loadFriendsData(false) : undefined}
           onSelectFriend={handleSelectFriend}
           onOpenAddModal={() => setIsAddModalOpen(true)}
           onAcceptRequest={handleAcceptRequest}

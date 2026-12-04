@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  AlertCircle,
   Check,
   Clock,
   Loader2,
@@ -16,6 +15,8 @@ import type {
 } from '../types/friends-dms.types';
 import { FriendItem } from './FriendItem';
 import UserAvatar from '@/components/ui/UserAvatar';
+import Button from '@/components/ui/Button';
+import { showToast } from '@/components/ui/toast';
 
 interface FriendsSidebarProps {
   currentUserId: string;
@@ -25,6 +26,7 @@ interface FriendsSidebarProps {
   selectedFriendId: string | null;
   unreadCountsByFriendId: Record<string, number>;
   isLoading: boolean;
+  onRetryLoad?: () => void;
   onSelectFriend: (friend: OperatorProfile) => void;
   onOpenAddModal: () => void;
   onAcceptRequest: (senderId: string) => Promise<void>;
@@ -40,6 +42,7 @@ export function FriendsSidebar({
   selectedFriendId,
   unreadCountsByFriendId,
   isLoading,
+  onRetryLoad,
   onSelectFriend,
   onOpenAddModal,
   onAcceptRequest,
@@ -49,7 +52,6 @@ export function FriendsSidebar({
   const [activeTab, setActiveTab] = useState<'FRIENDS' | 'PENDING'>('FRIENDS');
   const [filterText, setFilterText] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
 
   const normalizedUserId = currentUserId?.trim();
 
@@ -69,15 +71,13 @@ export function FriendsSidebar({
     entry.friend.username.toLowerCase().includes(filterText.trim().toLowerCase())
   );
 
-  const runAction = async (key: string, fn: () => Promise<void>) => {
+  const runAction = async (key: string, successMessage: string, fn: () => Promise<void>) => {
     setBusyId(key);
-    setActionError(null);
     try {
       await fn();
+      showToast.success(successMessage);
     } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : 'Action failed. Please try again.'
-      );
+      showToast.error(err instanceof Error ? err.message : 'Action failed. Please try again.');
     } finally {
       setBusyId(null);
     }
@@ -111,10 +111,7 @@ export function FriendsSidebar({
       <div className="grid grid-cols-2 gap-1.5 border-b border-slate-800/80 bg-[#080C14]/70 p-2">
         <button
           type="button"
-          onClick={() => {
-            setActiveTab('FRIENDS');
-            setActionError(null);
-          }}
+          onClick={() => setActiveTab('FRIENDS')}
           className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition ${
             activeTab === 'FRIENDS'
               ? 'bg-[#192334] text-sky-300 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]'
@@ -127,10 +124,7 @@ export function FriendsSidebar({
 
         <button
           type="button"
-          onClick={() => {
-            setActiveTab('PENDING');
-            setActionError(null);
-          }}
+          onClick={() => setActiveTab('PENDING')}
           className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition ${
             activeTab === 'PENDING'
               ? 'bg-[#192334] text-sky-300 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]'
@@ -146,23 +140,6 @@ export function FriendsSidebar({
           )}
         </button>
       </div>
-
-      {/* Error Banner */}
-      {actionError && (
-        <div className="mx-3 mt-3 flex items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
-          <div className="flex items-center gap-1.5">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
-            <span>{actionError}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActionError(null)}
-            className="text-rose-400 hover:text-rose-200"
-          >
-            <X className="h-3 w-3" />
-          </button>
-        </div>
-      )}
 
       {/* Search Bar (Roster Tab) */}
       {activeTab === 'FRIENDS' && (
@@ -186,6 +163,10 @@ export function FriendsSidebar({
           <div className="flex items-center justify-center py-12 text-xs text-slate-400">
             <Loader2 className="mr-2 h-4 w-4 animate-spin text-sky-400" />
             Syncing roster...
+          </div>
+        ) : onRetryLoad && friends.length === 0 && pendingRequests.length === 0 ? (
+          <div className="flex justify-center py-8">
+            <Button variant="secondary" onClick={onRetryLoad}>Retry loading friends</Button>
           </div>
         ) : activeTab === 'FRIENDS' ? (
           filteredFriends.length === 0 ? (
@@ -213,7 +194,7 @@ export function FriendsSidebar({
                 onSelect={() => onSelectFriend(friend)}
                 onRemove={
                   friendshipId
-                    ? (id) => void runAction(id, () => onCancelOrRemove(id))
+                    ? (id) => void runAction(id, 'Friend removed.', () => onCancelOrRemove(id))
                     : undefined
                 }
               />
@@ -273,7 +254,7 @@ export function FriendsSidebar({
                             type="button"
                             disabled={isBusy || !senderId}
                             onClick={() =>
-                              void runAction(req.id, () =>
+                              void runAction(req.id, 'Friend request accepted.', () =>
                                 onAcceptRequest(senderId)
                               )
                             }
@@ -291,7 +272,7 @@ export function FriendsSidebar({
                             type="button"
                             disabled={isBusy || !senderId}
                             onClick={() =>
-                              void runAction(req.id, () =>
+                              void runAction(req.id, 'Friend request declined.', () =>
                                 onRejectRequest(senderId)
                               )
                             }
@@ -360,7 +341,7 @@ export function FriendsSidebar({
                           type="button"
                           disabled={isBusy}
                           onClick={() =>
-                            void runAction(req.id, () =>
+                            void runAction(req.id, 'Friend request cancelled.', () =>
                               onCancelOrRemove(req.id)
                             )
                           }
