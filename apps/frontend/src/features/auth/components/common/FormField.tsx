@@ -61,10 +61,10 @@ export default function FormField(
                     disabled={disabled}
                     aria-invalid={!!error}
                     aria-describedby={error ? `${name}-error` : undefined}
-                    className={`w-full rounded-lg border bg-gray-900 p-3 text-text placeholder-gray-400 outline-none transition-colors focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50 ${
+                    className={`w-full rounded-lg border bg-input p-3 text-text placeholder:text-text-faint outline-none transition-colors focus:border-primary disabled:cursor-not-allowed disabled:opacity-50 ${
                         error
-                            ? "border-red-500"
-                            : "border-gray-700"
+                            ? "border-danger"
+                            : "border-border"
                     } ${canTogglePassword ? "pr-11" : ""}`}
                 />
 
@@ -92,7 +92,7 @@ export default function FormField(
             {error && (
                 <p
                     id={`${name}-error`}
-                    className="text-sm text-red-400"
+                    className="text-sm text-danger-text"
                     role="alert"
                 >
                     {error}
