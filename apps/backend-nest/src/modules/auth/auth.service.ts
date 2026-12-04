@@ -53,7 +53,6 @@ export class AuthService
             dto,         // data
             otpHash,     // otpCode
             otpExpiresAt,// otpExpiresAt
-            nowDate,     // represente otpLastSentAt
         );
 
         //Envoyer OTP par e-mail
@@ -244,8 +243,7 @@ export class AuthService
         await this.usersService.updateOtp( //nsit await
             user.id,
             optHash,
-            otpExpiresAt,
-            nowDate
+            otpExpiresAt
         )
         try
         {
@@ -280,14 +278,12 @@ export class AuthService
         const resetCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
 
         const codeHash = await bcrypt.hash(resetCode, 10);
-        const nowDate = new Date();
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
         await this.usersService.setPasswordResetCode(
             user.id,
             codeHash,
             expiresAt,
-            nowDate,
         );
         
         try
