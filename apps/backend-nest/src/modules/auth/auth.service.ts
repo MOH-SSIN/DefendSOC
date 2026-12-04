@@ -281,43 +281,10 @@ export class AuthService
             return { message };
         }
 
-        //
-        const   nowDate = new Date();
-        const   windowDurationMs = 1 * 60 * 60 * 1000;
-
-        let     requestCount = user.resetPasswordRequestCount;
-        const   windowStartedAt = user.resetPasswordRequestWindowStartedAt;
-
-        if (!windowStartedAt ||
-            nowDate.getTime() - windowStartedAt.getTime() >= windowDurationMs
-        )
-            requestCount = 0;
-        
-        //hde chek 5ase ikon apres madarte requestCount a zero (nouvel periode)
-        if (requestCount >= 3)
-        {
-            throw new HttpException('Too many password reset requests. Please try again later.',
-                HttpStatus.TOO_MANY_REQUESTS);
-        }
-
-        const requestWindowStartedAt = 
-            windowStartedAt &&
-            nowDate.getTime() - windowStartedAt.getTime() < windowDurationMs
-                ? windowStartedAt
-                : nowDate;
-
-        // cooldown dyal 60s
-        const lasSentAt = user.resetPasswordLastSentAt;
-        const waitingTimeMs = 60 * 1000;
-
-        if (lasSentAt && nowDate.getTime() - lasSentAt.getTime() < waitingTimeMs)
-        {
-            throw new HttpException('Please wait before requesting another verification code.', HttpStatus.TOO_MANY_REQUESTS);
-        }
-
         const resetCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
 
         const codeHash = await bcrypt.hash(resetCode, 10);
+        const nowDate = new Date();
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
         await this.usersService.setPasswordResetCode(
@@ -334,12 +301,6 @@ export class AuthService
                 'Reset your password',
                 `Your password reset code is ${resetCode}. It expires in 10 minutes.`,
             );
-
-            await this.usersService.updatePasswordResetRequestLimit(
-                user.id,
-                requestCount + 1,
-                requestWindowStartedAt,
-            )
         }
         catch(error)
         {
