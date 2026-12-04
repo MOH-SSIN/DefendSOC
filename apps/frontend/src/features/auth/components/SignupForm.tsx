@@ -6,7 +6,7 @@ import { signup } from "../services/auth.service";
 
 interface SignupFormProps
 {
-    onSignupSuccess: (email: string, message: string) => void;
+    onSignupSuccess: (email: string) => void;
 }
 
 
@@ -37,7 +37,7 @@ function SignupForm({ onSignupSuccess } : SignupFormProps)
             {
                 const normalizedEmail = email.trim().toLowerCase();
                 // Appel du backend via auth.service.ts
-                const response = await signup(
+                await signup(
                     {
                         username: username.trim(),
                         email: normalizedEmail,
@@ -46,7 +46,7 @@ function SignupForm({ onSignupSuccess } : SignupFormProps)
                 );
 
                 //Informer SignupPage que le compte bli cree
-                onSignupSuccess(normalizedEmail, response.message);
+                onSignupSuccess(normalizedEmail);
             }
             catch(error)
             {

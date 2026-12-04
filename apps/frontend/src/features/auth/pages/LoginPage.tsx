@@ -1,8 +1,5 @@
-//2fa
 import TwoFactorModal from "../components/verification/TwoFactorModal";
 import { useAuth } from "@/hooks/useAuth";
-
-{/*4*/}
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { showToast } from "@/components/ui/toast";
@@ -28,7 +25,6 @@ export default function LoginPage()
     const [isVerified, setIsVerified] = useState(false);
 
     const [autoSendError, setAutoSendError] = useState("");
-    const [isLimitReached, setIsLimitReached] = useState(false);
 
     //2fa
     const { verifyTwoFactor } = useAuth();
@@ -59,18 +55,10 @@ export default function LoginPage()
                 errorMessages[oauthError] ??
                 "Google authentication failed. Please try again."
             );
-        }
 
-        // Remove query parameters after processing
-        if (oauthError)
+            // remove ?error= so a refresh does not show it again
             setSearchParams({}, { replace: true });
-        {/*
-            Pour éviter de traiter à nouveau le même retour OAuth
-            lorsque l'utilisateur rafraîchit la page.
-
-            plus rediriges vers une nouvelle URL ils disparaissent automatiquement.
-            donc le : twoFactorRequired=true disparaît 
-        */}
+        }
 
     }, [searchParams, setSearchParams]);
 
@@ -94,7 +82,6 @@ export default function LoginPage()
     const handleEmailNotVerified = async (userEmail: string) => {
         setEmail(userEmail);
         setIsModalOpen(true);
-        setIsLimitReached(false);
 
         try
         {
@@ -103,14 +90,9 @@ export default function LoginPage()
         }
         catch (error)
         {
-                const message = error instanceof Error
-                    ? error.message
-                    : "Failed to send verification code.";
-            
-            if (message.includes("Maximum OTP resend limit reached"))
-                setIsLimitReached(true);
-            else
-                setAutoSendError(message);
+            setAutoSendError(error instanceof Error
+                ? error.message
+                : "Failed to send verification code.");
         }
     };
 
@@ -208,7 +190,6 @@ export default function LoginPage()
             onVerify={handleVerify}
             onResend={handleResend}
             autoSendError={autoSendError}
-            isLimitReached={isLimitReached}
         />
 
         <TwoFactorModal
