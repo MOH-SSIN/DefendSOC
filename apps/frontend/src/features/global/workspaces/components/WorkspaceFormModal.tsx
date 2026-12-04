@@ -93,7 +93,6 @@ function WorkspaceFormModal({
 			}}
 		>
 			<div
-				role="dialog"
 				aria-modal="true"
 				aria-labelledby="create-workspace-title"
 				className="
