@@ -211,17 +211,6 @@ export class UsersService {
             });
     }
 
-    async incrementOtpResendCount(userId: string) {
-        return this.prisma.user.update(
-            {
-                where: { id: userId },
-                data:
-                {
-                    otpResendCount: { increment: 1 },
-                },
-            });
-    }
-
     //==================================================//
     //                 FORGOT PASSWORD                  //
     //==================================================//
@@ -306,17 +295,6 @@ export class UsersService {
     //==================================================//
     //      CREATION ET SUPPRESSION Dyal COMPTES        //
     //==================================================//
-
-    async deleteUnverifiedUser(userId: string) {
-        return this.prisma.user.deleteMany(
-            {
-                where:
-                {
-                    id: userId,
-                    isEmailVerified: false,
-                }
-            });
-    }
 
     async create(
         data: SignupDto,
