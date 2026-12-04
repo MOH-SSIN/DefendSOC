@@ -625,9 +625,8 @@ export class UsersService {
                 `Your verification code is ${otpCode} It expires in 2 minutes.`,
             )
         }
-        catch (error) {
-            console.error('Failed to send email change OTP:', error);
-
+        catch (error) 
+        {
             await this.clearOtp(userId);
 
             throw new HttpException('Unable to send the verification email. Please try again.',
@@ -754,9 +753,12 @@ export class UsersService {
     //  search for a user
     async searchUsers(searchQuery: string, excludedUserIds: string[] = []) {
         const cleanQuery = searchQuery?.trim(); // Guard
-        if (!cleanQuery) {
+        if (!cleanQuery  || cleanQuery.length < 2) {
             return [];
         }
+
+        const escapedQuery = cleanQuery.replace(/[\\%_]/g, '\\$&');
+
         return await this.prisma.user.findMany({
             where: {
                 AND: [
@@ -764,13 +766,13 @@ export class UsersService {
                         OR: [
                             {
                                 username: {
-                                    contains: cleanQuery,
+                                    contains: escapedQuery,
                                     mode: 'insensitive',
                                 },
                             },
                             {
                                 email: {
-                                    contains: cleanQuery,
+                                    contains: escapedQuery,
                                     mode: 'insensitive',
                                 },
                             },
@@ -787,7 +789,6 @@ export class UsersService {
                 email: true,
                 avatarUrl: true,
                 bio: true,
-                isEmailVerified: true,
             },
             take: 10, // to prevent massive payloads (10 is a reasonable limit for a dropdown search)
             orderBy: {

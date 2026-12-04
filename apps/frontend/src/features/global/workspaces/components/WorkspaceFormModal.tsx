@@ -59,7 +59,7 @@ function WorkspaceFormModal({
 					description: description.trim() || null,
 				});
 
-				showToast.success("	Workspace updated successfully.");
+				showToast.success("Workspace updated successfully.");
 			} else {
 				await createWorkspace({
 					name: trimmedName,
@@ -93,7 +93,6 @@ function WorkspaceFormModal({
 			}}
 		>
 			<div
-				role="dialog"
 				aria-modal="true"
 				aria-labelledby="create-workspace-title"
 				className="
@@ -145,6 +144,8 @@ function WorkspaceFormModal({
 							type="text"
 							value={name}
 							onChange={(e) => setName(e.target.value)}
+							minLength={3}
+							maxLength={50}
 							placeholder="e.g. My SOC Team"
 							required
 							className="

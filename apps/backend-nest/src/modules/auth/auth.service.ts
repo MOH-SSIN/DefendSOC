@@ -67,8 +67,6 @@ export class AuthService
         }
         catch
         {
-            console.error('Failed to send signup verification email:');
-
             await this.usersService.clearOtp(user.id);
 
             throw new HttpException('Unable to send the verification email. Please try again.',
@@ -297,8 +295,6 @@ export class AuthService
         }
         catch
         {
-            console.error('Failed to send resendOtp verification email:');
-
             await this.usersService.clearOtp(user.id);
 
             throw new HttpException( 'Unable to send the verification email. Please try again.',
@@ -381,8 +377,6 @@ export class AuthService
         }
         catch(error)
         {
-            console.error('Failed to send password reset email:', error);
-
             await this.usersService.clearPasswordResetCode(user.id);
 
             throw new HttpException('Unable to send the password reset email. Please try again.,',

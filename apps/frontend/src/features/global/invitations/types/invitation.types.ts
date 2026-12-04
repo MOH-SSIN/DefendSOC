@@ -10,7 +10,6 @@ export interface PendingInvitation {
     invitedUserId: string;
     senderUserId: string;
     role: InvitationRole;
-    status: "PENDING";
     message: string | null;
     createdAt: string;
     updatedAt: string;

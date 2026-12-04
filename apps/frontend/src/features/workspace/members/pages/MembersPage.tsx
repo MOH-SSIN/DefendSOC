@@ -79,7 +79,7 @@ function MembersPage() {
 				setMembers(response.members);
 				setError("");
 			} catch (error) {
-				setError(
+				showToast.error(
 					error instanceof Error
 						? error.message
 						: "Failed to refresh workspace members."
@@ -141,7 +141,7 @@ function MembersPage() {
             }
 
         } catch (error) {
-            setActionError(
+            showToast.error(
                 error instanceof Error
                     ? error.message
                     : "Failed to update member status."
@@ -180,11 +180,12 @@ function MembersPage() {
 
             setSelectedMember(null);
         } catch (error) {
-            setActionError(
+            showToast.error(
                 error instanceof Error
                     ? error.message
                     : "Failed to delete member."
             );
+            setSelectedMember(null);
         } finally {
             setActionLoading(false);
         }
@@ -284,13 +285,6 @@ function MembersPage() {
 
                 <InviteButton onClick={handleInvite} />
             </div>
-
-			{/* Action error */}
-            {actionError && !selectedRoleMember && (
-                <p className="mb-4 text-sm text-danger-text">
-                    {actionError}
-                </p>
-            )}
 
 			{loading ? (
 				<p className="text-sm text-text-muted">

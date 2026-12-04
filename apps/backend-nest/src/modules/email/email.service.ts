@@ -33,7 +33,6 @@ export class EmailService {
     }
     catch (error)
     {
-      console.error("Impossible d'envoyer l'email", error);
       throw error;
     }
   }
