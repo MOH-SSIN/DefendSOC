@@ -321,7 +321,7 @@ export class AuthService
 
         if (!user || !user.isEmailVerified)
         {
-           throw new BadRequestException('Invalid or expired code.'); 
+            throw new BadRequestException('Invalid or expired code.'); 
         }
 
         //verifier wach code existe
@@ -338,19 +338,11 @@ export class AuthService
             throw new BadRequestException('Invalid or expired code.');
         }
 
-        //limiter tentative 
-        if (user.resetPasswordAttempts >= 5)
-        {
-            throw new BadRequestException('Too many incorrect attempts. Request a new reset code.');
-        }
-
         //kan compari code avec Hash
         const isCodeValide = await bcrypt.compare(dto.code, user.resetPasswordCode);
 
         if (!isCodeValide)
         {
-            await this.usersService.incrementPasswordResetAttempts(user.id);
-
             throw new BadRequestException('Invalid or expired code.');
         }
 
