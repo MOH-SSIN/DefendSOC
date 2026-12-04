@@ -160,6 +160,8 @@ export class AuthController
     }
 
     @Post('forgot-password')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 3, ttl: 60 * 60_000, getTracker: byEmail } })
     @HttpCode(HttpStatus.OK)
     async forgotPassword(@Body() dto : ForgotPasswordDto)
     {
