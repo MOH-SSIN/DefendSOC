@@ -151,6 +151,8 @@ export class AuthController
     }
 
     @Post('resend-otp')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 3, ttl: 15 * 60_000, getTracker: byEmail } })
     @HttpCode(HttpStatus.OK)
     async resendOtp(@Body() dto :ResendOtpDto)
     {
