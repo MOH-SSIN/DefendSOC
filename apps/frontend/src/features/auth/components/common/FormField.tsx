@@ -91,7 +91,7 @@ export default function FormField(
 
             {error && (
                 <p
-                    className="text-sm text-red-400"
+                    className="text-sm text-danger-text"
                     role="alert"
                 >
                     {error}
