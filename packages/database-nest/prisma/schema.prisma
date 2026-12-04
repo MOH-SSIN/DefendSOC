@@ -92,7 +92,6 @@ model User {
   otpLastSentAt   DateTime? @map("otp_last_sent_at")
   otpFailedAttempts Int       @default(0) @map("otp_failed_attempts")
   otpBlockedUntil   DateTime? @map("otp_blocked_until")
-  otpResendCount Int @default(0) @map("otp_resend_count")
 
   // OAuth Providers (42 Intra & Google)
   oauthProvider String? @map("oauth_provider") // e.g., "42", "google"
@@ -108,9 +107,7 @@ model User {
   // Forgot Password (6 digits to email)
   resetPasswordCode     String?   @map("reset_password_code")
   resetPasswordExpiresAt DateTime? @map("reset_password_expires_at")
-  resetPasswordAttempts Int       @default(0) @map("reset_password_attempts")
   resetPasswordLastSentAt             DateTime? @map("reset_password_last_sent_at")
-  resetPasswordRequestCount          Int       @default(0) @map("reset_password_request_count")
   resetPasswordRequestWindowStartedAt DateTime? @map("reset_password_request_window_started_at")
 
   lastPasswordUpdate DateTime? @map("last_password_update")
