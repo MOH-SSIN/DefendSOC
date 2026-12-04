@@ -38,6 +38,8 @@ export class AuthController
 
     //ROUTE: POST /api/v1/auth/signup
     @Post('signup')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 60 * 60_000 } })
     @HttpCode(HttpStatus.CREATED)
     async signup(@Body() dto: SignupDto)
     {
