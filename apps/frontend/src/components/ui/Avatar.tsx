@@ -54,9 +54,3 @@ export default function Avatar({
         </div>
     );
 }
-
-/*
-	Ajouter :
-		referrerPolicy="no-referrer"
-        onError={() => setImageError(true)}
-*/
