@@ -169,6 +169,8 @@ export class AuthController
     }
 
     @Post('reset-password')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 15 * 60_000, getTracker: byEmail } })
     @HttpCode(HttpStatus.OK)
     resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto);
