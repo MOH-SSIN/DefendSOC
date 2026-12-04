@@ -2,7 +2,6 @@ import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { getAlerts, getAlertCounts } from "../services/alerts.service";
-import AlertsTabs from "../components/AlertsTabs";
 import AlertsFilters from "../components/AlertsFilters";
 import AlertsTable from "../components/AlertsTable";
 import type { AlertsQueryParams } from "../types/alerts.types";
@@ -104,8 +103,6 @@ export default function AlertsPage() {
             <p className="mb-6 text-[#9aa0c3]">
                 Rule matches raised by the detection engine. Filter by status, triage each one, and update its state.
             </p>
-
-            <AlertsTabs active={status} counts={counts} onChange={handleStatusChange} />
 
             <AlertsFilters
                 search={search}
