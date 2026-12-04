@@ -42,7 +42,7 @@ function ForgotPasswordForm(
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email"
                     required
-                    className="w-full rounded-lg border border-border bg-input px-4 py-3 text-text outline-none focus:border-primary"
+                    className="w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-3 text-text outline-none focus:border-blue-500"
                 />
             </div>
 
