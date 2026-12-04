@@ -197,46 +197,26 @@ export class AuthService
     }
 
     // verifyEmail methode
-    async verifyEmail(dto :VerifyEmailDto)
+    async verifyEmail(dto: VerifyEmailDto)
     {
         const user = await this.usersService.findByEmail(dto.email);
 
-        if (!user || user.isEmailVerified)
+        if (!user || user.isEmailVerified || !user.otpCode || !user.otpExpiresAt
+            || user.otpExpiresAt.getTime() <= Date.now())     // expiration katb9a
         {
             throw new BadRequestException('Invalid or expired code.');
-        }
-
-        if (!user.otpCode || !user.otpExpiresAt || user.otpExpiresAt.getTime() <= Date.now())
-        {
-            throw new BadRequestException('Invalid or expired code.');
-        }
-
-        if (user.otpBlockedUntil)
-        {
-            throw new HttpException( 'Too many attempts. Please request a new code.',
-                HttpStatus.TOO_MANY_REQUESTS);
         }
 
         const isCodeValid = await bcrypt.compare(dto.code, user.otpCode);
 
         if (!isCodeValid)
-        {
-            const attempts = user.otpFailedAttempts + 1;
-
-            await this.usersService.updateOtpAttempts(
-                user.id,
-                attempts,
-                attempts >= 5 ? user.otpExpiresAt : null,
-            );
-
             throw new BadRequestException('Invalid or expired code.');
-        }
 
         await this.usersService.markEmailAsVerified(user.id);
 
         return {
-            message : 'Email verified successfully, You can now log in.',
-        }
+            message: 'Email verified successfully, You can now log in.',
+        };
     }
 
     // resendOtp methode
@@ -251,22 +231,7 @@ export class AuthService
 
         }
 
-        //avant man dir lih cooldown , ndire une verification bali rah <=2 (tentative)
-        if (user.otpResendCount >= 2)
-        {
-            await this.usersService.deleteUnverifiedUser(user.id);
-
-            throw new BadRequestException('Maximum OTP resend limit reached. Please sign up again.');
-        }
-
-        //cooldown dyal 60s
         const nowDate = new Date();
-        const waitingTimeMs = 60 * 1000;
-
-        if(user.otpLastSentAt && nowDate.getTime() - user.otpLastSentAt.getTime() < waitingTimeMs)
-        {
-            throw new HttpException( 'Please wait before requesting another verification code.', HttpStatus.TOO_MANY_REQUESTS);
-        }
 
         const otpCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
 
@@ -289,9 +254,6 @@ export class AuthService
                 'Your new email verification code',
                 `Your verification code is ${otpCode} It expires in 2 minutes.`,
             )
-
-            //voila apres envoi de message kan incrementOptRequest
-            await this.usersService.incrementOtpResendCount(user.id);
         }
         catch
         {
@@ -315,43 +277,10 @@ export class AuthService
             return { message };
         }
 
-        //
-        const   nowDate = new Date();
-        const   windowDurationMs = 1 * 60 * 60 * 1000;
-
-        let     requestCount = user.resetPasswordRequestCount;
-        const   windowStartedAt = user.resetPasswordRequestWindowStartedAt;
-
-        if (!windowStartedAt ||
-            nowDate.getTime() - windowStartedAt.getTime() >= windowDurationMs
-        )
-            requestCount = 0;
-        
-        //hde chek 5ase ikon apres madarte requestCount a zero (nouvel periode)
-        if (requestCount >= 3)
-        {
-            throw new HttpException('Too many password reset requests. Please try again later.',
-                HttpStatus.TOO_MANY_REQUESTS);
-        }
-
-        const requestWindowStartedAt = 
-            windowStartedAt &&
-            nowDate.getTime() - windowStartedAt.getTime() < windowDurationMs
-                ? windowStartedAt
-                : nowDate;
-
-        // cooldown dyal 60s
-        const lasSentAt = user.resetPasswordLastSentAt;
-        const waitingTimeMs = 60 * 1000;
-
-        if (lasSentAt && nowDate.getTime() - lasSentAt.getTime() < waitingTimeMs)
-        {
-            throw new HttpException('Please wait before requesting another verification code.', HttpStatus.TOO_MANY_REQUESTS);
-        }
-
         const resetCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
 
         const codeHash = await bcrypt.hash(resetCode, 10);
+        const nowDate = new Date();
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
         await this.usersService.setPasswordResetCode(
@@ -368,12 +297,6 @@ export class AuthService
                 'Reset your password',
                 `Your password reset code is ${resetCode}. It expires in 10 minutes.`,
             );
-
-            await this.usersService.updatePasswordResetRequestLimit(
-                user.id,
-                requestCount + 1,
-                requestWindowStartedAt,
-            )
         }
         catch(error)
         {
@@ -392,7 +315,7 @@ export class AuthService
 
         if (!user || !user.isEmailVerified)
         {
-           throw new BadRequestException('Invalid or expired code.'); 
+            throw new BadRequestException('Invalid or expired code.'); 
         }
 
         //verifier wach code existe
@@ -409,19 +332,11 @@ export class AuthService
             throw new BadRequestException('Invalid or expired code.');
         }
 
-        //limiter tentative 
-        if (user.resetPasswordAttempts >= 5)
-        {
-            throw new BadRequestException('Too many incorrect attempts. Request a new reset code.');
-        }
-
         //kan compari code avec Hash
         const isCodeValide = await bcrypt.compare(dto.code, user.resetPasswordCode);
 
         if (!isCodeValide)
         {
-            await this.usersService.incrementPasswordResetAttempts(user.id);
-
             throw new BadRequestException('Invalid or expired code.');
         }
 
