@@ -276,22 +276,6 @@ export class UsersService {
         );
     }
 
-    async updatePasswordResetRequestLimit(
-        userId: string,
-        requestCount: number,
-        windowStartedAt: Date,
-    ) {
-        return this.prisma.user.update(
-            {
-                where: { id: userId },
-                data:
-                {
-                    resetPasswordRequestCount: requestCount,
-                    resetPasswordRequestWindowStartedAt: windowStartedAt,
-                }
-            });
-    }
-
     //==================================================//
     //      CREATION ET SUPPRESSION Dyal COMPTES        //
     //==================================================//
