@@ -37,7 +37,6 @@ export class AuthController
         private readonly configService: ConfigService,
     ) {}
 
-    //ROUTE: POST /api/v1/auth/signup
     @Post('signup')
     @UseGuards(ThrottlerGuard)
     @Throttle({ default: { limit: 5, ttl: 60 * 60_000 } })
@@ -47,7 +46,6 @@ export class AuthController
         return await this.authService.signup(dto);
     }
 
-    //ROUTE: POST /api/v1/auth/login
     @Post('login')
     @UseGuards(ThrottlerGuard)
     @Throttle({ default: { limit: 5, ttl: 60_000, getTracker: byEmail } })
@@ -250,14 +248,16 @@ export class AuthController
     }
 
     @Get('google')
-    @UseGuards(GoogleAuthGuard)
+    @UseGuards(ThrottlerGuard, GoogleAuthGuard)
+    @Throttle({ default: { limit: 20, ttl: 60_000 } })
     googleLogin()
     {
         // GoogleAuthGuard redirige automatiquement vers Google
     }
 
     @Get('google/callback')
-    @UseGuards(GoogleAuthGuard)
+    @UseGuards(ThrottlerGuard, GoogleAuthGuard)
+    @Throttle({ default: { limit: 20, ttl: 60_000 } })
     async googleCallback(
         @Request() req: any,
         @Res() res: Response
