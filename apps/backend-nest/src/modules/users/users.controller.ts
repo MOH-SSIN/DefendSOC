@@ -86,7 +86,6 @@ export class UsersController
 
     @Get('search')
     async search(
-        @CurrentUser('userId') userId: string,
         @Query('search') query: string
     )
 {
