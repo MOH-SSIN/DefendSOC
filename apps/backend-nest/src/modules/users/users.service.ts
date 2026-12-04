@@ -756,6 +756,9 @@ export class UsersService {
         if (!cleanQuery  || cleanQuery.length < 2) {
             return [];
         }
+
+        const escapedQuery = cleanQuery.replace(/[\\%_]/g, '\\$&');
+
         return await this.prisma.user.findMany({
             where: {
                 AND: [
@@ -763,13 +766,13 @@ export class UsersService {
                         OR: [
                             {
                                 username: {
-                                    contains: cleanQuery,
+                                    contains: escapedQuery,
                                     mode: 'insensitive',
                                 },
                             },
                             {
                                 email: {
-                                    contains: cleanQuery,
+                                    contains: escapedQuery,
                                     mode: 'insensitive',
                                 },
                             },
@@ -781,6 +784,7 @@ export class UsersService {
                 ],
             },
             select: {
+                id: true,
                 username: true,
                 email: true,
                 avatarUrl: true,
