@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -28,8 +29,8 @@ export interface SocketContextValue {
   unreadCount: number;
   onlineUsers: Set<string>;
   checkOnlineUsers: (userIds: string[]) => void;
-  markNotificationAsRead: (id: string) => Promise<void>;
-  refreshNotifications: () => Promise<void>;
+  markNotificationAsRead: (id: string) => Promise<boolean>;
+  refreshNotifications: () => Promise<boolean>;
 }
 
 export const SocketContext = createContext<SocketContextValue | null>(null);
@@ -40,55 +41,56 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const [isConnected, setIsConnected] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [onlineUsers, setOnlineUsers] = useState<Set<string>>(new Set());
+  const pendingReads = useRef(new Map<string, Promise<boolean>>());
 
   const refreshNotifications = useCallback(async () => {
-    if (!user?.id) return;
+    if (!user?.id) return false;
     try {
       const res = await fetch('/api/v1/notifications/unread', {
         credentials: 'include',
       });
-      if (!res.ok) return;
+      if (!res.ok) return false;
       const json = await res.json();
-      const list = Array.isArray(json) ? json : (json?.data ?? []);
-      setNotifications(Array.isArray(list) ? list : []);
+      const list = Array.isArray(json) ? json : json?.data;
+      if (!Array.isArray(list)) return false;
+      setNotifications(list);
+      return true;
     } catch (err) {
       console.error('Failed to hydrate unread notifications:', err);
+      return false;
     }
   }, [user?.id]);
 
   const markNotificationAsRead = useCallback(
     async (id: string) => {
-      if (!id || id === 'undefined') return;
-
-      let removedItem: AppNotification | undefined;
-      setNotifications((prev) => {
-        removedItem = prev.find((n) => n.id === id);
-        return prev.filter((n) => n.id !== id);
-      });
+      if (!id || id === 'undefined') return false;
 
       if (id.startsWith('temp-')) {
         await refreshNotifications();
-        return;
+        return false;
       }
 
-      try {
-        const res = await fetch(`/api/v1/notifications/${id}/read`, {
-          method: 'PATCH',
-          credentials: 'include',
-        });
-        if (!res.ok && removedItem) {
-          setNotifications((prev) =>
-            prev.some((n) => n.id === id) ? prev : [removedItem!, ...prev],
-          );
+      const pending = pendingReads.current;
+      const existingRead = pending.get(id);
+      if (existingRead) return existingRead;
+
+      const read = (async () => {
+        try {
+          const res = await fetch(`/api/v1/notifications/${id}/read`, {
+            method: 'PATCH',
+            credentials: 'include',
+          });
+          if (!res.ok) return false;
+          setNotifications((items) => items.filter((item) => item.id !== id));
+          return true;
+        } catch (err) {
+          console.error('Failed to mark notification as read:', err);
+          return false;
         }
-      } catch (err) {
-        console.error('Failed to mark notification as read:', err);
-        if (removedItem) {
-          setNotifications((prev) =>
-            prev.some((n) => n.id === id) ? prev : [removedItem!, ...prev],
-          );
-        }
-      }
+      })().finally(() => pending.delete(id));
+
+      pending.set(id, read);
+      return read;
     },
     [refreshNotifications],
   );

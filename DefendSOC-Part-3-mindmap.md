@@ -107,7 +107,7 @@ flowchart TB
     classDef gateway fill:#e3f2fd,stroke:#2196f3,stroke-width:2px;
     classDef rest fill:#fff3e0,stroke:#ff9800,stroke-width:2px;
     classDef db fill:#f3e5f5,stroke:#9c27b0,stroke-width:2px;
-    classDef alert fill:#ffebee,stroke:#f44336,stroke-width:2px;
+    classDef alert fill:#ffebee,stroke:#f4436,stroke-width:2px;
     classDef room fill:#e0f7fa,stroke:#00bcd4,stroke-width:2px,stroke-dasharray: 5 5;
 
     class Bouncer,AuthCheck auth;

@@ -1,11 +1,13 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useMatch } from "react-router-dom";
 
 import WorkspaceSidebar from "@/features/workspace/components/WorkspaceSidebar";
 import WorkspaceTopbar from "@/features/workspace/components/WorkspaceTopbar";
 
 export default function WorkspaceLayout() {
+	const isChat = useMatch("/workspaces/:workspaceSlug/soc-chat") !== null;
+
 	return (
-		<div className="flex h-screen overflow-hidden bg-page font-sans text-text">
+		<div className={`flex overflow-hidden bg-page font-sans text-text ${isChat ? "h-dvh" : "h-screen"}`}>
 
 			<WorkspaceSidebar />
 
@@ -19,11 +21,11 @@ export default function WorkspaceLayout() {
 
 				<WorkspaceTopbar />
 
-				<main className="z-10 min-h-0 flex-1 overflow-y-auto">
-					<div className="
-                        px-8 pb-[60px] pt-[36px] max-[860px]:px-4
-                        max-[860px]:pb-[50px] max-[860px]:pt-[26px]
-                    ">
+				<main className={`z-10 min-h-0 flex-1 ${isChat ? "flex flex-col overflow-hidden" : "overflow-y-auto"}`}>
+					<div className={isChat
+						? "flex min-h-0 min-w-0 flex-1 flex-col p-2.5 sm:p-4 xl:px-6"
+						: "px-8 pb-[60px] pt-[36px] max-[860px]:px-4 max-[860px]:pb-[50px] max-[860px]:pt-[26px]"
+					}>
 						<Outlet />
 					</div>
 				</main>

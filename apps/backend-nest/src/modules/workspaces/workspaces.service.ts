@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { DEFAULT_WORKSPACE_CHANNEL } from '../chat/default-channel.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
 import * as path from 'node:path';
@@ -76,21 +77,21 @@ export class WorkspacesService {
         }
 
         try {
-            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
-                method: 'DELETE',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'authorization': 'Bearer ' + internalSecret,
-                },
-                body: JSON.stringify({
-                    authToken: authToken,
-                }),
-            });
+            // const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
+            //     method: 'DELETE',
+            //     headers: {
+            //         'Content-Type': 'application/json',
+            //         'authorization': 'Bearer ' + internalSecret,
+            //     },
+            //     body: JSON.stringify({
+            //         authToken: authToken,
+            //     }),
+            // });
 
-            if (!response.ok) {
-                const errorBody = await response.text();
-                throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`);
-            }
+            // if (!response.ok) {
+            //     const errorBody = await response.text();
+            //     throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`);
+            // }
 
             console.log('Successfully notified FastAPI to purge logs for auth-token');
         } catch (error) {
@@ -121,7 +122,7 @@ export class WorkspacesService {
 
         
         try {
-            await this.sendTokenToFastApi(authToken);
+            // await this.sendTokenToFastApi(authToken);
 
             const result = await this.prisma.$transaction(async (tx) => {
     
@@ -141,6 +142,15 @@ export class WorkspacesService {
                         workspaceId: workspace.id,
                         role: 'OWNER',
                         status: 'ACTIVE',
+                    },
+                });
+
+                await tx.channel.create({
+                    data: {
+                        workspaceId: workspace.id,
+                        name: DEFAULT_WORKSPACE_CHANNEL,
+                        type: 'PUBLIC',
+                        members: { create: { userId } },
                     },
                 });
     

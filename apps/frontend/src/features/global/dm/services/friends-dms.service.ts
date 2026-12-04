@@ -178,12 +178,14 @@ export const dmService = {
   async openWorkspaceDmChannel(
     targetId: string,
     workspaceId: string,
+    signal?: AbortSignal,
   ): Promise<DmSessionPayload> {
     const params = new URLSearchParams({ targetId, workspaceId });
     const raw = await apiFetch<
       ApiEnvelope<DmSessionPayload> | DmSessionPayload
     >(`${CHAT_API}/dm-chat-channel?${params.toString()}`, {
       method: 'GET',
+      signal,
     });
 
     const payload = unwrapData(raw);
