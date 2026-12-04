@@ -142,6 +142,8 @@ export class AuthController
     }
 
     @Post('verify-email-otp')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 2 * 60_000, getTracker: byEmail } })
     @HttpCode(HttpStatus.OK)
     async verifyEmail(@Body() dto: VerifyEmailDto)
     {

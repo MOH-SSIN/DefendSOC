@@ -199,46 +199,26 @@ export class AuthService
     }
 
     // verifyEmail methode
-    async verifyEmail(dto :VerifyEmailDto)
+    async verifyEmail(dto: VerifyEmailDto)
     {
         const user = await this.usersService.findByEmail(dto.email);
 
-        if (!user || user.isEmailVerified)
+        if (!user || user.isEmailVerified || !user.otpCode || !user.otpExpiresAt
+            || user.otpExpiresAt.getTime() <= Date.now())     // expiration katb9a
         {
             throw new BadRequestException('Invalid or expired code.');
-        }
-
-        if (!user.otpCode || !user.otpExpiresAt || user.otpExpiresAt.getTime() <= Date.now())
-        {
-            throw new BadRequestException('Invalid or expired code.');
-        }
-
-        if (user.otpBlockedUntil)
-        {
-            throw new HttpException( 'Too many attempts. Please request a new code.',
-                HttpStatus.TOO_MANY_REQUESTS);
         }
 
         const isCodeValid = await bcrypt.compare(dto.code, user.otpCode);
 
         if (!isCodeValid)
-        {
-            const attempts = user.otpFailedAttempts + 1;
-
-            await this.usersService.updateOtpAttempts(
-                user.id,
-                attempts,
-                attempts >= 5 ? user.otpExpiresAt : null,
-            );
-
             throw new BadRequestException('Invalid or expired code.');
-        }
 
         await this.usersService.markEmailAsVerified(user.id);
 
         return {
-            message : 'Email verified successfully, You can now log in.',
-        }
+            message: 'Email verified successfully, You can now log in.',
+        };
     }
 
     // resendOtp methode
