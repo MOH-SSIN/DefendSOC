@@ -227,51 +227,63 @@ enum IncidentStatus {
 // ==============================
 
 model User {
-  id                 String    @id @default(uuid())
-  email              String    @unique
-  username           String    @unique
-  passwordHash       String?   @map("password_hash")
-  avatarUrl          String?   @map("avatar_url")
-  bio                String?   @db.Text // Added: User bio in Profile Settings
+  id           String  @id @default(uuid())
+  email        String  @unique
+  pendingEmail String? @map("pending_email")
+  username     String  @unique
+  passwordHash String? @map("password_hash")
+  avatarUrl    String? @map("avatar_url")
+  bio          String? @db.Text // Added: User bio in Profile Settings
 
   // Email OTP Verification (6 digits on Register)
-  isEmailVerified    Boolean   @default(false) @map("is_email_verified")
-  otpCode            String?   @map("otp_code")
-  otpExpiresAt       DateTime? @map("otp_expires_at")
+  isEmailVerified Boolean   @default(false) @map("is_email_verified")
+  otpCode         String?   @map("otp_code")
+  otpExpiresAt    DateTime? @map("otp_expires_at")
+  otpLastSentAt   DateTime? @map("otp_last_sent_at")
+  otpFailedAttempts Int       @default(0) @map("otp_failed_attempts")
+  otpBlockedUntil   DateTime? @map("otp_blocked_until")
+  otpResendCount Int @default(0) @map("otp_resend_count")
 
   // OAuth Providers (42 Intra & Google)
-  oauthProvider      String?   @map("oauth_provider") // e.g., "42", "google"
-  oauthId            String?   @map("oauth_id")
+  oauthProvider String? @map("oauth_provider") // e.g., "42", "google"
+  oauthId       String? @map("oauth_id")
 
-  // 2FA (8 digits + 3 burnable 8-digit backup codes)
-  isTwoFactorEnabled Boolean   @default(false) @map("is_two_factor_enabled")
-  factorCode         String?   @map("factor_code")
-  
+  @@unique([oauthProvider, oauthId])
+
+  // 2FA (6-digit TOTP + 8 burnable 6-digit backup codes)
+  isTwoFactorEnabled Boolean @default(false) @map("is_two_factor_enabled")
+  twoFactorSecret    String? @map("two_factor_secret")
+  twoFactorTempSecret String? @map("two_factor_temp_secret")
+
   // Forgot Password (6 digits to email)
-  forgetPassToken    String?   @map("forget_pass_token")
+  resetPasswordCode     String?   @map("reset_password_code")
+  resetPasswordExpiresAt DateTime? @map("reset_password_expires_at")
+  resetPasswordAttempts Int       @default(0) @map("reset_password_attempts")
+  resetPasswordLastSentAt             DateTime? @map("reset_password_last_sent_at")
+  resetPasswordRequestCount          Int       @default(0) @map("reset_password_request_count")
+  resetPasswordRequestWindowStartedAt DateTime? @map("reset_password_request_window_started_at")
 
-  jwtToken           String?   @map("jwt_token")
-  jwtExpiresAt       DateTime? @map("jwt_expires_at")
   lastPasswordUpdate DateTime? @map("last_password_update")
 
-  lastLoginAt        DateTime? @map("last_login_at")
-  createdAt          DateTime  @default(now()) @map("created_at")
-  updatedAt          DateTime  @updatedAt @map("updated_at")
+  lastLoginAt DateTime? @map("last_login_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
 
   // Relations - Auth & Workspaces
-  backupCodes         TwoFactorBackupCode[]
-  ownedWorkspaces     Workspace[]
-  workspaceMembers    WorkspaceMember[]
-  invitations         Invitation[]
-  notifications       Notification[]
-  claimedIncidents    SocIncident[]         @relation("ClaimedIncidents")
+  backupCodes      TwoFactorBackupCode[]
+  ownedWorkspaces  Workspace[]
+  workspaceMembers WorkspaceMember[]
+  invitations     Invitation[] @relation("InvitationReceiver")
+  sentInvitations Invitation[] @relation("InvitationSender")
+  notifications    Notification[]
+  claimedIncidents SocIncident[]         @relation("ClaimedIncidents")
 
   // Relations - Chat & Social
-  sentFriendships     Friendship[]          @relation("SentFriendships")
-  receivedFriendships Friendship[]          @relation("ReceivedFriendships")
+  sentFriendships     Friendship[]    @relation("SentFriendships")
+  receivedFriendships Friendship[]    @relation("ReceivedFriendships")
   channelMembers      ChannelMember[]
   messages            Message[]
-
+  revokedTokens       RevokedToken[]
   @@map("users")
 }
 

@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { getWorkspaces, deleteWorkspace } from "../services/workspace.service";
 
 import type { Workspace } from "../types/workspace.types";
+
+import { showToast } from "@/components/ui/toast"
 
 import WorkspaceCard from "../components/WorkspaceCard";
 import AddWorkspaceCard from "../components/AddWorkspaceCard";
@@ -28,7 +30,6 @@ function WorkspacesPage() {
 	const [workspaceToEdit, setWorkspaceToEdit] =
 		useState<Workspace | null>(null);
 	const [deletingWorkspaceId, setDeletingWorkspaceId] = useState<string | null>(null);
-	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [workspaceToDelete, setWorkspaceToDelete] =
 		useState<Workspace | null>(null);
 	const [selectedWorkspaceId, setSelectedWorkspaceId] =
@@ -36,26 +37,35 @@ function WorkspacesPage() {
 	const [search, setSearch] = useState("");
 	const [roleFilter, setRoleFilter] = useState("ALL");
 
-	async function fetchWorkspaces() {
+	const hasLoaded = useRef(false);
+
+	const fetchWorkspaces = useCallback(async () => {
 		try {
 			setError(null);
 
 			const data = await getWorkspaces();
 
 			setWorkspaces(data.workspaces);
+			hasLoaded.current = true;
 		} catch (error) {
-			setError(
-				error instanceof Error ? error.message : "Something went wrong"
-			);
+			const message =
+				error instanceof Error ? error.message : "Something went wrong";
+
+			if (hasLoaded.current) {
+				showToast.error(message);
+			} else {
+				setError(message);
+			}
 		}
-	}
+	}, []);
 
 	async function handleWorkspaceDelete(workspaceId: string) {
 		try {
-			setDeleteError(null);
 			setDeletingWorkspaceId(workspaceId);
 
 			await deleteWorkspace(workspaceId);
+
+			showToast.success("Workspace deleted successfully.");
 
 			setWorkspaces((currentWorkspaces) =>
 				currentWorkspaces.filter(
@@ -63,7 +73,7 @@ function WorkspacesPage() {
 				)
 			);
 		} catch (error) {
-			setDeleteError(
+			showToast.error(
 				error instanceof Error ? error.message : "Something went wrong"
 			);
 		} finally {
@@ -82,7 +92,24 @@ function WorkspacesPage() {
 		}
 
 		loadWorkspaces();
-	}, []);
+	}, [fetchWorkspaces]);
+
+	useEffect(() => {
+		const handleWorkspacesUpdated = () => {
+			void fetchWorkspaces();
+		};
+
+		window.addEventListener(
+			"defendsoc:workspaces-updated",
+			handleWorkspacesUpdated
+		);
+		return () => {
+			window.removeEventListener(
+				"defendsoc:workspaces-updated",
+				handleWorkspacesUpdated
+			);
+		};
+	}, [fetchWorkspaces]);
 
 	const filteredWorkspaces = useMemo(() => {
 		const query = search.trim().toLowerCase();
@@ -109,28 +136,27 @@ function WorkspacesPage() {
 	}
 
 	if (loading) {
-		return <p className="p-8 text-[#9aa0c3]">Loading workspaces...</p>;
+		return <p className="p-8 text-text-muted">Loading workspaces...</p>;
 	}
 
 	if (error) {
-		return <p className="p-8 text-[#ff7b88]">Error: {error}</p>;
+		return <p className="p-8 text-danger-text">Error: {error}</p>;
 	}
 
 	return (
-		<div className="p-8">
-			<p className="text-[13px] text-[#6b73a8]">Workspaces</p>
+		<div>
 			<h1 className="
                 mb-1.5 mt-1 text-[34px] font-bold 
-                leading-tight tracking-tight text-white
+                leading-tight tracking-tight text-text
             ">
 				My workspaces
 			</h1>
-			<p className="mb-6 text-[#9aa0c3]">
+			<p className="mb-6 text-text-muted">
 				Select a workspace to open its SOC console, or create a new one.
 			</p>
 
 			{workspaces.length > 0 && (
-				<div className="mb-6 flex flex-wrap items-center gap-3.5 rounded-2xl border border-white/[0.08] bg-[#0a0b22] p-3">
+				<div className="mb-6 flex flex-wrap items-center gap-3.5 rounded-2xl border border-border bg-card p-3">
 					<SearchBar
 						value={search}
 						onChange={setSearch}
@@ -147,14 +173,8 @@ function WorkspacesPage() {
 				</div>
 			)}
 
-			{deleteError && (
-				<p className="mb-4 text-sm text-[#ff7b88]">
-					{deleteError}
-				</p>
-			)}
-
 			{workspaces.length > 0 && filteredWorkspaces.length === 0 && (
-				<p className="mb-6 text-center text-[#9aa0c3]">
+				<p className="mb-6 text-center text-text-muted">
 					No workspaces match your filters.
 				</p>
 			)}
@@ -208,6 +228,10 @@ function WorkspacesPage() {
 			{selectedWorkspaceId && (
 				<WorkspaceDetailsModal
 					workspaceId={selectedWorkspaceId}
+					role={
+						workspaces.find((w) => w.id === selectedWorkspaceId)?.members[0]
+							?.role
+					}
 					onClose={() => setSelectedWorkspaceId(null)}
 				/>
 			)}

@@ -23,6 +23,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { TwoFactorService } from './two-factor.service.js';
 import { DisableTwoFactorDto } from './dto/disable-2fa.dto.js'
 import { OAuthProfile } from '../../common/interfaces/oauth-profile.interface.js';
+import { encryptSecret, decryptSecret } from '../../common/utils/secret-crypto.js';
 
 
 @Injectable()
@@ -66,8 +67,6 @@ export class AuthService
         }
         catch
         {
-            console.error('Failed to send signup verification email:');
-
             await this.usersService.clearOtp(user.id);
 
             throw new HttpException('Unable to send the verification email. Please try again.',
@@ -113,7 +112,12 @@ export class AuthService
         const user = await this.usersService.validateUser(dto.email, dto.password);
 
         if (!user.isEmailVerified)
-            throw new UnauthorizedException('Please verify your email before logging in.');
+            throw new UnauthorizedException(
+                {
+                    code: 'EMAIL_NOT_VERIFIED',
+                    message: 'Please verify your email before logging in.',
+                }
+            );
 
         // Si la 2FA est activée, créer un tempToken
         if (user.isTwoFactorEnabled)
@@ -193,46 +197,26 @@ export class AuthService
     }
 
     // verifyEmail methode
-    async verifyEmail(dto :VerifyEmailDto)
+    async verifyEmail(dto: VerifyEmailDto)
     {
         const user = await this.usersService.findByEmail(dto.email);
 
-        if (!user || user.isEmailVerified)
+        if (!user || user.isEmailVerified || !user.otpCode || !user.otpExpiresAt
+            || user.otpExpiresAt.getTime() <= Date.now())     // expiration katb9a
         {
-            throw new BadRequestException('Invalid verification request.');
-        }
-
-        if (!user.otpCode || !user.otpExpiresAt || user.otpExpiresAt.getTime() <= Date.now())
-        {
-            throw new BadRequestException('Invalid or expired verification code');
-        }
-
-        if (user.otpBlockedUntil)
-        {
-            throw new HttpException( 'Too many attempts. Please request a new code.',
-                HttpStatus.TOO_MANY_REQUESTS);
+            throw new BadRequestException('Invalid or expired code.');
         }
 
         const isCodeValid = await bcrypt.compare(dto.code, user.otpCode);
 
         if (!isCodeValid)
-        {
-            const attempts = user.otpFailedAttempts + 1;
-
-            await this.usersService.updateOtpAttempts(
-                user.id,
-                attempts,
-                attempts >= 5 ? user.otpExpiresAt : null,
-            );
-
-            throw new BadRequestException('Invalid or expired verification code');
-        }
+            throw new BadRequestException('Invalid or expired code.');
 
         await this.usersService.markEmailAsVerified(user.id);
 
         return {
-            message : 'Email verified successfully, You can now log in.',
-        }
+            message: 'Email verified successfully, You can now log in.',
+        };
     }
 
     // resendOtp methode
@@ -243,26 +227,11 @@ export class AuthService
         //voila hna mkn7dadtch wach compte exist ou deja verifie
         if (!user || user.isEmailVerified)
         {
-            return { message: 'If the account requires verification, a new code will be sent when permitted.' };
+            return { message: 'If your account needs it, a new code will be sent.' };
 
         }
 
-        //avant man dir lih cooldown , ndire une verification bali rah <=2 (tentative)
-        if (user.otpResendCount >= 2)
-        {
-            await this.usersService.deleteUnverifiedUser(user.id);
-
-            throw new BadRequestException('Maximum OTP resend limit reached. Please sign up again.');
-        }
-
-        //cooldown dyal 60s
         const nowDate = new Date();
-        const waitingTimeMs = 60 * 1000;
-
-        if(user.otpLastSentAt && nowDate.getTime() - user.otpLastSentAt.getTime() < waitingTimeMs)
-        {
-            throw new HttpException( 'Please wait before requesting another verification code.', HttpStatus.TOO_MANY_REQUESTS);
-        }
 
         const otpCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
 
@@ -285,20 +254,15 @@ export class AuthService
                 'Your new email verification code',
                 `Your verification code is ${otpCode} It expires in 2 minutes.`,
             )
-
-            //voila apres envoi de message kan incrementOptRequest
-            await this.usersService.incrementOtpResendCount(user.id);
         }
         catch
         {
-            console.error('Failed to send resendOtp verification email:');
-
             await this.usersService.clearOtp(user.id);
 
             throw new HttpException( 'Unable to send the verification email. Please try again.',
                 HttpStatus.SERVICE_UNAVAILABLE );
         }
-        return { message: 'If the account requires verification, a new code has been sent.' };
+        return { message: 'If your account needs it, a new code will be sent.' };
     }
 
     // forgotPassword methode
@@ -313,43 +277,10 @@ export class AuthService
             return { message };
         }
 
-        //
-        const   nowDate = new Date();
-        const   windowDurationMs = 1 * 60 * 60 * 1000;
-
-        let     requestCount = user.resetPasswordRequestCount;
-        const   windowStartedAt = user.resetPasswordRequestWindowStartedAt;
-
-        if (!windowStartedAt ||
-            nowDate.getTime() - windowStartedAt.getTime() >= windowDurationMs
-        )
-            requestCount = 0;
-        
-        //hde chek 5ase ikon apres madarte requestCount a zero (nouvel periode)
-        if (requestCount >= 3)
-        {
-            throw new HttpException('Too many password reset requests. Please try again later.',
-                HttpStatus.TOO_MANY_REQUESTS);
-        }
-
-        const requestWindowStartedAt = 
-            windowStartedAt &&
-            nowDate.getTime() - windowStartedAt.getTime() < windowDurationMs
-                ? windowStartedAt
-                : nowDate;
-
-        // cooldown dyal 60s
-        const lasSentAt = user.resetPasswordLastSentAt;
-        const waitingTimeMs = 60 * 1000;
-
-        if (lasSentAt && nowDate.getTime() - lasSentAt.getTime() < waitingTimeMs)
-        {
-            throw new HttpException('Please wait before requesting another verification code.', HttpStatus.TOO_MANY_REQUESTS);
-        }
-
         const resetCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
 
         const codeHash = await bcrypt.hash(resetCode, 10);
+        const nowDate = new Date();
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
         await this.usersService.setPasswordResetCode(
@@ -366,17 +297,9 @@ export class AuthService
                 'Reset your password',
                 `Your password reset code is ${resetCode}. It expires in 10 minutes.`,
             );
-
-            await this.usersService.updatePasswordResetRequestLimit(
-                user.id,
-                requestCount + 1,
-                requestWindowStartedAt,
-            )
         }
         catch(error)
         {
-            console.error('Failed to send password reset email:', error);
-
             await this.usersService.clearPasswordResetCode(user.id);
 
             throw new HttpException('Unable to send the password reset email. Please try again.,',
@@ -392,13 +315,13 @@ export class AuthService
 
         if (!user || !user.isEmailVerified)
         {
-           throw new BadRequestException('Invalid or expired password reset code.'); 
+            throw new BadRequestException('Invalid or expired code.'); 
         }
 
         //verifier wach code existe
         if (!user.resetPasswordCode || !user.resetPasswordExpiresAt)
         {
-            throw new BadRequestException('Password reset code has expired.');
+            throw new BadRequestException('Invalid or expired code.');
         }
 
         //Verifier l’expiration dyale code resu
@@ -406,13 +329,7 @@ export class AuthService
         {
             await this.usersService.clearPasswordResetCode(user.id);
 
-            throw new BadRequestException('Invalid or expired password reset code.');
-        }
-
-        //limiter tentative 
-        if (user.resetPasswordAttempts >= 5)
-        {
-            throw new BadRequestException('Too many incorrect attempts. Request a new reset code.');
+            throw new BadRequestException('Invalid or expired code.');
         }
 
         //kan compari code avec Hash
@@ -420,9 +337,7 @@ export class AuthService
 
         if (!isCodeValide)
         {
-            await this.usersService.incrementPasswordResetAttempts(user.id);
-
-            throw new BadRequestException('Invalid or expired password reset code.');
+            throw new BadRequestException('Invalid or expired code.');
         }
 
         //Enregistrer new password
@@ -449,12 +364,12 @@ export class AuthService
         return {message: 'Logout successful.'};
     }
 
-    //abriquer 3 codes
+    //Fabriquer 8 codes de secours, chacun de 6 chiffres
     private generateBackupCodes(): string[]
     {
         const codes: string[] = [];
 
-        for (let i = 0; i < 3; i++)
+        for (let i = 0; i < 8; i++)
         {
             const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
             codes.push(code);
@@ -518,13 +433,13 @@ export class AuthService
         code: string,
     ): Promise<boolean>
     {
-        if (code.length === 8)
+        if (!secret)
             return this.consumeBackupCode(userId, code);
 
-        if (!secret)
-            return false;
+        if (await this.twoFactorService.verifyCode(decryptSecret(secret), code))
+            return true;
 
-        return this.twoFactorService.verifyCode(secret, code);
+        return this.consumeBackupCode(userId, code);
     }
 
     async regenerateBackupCodes(userId: string, code: string)
@@ -573,7 +488,7 @@ export class AuthService
             where: { id: userId },
             data:
             {
-                twoFactorTempSecret: secret,
+                twoFactorTempSecret: encryptSecret(secret),
             },
         });
 
@@ -595,7 +510,7 @@ export class AuthService
             throw new BadRequestException('Two-factor setup has not been started.');
 
         const isValid = await this.twoFactorService.verifyCode(
-            user.twoFactorTempSecret,
+            decryptSecret(user.twoFactorTempSecret),
             code,
         );
 
@@ -649,7 +564,7 @@ export class AuthService
             const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
             
             if (!isPasswordValid)
-                throw new UnauthorizedException('Invalid password');
+                throw new BadRequestException('Invalid password');
         }
 
         // const isCodeValid = await this.twoFactorService.verifyCode(user.twoFactorSecret, dto.code);

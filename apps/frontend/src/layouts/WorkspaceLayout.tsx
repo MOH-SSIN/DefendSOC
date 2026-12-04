@@ -5,7 +5,7 @@ import WorkspaceTopbar from "@/features/workspace/components/WorkspaceTopbar";
 
 export default function WorkspaceLayout() {
 	return (
-		<div className="flex h-screen overflow-hidden bg-[#050514] font-sans text-[#e9ecff]">
+		<div className="flex h-screen overflow-hidden bg-page font-sans text-text">
 
 			<WorkspaceSidebar />
 

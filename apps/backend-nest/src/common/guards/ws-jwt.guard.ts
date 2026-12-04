@@ -9,46 +9,45 @@ export interface AuthenticatedSocket extends Socket {
 
 export type SocketMiddleware = (client: Socket, next: (err?: Error) => void) => void;
 
+function extractCookieToken(cookieHeader?: string, cookieName = 'access_token'): string | undefined {
+  if (!cookieHeader) return undefined;
+  const prefix = `${cookieName}=`;
+  const match = cookieHeader
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+
+  if (!match) return undefined;
+  return decodeURIComponent(match.slice(prefix.length));
+}
+
 export const createWsJwtMiddleware = (jwtService: JwtService): SocketMiddleware => {
   return (client: Socket, next) => {
     try {
-      // 1. DEV BYPASS: Allows testing via Postman without waiting for the frontend
-      const mockUserId = client.handshake.headers['x-mock-user-id'] as string;
-      if (process.env.NODE_ENV !== 'production' && mockUserId) {
-        client.data.userId = mockUserId;
-        console.log(`⚠️ DEV MODE: Authenticated socket as mock userId=${mockUserId}`);
-        return next();
-      }
+      const authHeader = client.handshake.headers?.authorization;
+      const cookieHeader = client.handshake.headers?.cookie;
 
-      // 2. EXTRACT TOKEN: Look in the auth payload first, then headers
-      const authHeader = client.handshake.headers['authorization'] as string;
-      const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : undefined;
+      const token =
+        extractCookieToken(cookieHeader, 'access_token') ||
+        (client.handshake.auth?.token as string | undefined) ||
+        (authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined);
 
       if (!token) {
-        console.warn('❌ WebSocket connection rejected: No token provided');
-        return next(new Error('Unauthorized: No token provided'));
+        return next(new Error('Unauthorized: No authentication token provided'));
       }
 
-      // 3. CRYPTOGRAPHIC VERIFICATION
-      // The jwtService already knows your JWT_SECRET from your module configuration
-      const decodedPayload = jwtService.verify(token);
+      const decoded = jwtService.verify<{ sub?: string; id?: string; userId?: string }>(token, {
+        secret: process.env.JWT_SECRET,
+      });
 
-      // Extract the ID (JWTs usually store the user ID in 'sub' or 'id')
-      const actualUserId = decodedPayload.sub || decodedPayload.id || decodedPayload.userId;
-
-      if (!actualUserId) {
-        console.warn('❌ WebSocket connection rejected: Malformed JWT payload');
-        return next(new Error('Unauthorized: Malformed JWT payload'));
+      const userId = decoded.sub || decoded.id || decoded.userId;
+      if (!userId) {
+        return next(new Error('Unauthorized: Invalid JWT payload'));
       }
 
-      // 4. ATTACH TO SOCKET STATE
-      client.data.userId = actualUserId;
-      console.log(`🛡️ JWT Verified: Authenticated socket for userId=${actualUserId}`);
-      
-      // 5. UPGRADE THE CONNECTION
+      client.data.userId = userId;
       next();
-    } catch (error) {
-      console.error(`❌ WebSocket connection rejected: ${(error as Error).message}`);
+    } catch {
       next(new Error('Unauthorized: Invalid or expired token'));
     }
   };

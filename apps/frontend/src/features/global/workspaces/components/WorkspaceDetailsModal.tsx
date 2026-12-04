@@ -3,15 +3,23 @@ import { useEffect, useState } from "react";
 import { X, CalendarDays, UserRound, Mail } from "lucide-react";
 
 import { getWorkspaceDetails } from "../services/workspace.service";
-import type { WorkspaceDetails } from "../types/workspace.types";
+import type { WorkspaceDetails, WorkspaceRole } from "../types/workspace.types";
 
 interface WorkspaceDetailsModalProps {
 	workspaceId: string;
+	role?: WorkspaceRole;
 	onClose: () => void;
 }
 
+const roleBadge = {
+	OWNER: "border-role-owner/45 bg-role-owner/15 text-role-owner",
+	SOC_ADMIN: "border-role-admin/45 bg-role-admin/15 text-role-admin",
+	ANALYST: "border-role-analyst/45 bg-role-analyst/15 text-role-analyst",
+} as const;
+
 function WorkspaceDetailsModal({
 	workspaceId,
+	role,
 	onClose,
 }: WorkspaceDetailsModalProps) {
 	const [workspace, setWorkspace] = useState<WorkspaceDetails | null>(null);
@@ -63,133 +71,110 @@ function WorkspaceDetailsModal({
 	  }).format(new Date(workspace.createdAt))
 	: "";
 
-  return (
-	<div
-	  className="
-		fixed inset-0 z-50 flex items-center justify-center
-		bg-black/70 p-4 backdrop-blur-sm
-	  "
-	  onMouseDown={(e) => {
-		if (e.target === e.currentTarget) {
-		  onClose();
-		}
-	  }}
-	>
-	  <div
-		role="dialog"
-		aria-modal="true"
-		aria-labelledby="workspace-details-title"
-		className="
-		  w-full max-w-[520px] rounded-2xl border
-		  border-white/[0.08] bg-[#0b0c24] p-6 shadow-2xl
-		"
-	  >
-		<div className="mb-6 flex items-start justify-between">
-		  <div>
-			<h2
-			  id="workspace-details-title"
-			  className="text-xl font-semibold text-white"
-			>
-			  Workspace details
-			</h2>
-
-			<p className="mt-1 text-sm text-[#9aa0c3]">
-			  Information about this workspace.
-			</p>
-		  </div>
-
-		  <button
-			type="button"
-			onClick={onClose}
-			aria-label="Close modal"
+	return (
+		<div
 			className="
-			  rounded-lg p-2 text-[#9aa0c3] transition
-			  hover:bg-white/[0.06] hover:text-white
+				fixed inset-0 z-50 grid place-items-center p-5
+				bg-[#03040e]/80 backdrop-blur-[6px]
 			"
-		  >
-			<X size={20} />
-		  </button>
+			onMouseDown={(e) => {
+				if (e.target === e.currentTarget) {
+					onClose();
+				}
+			}}
+		>
+			<div
+				aria-modal="true"
+				aria-labelledby="workspace-details-title"
+				className="
+					relative w-full max-w-[480px] rounded-[20px] border
+					border-white/[0.12] bg-modal p-[30px]
+					shadow-[0_30px_80px_rgba(0,0,0,0.8)]
+				"
+			>
+				<button
+					type="button"
+					onClick={onClose}
+					aria-label="Close modal"
+					className="
+						absolute right-4 top-4 grid h-[34px] w-[34px] place-items-center
+						rounded-[9px] border border-border bg-card text-text-muted
+						transition hover:border-white/20 hover:text-text
+					"
+				>
+					<X size={16} />
+				</button>
+
+				{loading ? (
+					<p className="py-10 text-center text-sm text-text-muted">
+						Loading workspace details...
+					</p>
+				) : error ? (
+					<p className="py-6 text-sm text-danger-text" role="alert">
+						{error}
+					</p>
+				) : workspace ? (
+					<>
+						{role && (
+							<span
+								className={`inline-block rounded-full border px-[11px] py-1 text-[11px] font-bold tracking-[0.08em] ${roleBadge[role]}`}
+							>
+								{role}
+							</span>
+						)}
+
+						<h2
+							id="workspace-details-title"
+							className="mb-[18px] mt-3.5 break-words text-[26px] font-bold leading-tight tracking-tight text-text"
+						>
+							{workspace.name}
+						</h2>
+
+						<p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-text-faint">
+							Description
+						</p>
+						<p className="mb-5 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-text-muted">
+							{workspace.description || "No description provided."}
+						</p>
+
+						<p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-text-faint">
+							Created
+						</p>
+						<div className="flex items-center gap-[9px] font-medium text-text">
+							<CalendarDays size={18} className="text-[#8fa6ff]" />
+							{formattedDate}
+						</div>
+
+						<div className="mt-6 border-t border-border pt-5">
+							<p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-text-faint">
+								Workspace owner
+							</p>
+
+							{owner ? (
+								<div className="space-y-2.5">
+									<div className="flex items-center gap-[9px]">
+										<UserRound size={18} className="text-[#8fa6ff]" />
+										<span className="font-medium text-text">{owner.username}</span>
+									</div>
+
+									<div className="flex items-center gap-[9px]">
+										<Mail size={18} className="text-[#8fa6ff]" />
+										<span className="break-all text-sm text-text-muted">
+											{owner.email}
+										</span>
+									</div>
+								</div>
+							) : (
+								<p className="text-sm text-text-muted">
+									Owner information unavailable.
+								</p>
+							)}
+						</div>
+					</>
+				) : null}
+			</div>
 		</div>
-
-		{loading ? (
-		  <p className="py-10 text-center text-sm text-[#9aa0c3]">
-			Loading workspace details...
-		  </p>
-		) : error ? (
-		  <p className="py-6 text-sm text-[#ff7b88]" role="alert">
-			{error}
-		  </p>
-		) : workspace ? (
-		  <div className="space-y-6">
-			<div>
-			  <p className="mb-2 text-xs font-medium uppercase tracking-wider text-[#6b73a8]">
-				Workspace name
-			  </p>
-
-			  <h3 className="text-lg font-semibold text-white">
-				{workspace.name}
-			  </h3>
-			</div>
-
-			<div>
-			  <p className="mb-2 text-xs font-medium uppercase tracking-wider text-[#6b73a8]">
-				Description
-			  </p>
-
-			  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[#b4bad8]">
-				{workspace.description || "No description provided."}
-			  </p>
-			</div>
-
-			<div>
-			  <p className="mb-3 text-xs font-medium uppercase tracking-wider text-[#6b73a8]">
-				Created
-			  </p>
-
-			  <div className="flex items-center gap-3 text-sm text-[#b4bad8]">
-				<CalendarDays size={17} className="text-[#6b73a8]" />
-				{formattedDate}
-			  </div>
-			</div>
-
-			<div className="border-t border-white/[0.08] pt-5">
-			  <p className="mb-4 text-xs font-medium uppercase tracking-wider text-[#6b73a8]">
-				Workspace owner
-			  </p>
-
-			  {owner ? (
-				<div className="space-y-3">
-				  <div className="flex items-center gap-3">
-					<UserRound
-					  size={17}
-					  className="text-[#6b73a8]"
-					/>
-					<span className="text-sm text-white">
-					  {owner.username}
-					</span>
-				  </div>
-
-				  <div className="flex items-center gap-3">
-					<Mail
-					  size={17}
-					  className="text-[#6b73a8]"
-					/>
-					<span className="break-all text-sm text-[#b4bad8]">
-					  {owner.email}
-					</span>
-				  </div>
-				</div>
-			  ) : (
-				<p className="text-sm text-[#9aa0c3]">
-				  Owner information unavailable.
-				</p>
-			  )}
-			</div>
-		  </div>
-		) : null}
-	  </div>
-	</div>
-  );
+	);
 }
 
 export default WorkspaceDetailsModal;

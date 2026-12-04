@@ -1,100 +1,134 @@
-import { Controller, Post, Body, Inject, Get, UseGuards, Param, Query, BadRequestException } from '@nestjs/common';
-import { ChatGateway } from '../chat/chat.gateway.js';
-import { FriendshipsService } from './friendships.service.js';
-import { RespondFriendRequestDto } from './dto/respond-friend-request.dto.js';
-import { SendFriendRequestDto } from './dto/send-friend-request.dto.js';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { FriendshipStatus } from 'database-nest';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
+import {
+  RespondFriendRequestDto,
+  SendFriendRequestDto,
+} from './dto/friend-request.dto.js';
+import { FriendshipsService } from './friendships.service.js';
 
-@Controller('friends')
 @UseGuards(JwtAuthGuard)
+@Controller('friends')
 export class FriendshipsController {
-  constructor(
-    private readonly friendshipsService: FriendshipsService,
-    // @Inject(ChatGateway)
-    // private readonly chatGateway: ChatGateway
-  ) { }
+  constructor(private readonly friendshipsService: FriendshipsService) { }
 
-  // =============== GET ALL FRIENDSHIPS =================
+  // GET /api/v1/friends -> Accepted friends roster
+  @Get()
+  async getAcceptedFriends(@CurrentUser('userId') userId: string) {
+    const friends = await this.friendshipsService.getAcceptedFriends(userId);
+    return {
+      success: true,
+      data: friends,
+    };
+  }
+
+  // GET /api/v1/friends/requests -> All pending requests (inbound & outbound)
   @Get('requests')
-  async getAllFriendships(
-    @CurrentUser('userId') id: string
-  ) {
-    console.log(`Fetching all friendships for userId: ${id}`);
-    if (!id) {
-      throw new BadRequestException('User ID is required to fetch friendships.');
-    }
-    return await this.friendshipsService.getAllFriendships(id);
+  async getPendingRequests(@CurrentUser('userId') userId: string) {
+    const requests = await this.friendshipsService.getPendingRequests(userId);
+    return {
+      success: true,
+      data: requests,
+    };
   }
-  // =============== GET FRIENDSHIPS BY STATUS (ACCEPTED, PENDING, REJECTED) =================
+
+  // GET /api/v1/friends/requests/status?status=PENDING|ACCEPTED
   @Get('requests/status')
-  async getAllFriendshipsByStatus(
-    @CurrentUser('userId') id: string,
-    @Query('status') status?: string
+  async getFriendshipsByStatus(
+    @CurrentUser('userId') userId: string,
+    @Query('status') status?: FriendshipStatus,
   ) {
-    console.log(`Fetching all friendships for userId: ${id} with status: ${status}`);
-    if (!id) {
-      throw new BadRequestException('User ID is required to fetch friendships.');
-    }
-    if (!status) {
-      throw new BadRequestException('Status is required to fetch friendships.');
-    }
-    if (!['ACCEPTED', 'PENDING', 'REJECTED'].includes(status)) {
-      throw new BadRequestException('Invalid status provided. Must be one of ACCEPTED, PENDING, or REJECTED.');
-    }
-    console.log(`Fetching all friendship requests for id: ${id} with status: ${status}`);
-    return await this.friendshipsService.getFriendshipsByStatus(id, status as 'ACCEPTED' | 'PENDING' | 'REJECTED');
+    const data = status === FriendshipStatus.ACCEPTED
+      ? await this.friendshipsService.getAcceptedFriends(userId)
+      : await this.friendshipsService.getPendingRequests(userId);
+
+    return {
+      success: true,
+      data,
+    };
   }
-  // =============== SEND FRIENDSHIP REQUESTS =================
-  @Post('friend-request-send')
+
+  // POST /api/v1/friends/requests & POST /api/v1/friends/friend-request-send
+  @Post(['requests', 'friend-request-send'])
   async sendFriendRequest(
     @CurrentUser('userId') senderId: string,
     @Body() payload: SendFriendRequestDto,
   ) {
     const friendship = await this.friendshipsService.sendFriendRequest(
       senderId,
-      payload.targetId,
+      payload.receiverId,
       payload.message,
     );
 
     return {
       success: true,
+      message: 'Friend request sent.',
       data: friendship,
-      message: 'Friend request sent successfully.'
     };
   }
-  // =============== RESPOND TO FRIENDSHIP REQUESTS =================
+
+  // POST /api/v1/friends/friend-request-respond
   @Post('friend-request-respond')
-  async respondToFriendRequest(
-    @CurrentUser('userId') receiverId: string, // Extract receiver ID from JWT
-    @Body() payload: RespondFriendRequestDto
+  async respondToFriendRequestPost(
+    @CurrentUser('userId') receiverId: string,
+    @Body() payload: RespondFriendRequestDto,
   ) {
-    const response = await this.friendshipsService.respondToFriendRequest(
+    return this.handleRespondToFriendRequest(receiverId, payload);
+  }
+
+  // PATCH /api/v1/friends/requests/respond
+  @Patch('requests/respond')
+  async respondToFriendRequestPatch(
+    @CurrentUser('userId') receiverId: string,
+    @Body() payload: RespondFriendRequestDto,
+  ) {
+    return this.handleRespondToFriendRequest(receiverId, payload);
+  }
+
+  private async handleRespondToFriendRequest(
+    receiverId: string,
+    payload: RespondFriendRequestDto,
+  ) {
+    const result = await this.friendshipsService.respondToFriendRequest(
       payload.senderId,
       receiverId,
-      payload.status
+      payload.status,
     );
 
     return {
       success: true,
-      message: `Friend request ${payload.status.toLowerCase()} successfully`,
-      data: response
+      message: `Friend request ${payload.status.toLowerCase()}.`,
+      ...result,
     };
   }
-  // =============== Delete FRIENDSHIP =================
-  @Post('friend-request-delete/:friendshipId')
+
+  // DELETE /api/v1/friends/:friendshipId
+  @Delete(':friendshipId')
   async deleteFriendship(
     @CurrentUser('userId') userId: string,
-    @Param('friendshipId') friendshipId: string
+    @Param('friendshipId', ParseUUIDPipe) friendshipId: string,
   ) {
-    const response = await this.friendshipsService.deleteFriendship(userId, friendshipId);
-
-    return {
-      success: true,
-      message: 'Friendship deleted successfully',
-      data: response
-    };
+    return this.friendshipsService.deleteFriendship(userId, friendshipId);
   }
 
-  
+  // POST /api/v1/friends/friend-request-delete/:friendshipId
+  @Post('friend-request-delete/:friendshipId')
+  async deleteFriendRequestPost(
+    @CurrentUser('userId') userId: string,
+    @Param('friendshipId', ParseUUIDPipe) friendshipId: string,
+  ) {
+    return this.friendshipsService.deleteFriendship(userId, friendshipId);
+  }
 }

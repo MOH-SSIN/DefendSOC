@@ -58,54 +58,46 @@ export default function ProfileDropdown() {
 				aria-expanded={isOpen}
 				className="
                     flex items-center gap-[10px] rounded-full
-                    border border-white/[0.08] bg-[#0b0c24]
+                    border border-border bg-card
                     py-1 pl-1 pr-3 transition-colors
                     hover:border-white/20 max-[860px]:pr-1
                 "
 			>
 				<Avatar size="sm" />
 
-				<span className="text-sm font-semibold max-[860px]:hidden">
-					{user?.username}
-				</span>
+        <span className="text-sm font-semibold max-[860px]:hidden">
+          {user?.username}
+        </span>
 
 				<ChevronDown
 					size={16}
-					className={`text-[#9aa0c3] transition-transform max-[860px]:hidden ${
+					className={`text-text-muted transition-transform max-[860px]:hidden ${
 						isOpen ? "rotate-180" : ""
 					}`}
 				/>
 			</button>
 
-			{/* Dropdown menu */}
-			{isOpen && (
-				<div
-					role="menu"
-					className="
-                        absolute right-0 top-[calc(100%+10px)] z-50 w-[210px]
-                        rounded-[14px] border border-white/[0.12] bg-[#0d0f2b]
-                        p-[6px] shadow-[0_24px_60px_#02030fcc]
-                    "
-				>
-					<p className="px-3 pb-[6px] pt-2 text-xs text-[#9aa0c3]">
-						Signed in as {user?.username}
-					</p>
+      {/* Dropdown menu */}
+      {isOpen && (
+        <div
+          role="menu"
+          className="absolute right-0 top-[calc(100%+10px)] z-50 w-[210px] rounded-[14px] border border-white/[0.12] bg-[#0d0f2b] p-[6px] shadow-[0_24px_60px_#02030fcc]"
+        >
+          <p className="px-3 pb-[6px] pt-2 text-xs text-[#9aa0c3]">
+            Signed in as {user?.username}
+          </p>
 
-					<Link
-						to="/profile"
-						role="menuitem"
-						onClick={() => setIsOpen(false)}
-						className="
-                            flex items-center gap-[11px] rounded-[9px]
-                            px-3 py-[10px] text-sm text-[#c4c9ec]
-                            hover:bg-white/[0.05] hover:text-white
-                        "
-					>
-						<UserRoundCog size={18} />
-						Account
-					</Link>
+          <Link
+            to="/account"
+            role="menuitem"
+            onClick={() => setIsOpen(false)}
+            className="flex items-center gap-[11px] rounded-[9px] px-3 py-[10px] text-sm text-[#c4c9ec] hover:bg-white/[0.05] hover:text-white"
+          >
+            <UserRoundCog size={18} />
+            Account
+          </Link>
 
-					<div className="my-[6px] border-t border-white/[0.08]" />
+					<div className="my-[6px] border-t border-border" />
 
 					<button
 						type="button"
@@ -113,8 +105,8 @@ export default function ProfileDropdown() {
 						onClick={handleLogout}
 						className="
                             flex w-full items-center gap-[11px] rounded-[9px]
-                            px-3 py-[10px] text-left text-sm text-[#c4c9ec]
-                            hover:bg-white/[0.05] hover:text-[#ff7b88]
+                            px-3 py-[10px] text-left text-sm text-text-muted
+                            hover:bg-white/[0.05] hover:text-danger-text
                         "
 					>
 						<LogOut size={18} />

@@ -1,5 +1,3 @@
-import type {IconName} from "../../components/Icon"
-
 export interface typesOfalerts {
     name: string;
     count: number;
@@ -19,16 +17,11 @@ export interface StatCardProps {
     label: string;
     value: number;
     hint: string;
-    icon: IconName;
+    icon: string;
     color: string;
 }
 
 export interface AlertsByTypeCardProps {
-    types: typesOfalerts[];
-    total: number;
-}
-
-export interface DonutChartProps {
     types: typesOfalerts[];
     total: number;
 }
@@ -43,4 +36,14 @@ export interface DashboardResponse {
     total_investigating_alerts: number;
     total_resolved_alerts: number;
     alert_types: { name: string; count: number }[];
+}
+
+export interface TimelinePoint {
+    date: string;
+    count: number;
+}
+
+export interface TimelineResponse {
+    days: number;
+    timeline: TimelinePoint[];
 }

@@ -13,13 +13,13 @@ const linkBaseClasses =
 
 const activeClasses =
 	"bg-gradient-to-r from-[#3b82f633] to-[#8b5cf61a] \
-    text-white shadow-[inset_0_0_0_1px_#6d8cff33,0_10px_30px_#3b82f61f] \
+    text-text shadow-[inset_0_0_0_1px_#6d8cff33,0_10px_30px_#3b82f61f] \
     before:absolute before:-left-[14px] before:top-[9px] before:bottom-[9px] \
-    before:w-[3px] before:rounded-full before:bg-[#3b82f6] before:shadow-[0_0_12px_#3b82f6]";
+    before:w-[3px] before:rounded-full before:bg-primary before:shadow-[0_0_12px_#3b82f6]";
 
 
 const inactiveClasses =
-	"text-[#9aa0c3] hover:bg-white/[0.04] hover:text-white";
+	"text-text-muted hover:bg-white/[0.04] hover:text-text";
 
 export default function WorkspaceSidebar() {
 	const workspace = useWorkspace();
@@ -33,8 +33,8 @@ export default function WorkspaceSidebar() {
 	return (
 		<aside className="
             relative flex h-screen w-[250px] shrink-0
-            flex-col overflow-hidden border-r border-white/[0.08]
-            bg-[#070818] px-[14px] py-[22px] max-[860px]:w-[72px]
+            flex-col overflow-hidden border-r border-border
+            bg-sidebar px-[14px] py-[22px] max-[860px]:w-[72px]
             max-[860px]:px-[10px] max-[860px]:py-[18px]
         ">
 
@@ -46,20 +46,20 @@ export default function WorkspaceSidebar() {
 
 			{/* Workspace information */}
 			<div className="
-                relative mb-3 border-b border-white/[0.08] px-3 
+                relative mb-3 border-b border-border px-3 
                 pb-5 pt-1 max-[860px]:px-0 max-[860px]:pb-[14px]
             ">
 
 				<small className="
                     block text-[11px] font-semibold uppercase
-                    tracking-[0.14em] text-[#6b73a8] max-[860px]:hidden
+                    tracking-[0.14em] text-text-faint max-[860px]:hidden
                 ">
 					Workspace
 				</small>
 
 				<h2 className="
                     my-2 text-xl font-bold leading-tight tracking-tight 
-                    text-[#e9ecff] max-[860px]:my-0 
+                    text-text max-[860px]:my-0 
                     max-[860px]:text-center max-[860px]:text-[13px]
                 ">
 					{workspaceName}
@@ -97,15 +97,15 @@ export default function WorkspaceSidebar() {
 			</nav>
 
 			{/* Bottom navigation */}
-			<div className="relative mt-auto border-t border-white/[0.08] pt-[14px]">
+			<div className="relative mt-auto border-t border-border pt-[14px]">
 
 				<Link
 					to="/workspaces"
 					className="
                         flex items-center gap-3 rounded-[11px]
-                        px-3 py-[11px] text-[15px] font-medium text-[#9aa0c3]
+                        px-3 py-[11px] text-[15px] font-medium text-text-muted
                         transition-colors hover:bg-white/[0.04]
-                        hover:text-white max-[860px]:justify-center max-[860px]:px-3
+                        hover:text-text max-[860px]:justify-center max-[860px]:px-3
                     "
 				>
 					<ArrowLeft size={20} strokeWidth={1.7} />
