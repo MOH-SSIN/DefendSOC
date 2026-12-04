@@ -25,6 +25,8 @@ import { VerifyTwoFactorSetupDto } from './dto/verify-2fa.dto-setup.js'
 import { DisableTwoFactorDto } from './dto/disable-2fa.dto.js';
 import { VerifyLogin2faDto } from './dto/verify-login-2fa.dto.js';
 import { ConfigService } from '@nestjs/config';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { byEmail } from '../../common/utils/throttle-by-email.js';
 
 @Controller('auth')
 export class AuthController
@@ -44,6 +46,8 @@ export class AuthController
 
     //ROUTE: POST /api/v1/auth/login
     @Post('login')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 60_000, getTracker: byEmail } })
     @HttpCode(HttpStatus.OK)
     async login(
         @Body() dto: LoginDto,
@@ -97,6 +101,8 @@ export class AuthController
     }
 
     @Post('2fa/login')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 60_000} })
     @HttpCode(HttpStatus.OK)
     async loginWithTwoFactor(
         @Body() dto: VerifyLogin2faDto,
