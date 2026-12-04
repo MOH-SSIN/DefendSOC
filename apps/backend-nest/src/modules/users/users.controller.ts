@@ -34,6 +34,8 @@ export class UsersController
     }
 
     @Patch('profile')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 10, ttl: 60_000, getTracker: byUser } })
     @UseInterceptors(AvatarUploadInterceptor)
     async updateProfile(
         @CurrentUser('userId') userId: string,
