@@ -301,6 +301,21 @@ export class InvitationsService {
             },
           });
 
+          const channels = await tx.channel.findMany({
+            where: {
+              workspaceId: pendingInvitation.workspaceId,
+              type: 'PUBLIC',
+              isPrivate: false,
+            },
+            select: { id: true },
+          });
+          if (channels.length > 0) {
+            await tx.channelMember.createMany({
+              data: channels.map(({ id: channelId }) => ({ channelId, userId })),
+              skipDuplicates: true,
+            });
+          }
+
           await tx.notification.updateMany({
             where: {
               userId,
@@ -328,6 +343,13 @@ export class InvitationsService {
             notification: createdNotification,
           };
         });
+
+      this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_MEMBER_CHANGED, {
+        workspaceId: invitation.workspaceId,
+        targetUserId: userId,
+        action: 'created',
+        member: { status: membership.status },
+      });
 
       // Notify the workspace inviter in real time
       this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_CREATED, {

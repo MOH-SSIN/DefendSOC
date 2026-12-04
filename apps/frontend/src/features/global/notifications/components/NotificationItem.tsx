@@ -11,8 +11,10 @@ import {
   X,
 } from 'lucide-react';
 import { dmService } from '@/features/global/dm/services/friends-dms.service';
+import { showToast } from '@/components/ui/toast';
 import { getWorkspaces } from '@/features/global/workspaces/services/workspace.service';
 import type { NotificationType } from '../types/notification.types';
+import { markNotificationsAsRead, type MarkNotificationAsRead } from '../utils/markNotificationsAsRead';
 import {
   extractSenderUsernameFromNotification,
   type GroupedNotification,
@@ -24,7 +26,7 @@ import {
 
 interface NotificationItemProps {
   notification: GroupedNotification;
-  onMarkAsRead: (id: string) => Promise<void>;
+  onMarkAsRead: MarkNotificationAsRead;
   onClose?: () => void;
 }
 
@@ -62,6 +64,7 @@ function getCategoryStyle(type: NotificationType) {
         label: 'WORKSPACE',
       };
     case 'FRIEND_REQUEST':
+    case 'FRIEND_ACCEPTED':
       return {
         icon: UserPlus,
         badgeBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
@@ -100,10 +103,10 @@ function getDirectMessagePath(notification: GroupedNotification): string {
   return search ? `/friends-dms?${search}` : '/friends-dms';
 }
 
-async function getAcceptedInvitationMembersPath(
-  notification: GroupedNotification,
+async function getNotificationWorkspacePath(
+  workspaceId: string | null | undefined,
+  section: 'members' | 'soc-chat',
 ): Promise<string> {
-  const workspaceId = notification.workspaceId ?? notification.referenceId;
   if (!workspaceId) return '/workspaces';
 
   try {
@@ -111,11 +114,23 @@ async function getAcceptedInvitationMembersPath(
     const workspace = workspaces.find((item) => item.id === workspaceId);
 
     return workspace
-      ? `/workspaces/${encodeURIComponent(workspace.slug)}/members`
+      ? `/workspaces/${encodeURIComponent(workspace.slug)}/${section}`
       : '/workspaces';
   } catch {
     return '/workspaces';
   }
+}
+
+async function getWorkspaceDirectMessagePath(notification: GroupedNotification): Promise<string> {
+  const path = await getNotificationWorkspacePath(notification.workspaceId, 'soc-chat');
+  if (path === '/workspaces') return path;
+
+  const params = new URLSearchParams();
+  const senderId = notification.senderId ?? notification.sender?.id;
+  const senderUsername = extractSenderUsernameFromNotification(notification);
+  if (senderId) params.set('memberId', senderId);
+  else if (senderUsername) params.set('memberUsername', senderUsername);
+  return params.size ? `${path}?${params}` : path;
 }
 
 export function NotificationItem({
@@ -128,7 +143,6 @@ export function NotificationItem({
     null,
   );
   const [isMarkingRead, setIsMarkingRead] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
 
   const isProcessing = activeAction !== null || isMarkingRead;
   const style = getCategoryStyle(notification.type);
@@ -146,9 +160,7 @@ export function NotificationItem({
   const canRespondFriendRequest =
     notification.type === 'FRIEND_REQUEST' && !isDeclinedAlert;
 
-  const markGroupAsRead = async () => {
-    await Promise.allSettled(targetIds.map((id) => onMarkAsRead(id)));
-  };
+  const markGroupAsRead = () => markNotificationsAsRead(targetIds, onMarkAsRead);
   const invitationId = notification.invitationId ?? notification.referenceId;
   const canRespondWorkspaceInvite =
     notification.type === 'WORKSPACE_INVITE' && Boolean(invitationId);
@@ -161,7 +173,6 @@ export function NotificationItem({
     if (isProcessing || !invitationId) return;
 
     setActiveAction(action === 'accept' ? 'ACCEPT' : 'REJECT');
-    setActionError(null);
 
     try {
       if (action === 'accept') {
@@ -169,6 +180,7 @@ export function NotificationItem({
       } else {
         await rejectInvitation(invitationId);
       }
+      showToast.success(action === 'accept' ? 'Workspace invitation accepted.' : 'Workspace invitation declined.');
 
       // Accept/reject deletes the invitation, which cascades to its notification.
       // Dismiss the stale client row locally instead of PATCHing the deleted row.
@@ -185,7 +197,7 @@ export function NotificationItem({
         navigate('/workspaces');
       }
     } catch (err) {
-      setActionError(
+      showToast.error(
         err instanceof Error
           ? err.message
           : 'Unable to respond to workspace invitation',
@@ -203,13 +215,13 @@ export function NotificationItem({
     if (isProcessing) return;
 
     setActiveAction(status === 'ACCEPTED' ? 'ACCEPT' : 'REJECT');
-    setActionError(null);
 
     try {
       const senderId =
         await dmService.resolveSenderIdFromNotification(notification);
 
       await dmService.respondToFriendRequest({ senderId, status });
+      showToast.success(status === 'ACCEPTED' ? 'Friend request accepted.' : 'Friend request declined.');
       await markGroupAsRead();
 
       window.dispatchEvent(new CustomEvent('defendsoc:friends-updated'));
@@ -219,7 +231,7 @@ export function NotificationItem({
         navigate('/friends-dms');
       }
     } catch (err) {
-      setActionError(
+      showToast.error(
         err instanceof Error ? err.message : 'Unable to update friend request',
       );
     } finally {
@@ -232,16 +244,12 @@ export function NotificationItem({
     if (isProcessing) return;
 
     setIsMarkingRead(true);
-    setActionError(null);
 
     try {
-      await markGroupAsRead();
-    } catch (err) {
-      setActionError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to mark notification as read',
-      );
+      const { marked, total } = await markGroupAsRead();
+      if (marked === total) showToast.success('Notification marked as read.');
+      else if (marked === 0) showToast.error('Could not mark this notification as read.');
+      else showToast.error('Some notifications in this group could not be marked as read.');
     } finally {
       setIsMarkingRead(false);
     }
@@ -252,17 +260,23 @@ export function NotificationItem({
 
     setIsMarkingRead(true);
     try {
-      await markGroupAsRead();
+      const { marked, total } = await markGroupAsRead();
+      if (marked < total) {
+        showToast.error('Could not mark this notification as read.', `notification-read-${notification.id}`);
+      }
     } finally {
       setIsMarkingRead(false);
     }
 
-    if (notification.type === 'FRIEND_REQUEST') {
+    if (notification.type === 'FRIEND_REQUEST' || notification.type === 'FRIEND_ACCEPTED') {
       window.dispatchEvent(new Event('defendsoc:friends-updated'));
     }
 
-    if (notification.type === 'CHAT_MENTION') {
-      navigate(getDirectMessagePath(notification));
+    if (notification.type === 'CHAT_MENTION' || notification.type === 'FRIEND_ACCEPTED') {
+      const path = notification.type === 'CHAT_MENTION' && notification.workspaceId
+        ? await getWorkspaceDirectMessagePath(notification)
+        : getDirectMessagePath(notification);
+      navigate(path);
       onClose?.();
       return;
     }
@@ -283,7 +297,7 @@ export function NotificationItem({
       const isAccepted =
         notification.title?.trim().toLowerCase() === 'invitation accepted';
       const targetPath = isAccepted
-        ? await getAcceptedInvitationMembersPath(notification)
+        ? await getNotificationWorkspacePath(notification.workspaceId ?? notification.referenceId, 'members')
         : '/workspaces';
 
       navigate(targetPath);
@@ -422,9 +436,6 @@ export function NotificationItem({
           </div>
         )}
 
-        {actionError && (
-          <p className="mt-1.5 text-[11px] text-rose-400">{actionError}</p>
-        )}
       </div>
 
       {/* Quick Dismiss / Mark Read Dot */}

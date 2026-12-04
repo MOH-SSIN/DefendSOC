@@ -1,5 +1,6 @@
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import Button from "./Button";
 
 interface Props {
     title?: string;
@@ -26,35 +27,29 @@ export default function DataError({
         <div className="w-full pt-6 flex justify-center">
             <div className="
                 max-w-md w-full rounded-2xl
-                bg-[#0a0b22] border border-red-500/20
+                bg-card border border-danger/20
                 p-8 text-center
             ">
                 <div className="
                     mx-auto mb-4 h-14 w-14 rounded-full
-                    bg-red-500/10 border border-red-500/20
+                    bg-danger/10 border border-danger/20
                     flex items-center justify-center
                 ">
-                    <AlertTriangle size={26} className="text-red-400" strokeWidth={1.5} />
+                    <AlertTriangle size={26} className="text-danger-text" strokeWidth={1.5} aria-hidden="true" />
                 </div>
 
-                <h3 className="text-lg font-semibold text-white mb-2">{title}</h3>
-                <p className="text-sm text-[#9aa0c3] leading-relaxed mb-6">{message}</p>
+                <h3 className="text-lg font-semibold text-text mb-2">{title}</h3>
+                <p className="text-sm text-text-muted leading-relaxed mb-6">{message}</p>
 
                 <div className="flex flex-col items-center gap-3">
-                    <button
-                        type="button"
+                    <Button
                         onClick={handleRetry}
-                        className="
-                            inline-flex items-center gap-2 px-5 py-2.5
-                            rounded-xl text-sm font-semibold
-                            bg-[#3b82f6] text-white
-                            hover:bg-[#2563eb] transition-colors
-                        "
+                        className="px-5 py-2.5"
                     >
-                        <RefreshCw size={15} strokeWidth={2} />
+                        <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
                         Retry
-                    </button>
-                    <span className="text-xs text-[#6b73a8]">
+                    </Button>
+                    <span className="text-xs text-text-muted">
                         Auto-retries in 30 seconds
                     </span>
                 </div>
