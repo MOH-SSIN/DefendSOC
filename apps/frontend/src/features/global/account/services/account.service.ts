@@ -29,10 +29,6 @@ export async function updateProfile(
         {
             method: "PATCH",
             body: formData,
-            /*
-                le navigateur définit automatiquement multipart/form-data
-                    avec une boundary...
-            */
         }
     );
 }

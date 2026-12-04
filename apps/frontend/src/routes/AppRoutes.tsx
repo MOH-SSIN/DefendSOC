@@ -20,7 +20,6 @@ import LoginPage from '@/features/auth/pages/LoginPage';
 import SignupPage from '@/features/auth/pages/SignupPage';
 import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage";
 import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
-// import VerifyEmailPage from '@/features/auth/pages/VerifyEmailPage';
 
 // Global pages
 import WorkspacesPage from '@/features/global/workspaces/pages/WorkspacesPage';
