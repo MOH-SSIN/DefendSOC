@@ -106,8 +106,8 @@ function LoginForm(
             {error && (
                 <p
                     role="alert"
-                    className="rounded-lg border border-red-500/30
-                        bg-red-500/10 p-3 text-sm text-red-400"
+                    className="rounded-lg border border-danger/30
+                        bg-danger/10 p-3 text-sm text-danger-text"
                 >
                     {error}
                 </p>
