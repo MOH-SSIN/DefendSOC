@@ -26,14 +26,14 @@ export default function UserAvatar({
                 src={operator.avatarUrl}
                 alt={operator.username}
                 onError={() => setHasError(true)}
-                className={`${dimensions} shrink-0 rounded-full border-none border object-cover`}
+                className={`${dimensions} shrink-0 rounded-full object-cover`}
             />
         );
     }
 
     return (
         <div
-            className={`${dimensions} flex shrink-0 items-center justify-center rounded-full bg-[#6b34ca] font-semibold text-white`}
+            className={`${dimensions} flex shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/15 font-semibold text-primary-text`}
         >
             {formattedInitials}
         </div>

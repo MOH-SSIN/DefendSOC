@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Button from "@/components/ui/Button";
 
 import type { WorkspaceRole } from "@/features/global/workspaces/types/workspace.types";
 import type { WorkspaceMember } from "../types/members.types";
@@ -93,33 +94,23 @@ function ChangeRoleModal({
                 )}
 
                 <div className="mt-6 flex justify-end gap-3">
-                    <button
-                        type="button"
+                    <Button
+                        variant="secondary"
                         onClick={onClose}
                         disabled={loading}
-                        className="
-                            rounded-lg border border-border
-                            px-4 py-2.5 text-sm font-semibold text-text-muted
-                            transition-colors hover:bg-white/[0.04]
-                            disabled:cursor-not-allowed disabled:opacity-50
-                        "
+                        className="px-4 py-2.5"
                     >
                         Cancel
-                    </button>
+                    </Button>
 
-                    <button
-                        type="button"
+                    <Button
+                        variant="primary"
                         onClick={() => onConfirm(selectedRole)}
                         disabled={loading || selectedRole === member.role}
-                        className="
-                            rounded-lg bg-primary px-4 py-2.5
-                            text-sm font-semibold text-text
-                            transition-colors hover:bg-primary-hover
-                            disabled:cursor-not-allowed disabled:opacity-50
-                        "
+                        className="px-4 py-2.5"
                     >
                         {loading ? "Updating..." : "Save changes"}
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

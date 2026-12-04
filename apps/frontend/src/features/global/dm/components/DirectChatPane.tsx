@@ -8,6 +8,9 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import UserAvatar from '@/components/ui/UserAvatar';
+import TypingIndicator from '@/components/ui/TypingIndicator';
+import Button from '@/components/ui/Button';
+import { showToast } from '@/components/ui/toast';
 import { useSocket } from '@/hooks/useSocket';
 import { dmService } from '../services/friends-dms.service';
 import type {
@@ -62,7 +65,7 @@ export function DirectChatPane({
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const [hasMoreHistory, setHasMoreHistory] = useState(false);
   const [isFriendTyping, setIsFriendTyping] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [channelLoadAttempt, setChannelLoadAttempt] = useState(0);
 
   const feedContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -77,7 +80,6 @@ export function DirectChatPane({
 
     async function initChannel() {
       setIsLoadingChannel(true);
-      setErrorMsg(null);
       setChannelId(null);
       setMessages([]);
       setDraft('');
@@ -100,8 +102,9 @@ export function DirectChatPane({
         setHasMoreHistory(session.messages.length >= INITIAL_PAGE_SIZE);
       } catch (err) {
         if (isCancelled) return;
-        setErrorMsg(
+        showToast.error(
           err instanceof Error ? err.message : 'Failed to load direct channel.',
+          `dm-load-${friend.id}`,
         );
       } finally {
         if (!isCancelled) {
@@ -114,7 +117,7 @@ export function DirectChatPane({
     return () => {
       isCancelled = true;
     };
-  }, [friend.id]);
+  }, [friend.id, channelLoadAttempt]);
 
   // Focus composer automatically once the direct channel is ready
   useEffect(() => {
@@ -127,7 +130,6 @@ export function DirectChatPane({
   useEffect(() => {
     if (!socket || !channelId || !isConnected) return;
 
-    setErrorMsg(null);
     socket.emit('join_dm', {
       channelId,
       targetUserId: friend.id,
@@ -154,10 +156,9 @@ export function DirectChatPane({
       }
     };
 
-    const handleSocketError = (payload: { message?: string }) => {
-      if (payload?.message) {
-        setErrorMsg(payload.message);
-      }
+    const handleSocketError = (payload: { message?: string | string[] }) => {
+      const message = Array.isArray(payload?.message) ? payload.message.join(', ') : payload?.message;
+      showToast.error(message || 'The chat request failed.', `dm-socket-${channelId}`);
     };
 
     socket.on('new_message', handleIncomingMessage);
@@ -241,7 +242,6 @@ export function DirectChatPane({
     const content = draft.trim();
     if (!content || !socket || !channelId || !isConnected) return;
 
-    setErrorMsg(null);
     socket.emit('send_message', {
       channelId,
       content,
@@ -293,8 +293,9 @@ export function DirectChatPane({
         });
       }
     } catch (err) {
-      setErrorMsg(
+      showToast.error(
         err instanceof Error ? err.message : 'Unable to load earlier messages.',
+        `dm-history-${channelId}`,
       );
     } finally {
       setIsLoadingOlder(false);
@@ -310,7 +311,7 @@ export function DirectChatPane({
             <button
               type="button"
               onClick={onBackMobile}
-              aria-label="Back to friends roster"
+              aria-label="Back to friends list"
               className="shrink-0 rounded-lg border border-slate-800 p-1.5 text-slate-300 md:hidden"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -359,9 +360,11 @@ export function DirectChatPane({
             <Loader2 className="mr-2 h-4 w-4 animate-spin text-cyan-400" />
             Negotiating direct channel...
           </div>
-        ) : errorMsg ? (
-          <div className="mx-auto max-w-md rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-center text-xs text-rose-300">
-            {errorMsg}
+        ) : !channelId ? (
+          <div className="flex h-full items-center justify-center">
+            <Button variant="secondary" onClick={() => setChannelLoadAttempt((attempt) => attempt + 1)}>
+              Retry opening conversation
+            </Button>
           </div>
         ) : (
           <>
@@ -422,18 +425,7 @@ export function DirectChatPane({
               })
             )}
 
-            {isFriendTyping && (
-              <div className="flex items-center gap-2 text-xs text-cyan-400">
-                <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-[#0F172A] px-3 py-2">
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-cyan-400 [animation-delay:-0.3s]" />
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-cyan-400 [animation-delay:-0.15s]" />
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-cyan-400" />
-                </div>
-                <span className="font-mono text-[10px] text-slate-400">
-                  {friend.username} is typing...
-                </span>
-              </div>
-            )}
+            <TypingIndicator label={isFriendTyping ? `${friend.username} is typing…` : null} />
           </>
         )}
       </div>

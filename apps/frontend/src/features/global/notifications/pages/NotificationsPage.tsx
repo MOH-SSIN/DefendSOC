@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Bell, CheckCheck, RefreshCw } from 'lucide-react';
+import { showToast } from '@/components/ui/toast';
 import { useSocket } from '@/hooks/useSocket';
 import { NotificationItem } from '../components/NotificationItem';
 import { groupNotifications } from '../utils/groupNotifications';
+import { markAllWithFeedback } from '../utils/markNotificationsAsRead';
 
 function NotificationsPage() {
   const {
@@ -12,6 +14,7 @@ function NotificationsPage() {
     refreshNotifications,
   } = useSocket();
   const [isClearingAll, setIsClearingAll] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
 
   const groupedNotifications = useMemo(
     () => groupNotifications(notifications),
@@ -22,11 +25,22 @@ function NotificationsPage() {
     if (notifications.length === 0 || isClearingAll) return;
     setIsClearingAll(true);
     try {
-      await Promise.allSettled(
-        notifications.map((item) => markNotificationAsRead(item.id)),
-      );
+      await markAllWithFeedback(notifications.map((item) => item.id), markNotificationAsRead);
     } finally {
       setIsClearingAll(false);
+    }
+  };
+
+  const handleSync = async () => {
+    setIsSyncing(true);
+    try {
+      if (await refreshNotifications()) {
+        showToast.success('Notifications synced.');
+      } else {
+        showToast.error('Could not sync notifications.', 'notification-sync');
+      }
+    } finally {
+      setIsSyncing(false);
     }
   };
 
@@ -50,17 +64,18 @@ function NotificationsPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => void refreshNotifications()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0F172A] px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-cyan-500/40 hover:text-cyan-300"
+            disabled={isSyncing || isClearingAll}
+            onClick={() => void handleSync()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0F172A] px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-cyan-500/40 hover:text-cyan-300 disabled:opacity-50"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            Sync
+            {isSyncing ? 'Syncing…' : 'Sync'}
           </button>
 
           {unreadCount > 0 && (
             <button
               type="button"
-              disabled={isClearingAll}
+              disabled={isClearingAll || isSyncing}
               onClick={() => void handleMarkAllRead()}
               className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/20 px-3 py-1.5 text-xs font-medium text-cyan-300 ring-1 ring-cyan-500/40 transition hover:bg-cyan-500/30 disabled:opacity-50"
             >

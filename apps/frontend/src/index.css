@@ -26,6 +26,7 @@
     /* ── Buttons ── */
     --color-primary:       #3b82f6; /* bg-primary: Save, Create, Send invite, active nav */
     --color-primary-hover: #2563eb; /* hover:bg-primary-hover */
+    --color-primary-text:  #bcd0ff; /* Text on subtle blue actions and selections */
     --color-danger:        #ff4d5e; /* bg-danger, border-danger: Delete, Remove, Cancel */
     --color-danger-text:   #ff7b88; /* text-danger-text: red labels, Logout */
 
@@ -39,7 +40,7 @@
     --color-warning:       #ffa62b; /* pending, investigating */
 
     /* ── Fonts ── */
-    --font-sans: -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+    --font-sans: "Inter Variable", -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
     --font-mono: var(--font-sans);
 }
 
