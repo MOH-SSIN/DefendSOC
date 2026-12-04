@@ -177,8 +177,8 @@ export class AuthController
     return this.authService.resetPassword(dto);
     }
 
-    @UseGuards(JwtAuthGuard)
     @Post('logout')
+    @UseGuards(JwtAuthGuard)
     async logout(
         @Request() req : any,
         @Res({ passthrough: true }) res: Response
@@ -201,17 +201,17 @@ export class AuthController
         return result;
     }
 
+    @Post('2fa/enable')
     @UseGuards(JwtAuthGuard, ThrottlerGuard)
     @Throttle({ default: { limit: 3, ttl: 15 * 60_000, getTracker: byUser } })
-    @Post('2fa/enable')
     async enableTwoFactor(@CurrentUser('userId') userId: string)
     {
         return this.authService.enableTwoFactor(userId);
     }
 
+    @Post('2fa/verify-setup')
     @UseGuards(JwtAuthGuard, ThrottlerGuard)
     @Throttle({ default: { limit: 5, ttl: 5 * 60_000, getTracker: byUser } })
-    @Post('2fa/verify-setup')
     async verifyTwoFactorSetup(
         @CurrentUser('userId') userId :string,
         @Body() dto: VerifyTwoFactorSetupDto
@@ -223,9 +223,9 @@ export class AuthController
         )
     }
 
+    @Post('2fa/backup-codes/regenerate')
     @UseGuards(JwtAuthGuard, ThrottlerGuard)
     @Throttle({ default: { limit: 3, ttl: 15 * 60_000, getTracker: byUser } })
-    @Post('2fa/backup-codes/regenerate')
     @HttpCode(HttpStatus.OK)
     async regenerateBackupCodes(
         @CurrentUser('userId') userId: string,
@@ -235,9 +235,9 @@ export class AuthController
         return this.authService.regenerateBackupCodes(userId, dto.code);
     }
 
+    @Post('2fa/disable')
     @UseGuards(JwtAuthGuard, ThrottlerGuard)
     @Throttle({ default: { limit: 5, ttl: 15 * 60_000, getTracker: byUser } })
-    @Post('2fa/disable')
     @HttpCode(HttpStatus.OK)
     async disableTwoFactor(
         @CurrentUser('userId') userId: string,
