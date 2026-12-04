@@ -572,8 +572,7 @@ export class UsersService {
                     otpExpiresAt,
                     otpLastSentAt: nowDate,
                     otpFailedAttempts: 0,
-                    otpBlockedUntil: null,
-                    otpResendCount: 0
+                    otpBlockedUntil: null
                 }
             }
         )
@@ -704,7 +703,6 @@ export class UsersService {
                     otpLastSentAt: null,
                     otpFailedAttempts: 0,
                     otpBlockedUntil: null,
-                    otpResendCount: 0,
                 }
             }
         );
