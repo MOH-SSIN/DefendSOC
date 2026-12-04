@@ -82,7 +82,7 @@ return (
 						type="button"
 						onClick={handleResend}
 						disabled={disabled || isLoading}
-						className="font-medium text-blue-500 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+						className="font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50"
 						>
 						{isLoading ? "Sending..." : "Resend code"}
 						</button>
@@ -90,7 +90,7 @@ return (
 
 			{error && 
 				(
-					<p role="alert" className="text-red-400">
+					<p role="alert" className="text-danger-text">
 					{error}
 					</p>
 			)}

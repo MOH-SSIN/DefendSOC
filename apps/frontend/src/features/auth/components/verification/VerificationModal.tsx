@@ -139,7 +139,7 @@ export default function VerificationModal(
 
                     {isLimitReached ? (
                         <div className="flex flex-col gap-4">
-                        <p className="text-sm text-red-400">
+                        <p className="text-sm text-danger-text">
                             Maximum OTP resend limit reached.
                             Your unverified account has been deleted.
                             Please sign up again.
@@ -148,7 +148,7 @@ export default function VerificationModal(
                         <Link
                             to="/signup"
                             onClick={onClose}
-                            className="block w-full rounded-lg bg-blue-600 px-4 py-3 text-center font-semibold text-white hover:bg-blue-500"
+                            className="block w-full rounded-lg bg-primary px-4 py-3 text-center font-semibold text-text hover:bg-primary-hover"
                         >
                             Sign up again
                         </Link>
@@ -166,19 +166,19 @@ export default function VerificationModal(
                         />
 
                         {error && (
-                            <p role="alert" className="text-sm text-red-400">
+                            <p role="alert" className="text-sm text-danger-text">
                             {error}
                             </p>
                         )}
 
                         {resendMessage && (
-                            <p role="status" className="text-sm text-green-400">
+                            <p role="status" className="text-sm text-success">
                             {resendMessage}
                             </p>
                         )}
 
                         {autoSendError && (
-                            <p role="alert" className="text-sm text-red-400">
+                            <p role="alert" className="text-sm text-danger-text">
                                 {autoSendError}
                             </p>
                         )}
@@ -193,7 +193,7 @@ export default function VerificationModal(
                             type="button"
                             onClick={handleVerify}
                             disabled={isLoading || isLimitReached}
-                            className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-text transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {isLoading ? "Verifying..." : "Verify"}
                         </button>

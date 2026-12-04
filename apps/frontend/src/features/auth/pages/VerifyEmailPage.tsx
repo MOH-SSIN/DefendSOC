@@ -20,7 +20,7 @@ function VerifyEmailPage()
 	if (!email)
 	{
 		return (
-			<main className="w-screen min-h-screen flex items-center justify-center bg-gray-950 px-4 text-text">
+			<main className="w-screen min-h-screen flex items-center justify-center bg-page px-4 text-text">
 				<div className="text-center">
 					<h1 className="text-2xl font-bold">
 						Verification unavailable
@@ -32,7 +32,7 @@ function VerifyEmailPage()
 
 					<Link
 						to="/signup" 
-						className="mt-4 inline-block text-blue-500 hover:underline"
+						className="mt-4 inline-block text-primary hover:underline"
 					>
 						Go to Sign Up
 					</Link>
@@ -54,11 +54,11 @@ function VerifyEmailPage()
 	// 	};
 
 	return (
-		<main className="w-screen min-h-screen flex items-center justify-center bg-gray-950 px-4 py-8 text-text">
+		<main className="w-screen min-h-screen flex items-center justify-center bg-page px-4 py-8 text-text">
 			<div className="flex w-full max-w-md flex-col gap-6 text-center">
 				
 				<div>
-					<h1 className="text-3xl font-bold text-blue-500">
+					<h1 className="text-3xl font-bold text-primary">
 						Verify your email
 					</h1>
 
