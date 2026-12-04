@@ -14,7 +14,7 @@ from ...schema import WorkspaceCtx
 
 router = APIRouter()
 
-VALID_STATUS = {"new", "acknowledged", "investigating", "resolved"}
+VALID_STATUS = {"new", "acknowledged", "investigating", "resolved", "false_positive"}
 
 # Wazuh rule levels bucketed into the severities the UI filter offers.
 SEVERITY_RANGES = {
@@ -24,8 +24,8 @@ SEVERITY_RANGES = {
     "low": (0, 3),
 }
 
-VIEW_ROLES = ("SOC_ADMIN", "SOC_ANALYST", "OWNER")
-WRITE_ROLES = ("SOC_ADMIN", "OWNER")
+VIEW_ROLES = ("SOC_ADMIN", "ANALYST")
+WRITE_ROLES = ("SOC_ADMIN",)
 
 
 def _like_escape(q: str) -> str:
@@ -138,7 +138,7 @@ def get_alert(
     return {"alert": alert, "matched_events": [alert]}
 
 
-# ---- change status (admin / owner only) ----------------------------------
+# ---- change status (SOC admin only) ----------------------------------
 @router.patch("/alerts/{alert_id}/status")
 def set_alert_status(
     alert_id: int,
@@ -147,7 +147,7 @@ def set_alert_status(
     session: Session = Depends(get_session),
 ):
     if ctx.role not in WRITE_ROLES:
-        raise HTTPException(status_code=403, detail="Only an admin or owner can change status")
+        raise HTTPException(status_code=403, detail="Only the SOC admin can change status")
     if payload.status not in VALID_STATUS:
         raise HTTPException(status_code=422, detail="invalid status")
     tid = token_id_for(session, ctx.auth_token)

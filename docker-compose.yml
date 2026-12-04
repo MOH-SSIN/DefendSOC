@@ -15,6 +15,8 @@ volumes:
     name: wazuh_archives_volume
   wazuh-indexer-data:
     name: wazuh_indexer_data
+  uploads_nest:
+    name: defendsoc_uploads_nest
 
 services:
   # --- API GATEWAY ---
@@ -25,8 +27,8 @@ services:
     container_name: defendsoc-gateway
     restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
+      - "8080:80"
+      - "4433:443"
     volumes:
       - ./certs:/etc/nginx/certs:ro
     networks:
@@ -66,7 +68,10 @@ services:
     environment:
       DATABASE_URL: postgresql://${UPG_1}:${PG1_PASS}@database-nest:5432/${PG1_DB}
       JWT_SECRET: ${JWT_SECRET}
+      NODE_ENV: ${NODE_ENV}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
+      TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY}
+      BACKEND_FASTAPI_URL: http://backend-fastapi:8000
 
       # Email configuration
       EMAIL_HOST: ${EMAIL_HOST}
@@ -79,7 +84,10 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
       FRONTEND_URL: ${FRONTEND_URL}
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:5173,https://localhost}"
 
+    volumes:
+      - uploads_nest:/app/apps/backend-nest/uploads
     networks:
       - defendsoc-network
     depends_on:
@@ -90,6 +98,8 @@ services:
     build:
       context: .
       dockerfile: apps/frontend/Dockerfile
+      args:
+        VITE_GOOGLE_AUTH_URL: ${VITE_GOOGLE_AUTH_URL}
     container_name: defendsoc-frontend
     restart: unless-stopped
     networks:
@@ -128,8 +138,6 @@ services:
       - "8000:8000"
     environment:
       DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}
-      DEV_MODE: "1"
-      DEV_TOKEN_HASH: "demo-token-hash-001"
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
       NESTJS_BACKEND_URL: http://backend-nest:3166

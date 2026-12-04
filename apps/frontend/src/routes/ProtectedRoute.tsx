@@ -1,18 +1,26 @@
+import { Navigate, Outlet } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { SocketProvider } from '@/contexts/SocketContext';
+import Loading from '@/components/ui/Loading';
 
-import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
-
-function ProtectedRoute()
-{
+function ProtectedRoute() {
 	const { isAuthenticated, isLoading } = useAuth();
 
 	if (isLoading)
-		return <div>Loading...</div>;
+	{
+		return (
+		<Loading />
+		);
+	}
 
 	if (!isAuthenticated)
 		return <Navigate to="/login" replace />;
 
-	return <Outlet />;
+	return (
+		<SocketProvider>
+		<Outlet />
+		</SocketProvider>
+	);
 }
 
 export default ProtectedRoute;

@@ -13,7 +13,7 @@ export class WsAllExceptionsFilter extends BaseWsExceptionFilter {
     const message = errorResponse?.message || exception?.message || 'Internal server error';
 
     // Force every single error to be emitted on 'new.error'
-    client.emit(WS_EVENTS.NEW_ERROR, {
+    client.emit(WS_EVENTS.ERROR, {
       status: 'VALIDATION_OR_WS_ERROR',
       message: message,
     });

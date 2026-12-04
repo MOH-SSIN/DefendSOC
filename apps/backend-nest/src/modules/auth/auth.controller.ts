@@ -25,7 +25,9 @@ import { VerifyTwoFactorSetupDto } from './dto/verify-2fa.dto-setup.js'
 import { DisableTwoFactorDto } from './dto/disable-2fa.dto.js';
 import { VerifyLogin2faDto } from './dto/verify-login-2fa.dto.js';
 import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { byEmail } from '../../common/utils/throttle-by-email.js';
+import { byUser } from '../../common/utils/throttle-by-user.js';
 
 @Controller('auth')
 export class AuthController
@@ -35,16 +37,18 @@ export class AuthController
         private readonly configService: ConfigService,
     ) {}
 
-    //ROUTE: POST /api/v1/auth/signup
     @Post('signup')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 60 * 60_000 } })
     @HttpCode(HttpStatus.CREATED)
     async signup(@Body() dto: SignupDto)
     {
         return await this.authService.signup(dto);
     }
 
-    //ROUTE: POST /api/v1/auth/login
     @Post('login')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 60_000, getTracker: byEmail } })
     @HttpCode(HttpStatus.OK)
     async login(
         @Body() dto: LoginDto,
@@ -98,6 +102,8 @@ export class AuthController
     }
 
     @Post('2fa/login')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 60_000} })
     @HttpCode(HttpStatus.OK)
     async loginWithTwoFactor(
         @Body() dto: VerifyLogin2faDto,
@@ -137,6 +143,8 @@ export class AuthController
     }
 
     @Post('verify-email-otp')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 2 * 60_000, getTracker: byEmail } })
     @HttpCode(HttpStatus.OK)
     async verifyEmail(@Body() dto: VerifyEmailDto)
     {
@@ -144,6 +152,8 @@ export class AuthController
     }
 
     @Post('resend-otp')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 3, ttl: 15 * 60_000, getTracker: byEmail } })
     @HttpCode(HttpStatus.OK)
     async resendOtp(@Body() dto :ResendOtpDto)
     {
@@ -151,6 +161,8 @@ export class AuthController
     }
 
     @Post('forgot-password')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 3, ttl: 60 * 60_000, getTracker: byEmail } })
     @HttpCode(HttpStatus.OK)
     async forgotPassword(@Body() dto : ForgotPasswordDto)
     {
@@ -158,13 +170,15 @@ export class AuthController
     }
 
     @Post('reset-password')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 15 * 60_000, getTracker: byEmail } })
     @HttpCode(HttpStatus.OK)
     resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto);
     }
 
-    @UseGuards(JwtAuthGuard)
     @Post('logout')
+    @UseGuards(JwtAuthGuard)
     async logout(
         @Request() req : any,
         @Res({ passthrough: true }) res: Response
@@ -187,15 +201,17 @@ export class AuthController
         return result;
     }
 
-    @UseGuards(JwtAuthGuard)
     @Post('2fa/enable')
+    @UseGuards(JwtAuthGuard, ThrottlerGuard)
+    @Throttle({ default: { limit: 3, ttl: 15 * 60_000, getTracker: byUser } })
     async enableTwoFactor(@CurrentUser('userId') userId: string)
     {
         return this.authService.enableTwoFactor(userId);
     }
 
-    @UseGuards(JwtAuthGuard)
     @Post('2fa/verify-setup')
+    @UseGuards(JwtAuthGuard, ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 5 * 60_000, getTracker: byUser } })
     async verifyTwoFactorSetup(
         @CurrentUser('userId') userId :string,
         @Body() dto: VerifyTwoFactorSetupDto
@@ -207,8 +223,9 @@ export class AuthController
         )
     }
 
-    @UseGuards(JwtAuthGuard)
     @Post('2fa/backup-codes/regenerate')
+    @UseGuards(JwtAuthGuard, ThrottlerGuard)
+    @Throttle({ default: { limit: 3, ttl: 15 * 60_000, getTracker: byUser } })
     @HttpCode(HttpStatus.OK)
     async regenerateBackupCodes(
         @CurrentUser('userId') userId: string,
@@ -218,8 +235,9 @@ export class AuthController
         return this.authService.regenerateBackupCodes(userId, dto.code);
     }
 
-    @UseGuards(JwtAuthGuard)
     @Post('2fa/disable')
+    @UseGuards(JwtAuthGuard, ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 15 * 60_000, getTracker: byUser } })
     @HttpCode(HttpStatus.OK)
     async disableTwoFactor(
         @CurrentUser('userId') userId: string,
@@ -230,14 +248,16 @@ export class AuthController
     }
 
     @Get('google')
-    @UseGuards(GoogleAuthGuard)
+    @UseGuards(ThrottlerGuard, GoogleAuthGuard)
+    @Throttle({ default: { limit: 20, ttl: 60_000 } })
     googleLogin()
     {
         // GoogleAuthGuard redirige automatiquement vers Google
     }
 
     @Get('google/callback')
-    @UseGuards(GoogleAuthGuard)
+    @UseGuards(ThrottlerGuard, GoogleAuthGuard)
+    @Throttle({ default: { limit: 20, ttl: 60_000 } })
     async googleCallback(
         @Request() req: any,
         @Res() res: Response
@@ -285,7 +305,7 @@ export class AuthController
                 path: '/',
             });
             
-            return res.redirect(`${frontendUrl}/login/2fa`);
+            return res.redirect(`${frontendUrl}/login?twoFactorRequired=true`);
         }
         catch (error)
         {

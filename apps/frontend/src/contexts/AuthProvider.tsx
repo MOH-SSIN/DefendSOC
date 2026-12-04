@@ -1,13 +1,20 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { User } from "@/features/auth/types/auth.types";
+import { showToast } from "@/components/ui/toast";
+import { setSessionExpiredHandler } from "@/lib/api";
 
 import {
     login as loginService,
     logout as logoutService,
     getMe,
+	loginWithTwoFactor as loginWithTwoFactorService,
 } from "@/features/auth/services/auth.service";
 
-import type { LoginCredentials } from "@/features/auth/types/auth.types";
+import type {
+	LoginCredentials,
+	VerifyLogin2faCredentials,
+	VerifyLogin2faResponse,
+} from "@/features/auth/types/auth.types";
 import { AuthContext } from "./AuthContext";
 
 interface AuthProviderProps
@@ -22,6 +29,25 @@ export function AuthProvider( {children }: AuthProviderProps)
 
 	//verification initiale dyl session
 	const [isLoading, setIsLoading] = useState(true);
+
+	useEffect(() => {
+		setSessionExpiredHandler(() =>
+			{
+				if (user === null)
+					return;
+
+				setUser(null);
+
+				showToast.error(
+					"Your session has expired. Please log in again."
+				);
+			});
+
+			return () =>
+				{
+					setSessionExpiredHandler(null);
+				};
+	}, [user]);
 
 	//si une session existe au demarrage(montage)
 	useEffect(() => {
@@ -66,6 +92,19 @@ export function AuthProvider( {children }: AuthProviderProps)
 		return result;
 	}
 
+	// Verification 2FA code
+	const verifyTwoFactor = async (
+		credentials: VerifyLogin2faCredentials
+	): Promise<VerifyLogin2faResponse> => {
+		const result = await loginWithTwoFactorService(credentials);
+
+		const currentUser = await getMe();
+
+		setUser(currentUser);
+
+		return result;
+	};
+	
 	// Deconnexion
 	    const logout = async (): Promise<void> => {
         await logoutService();
@@ -80,6 +119,7 @@ export function AuthProvider( {children }: AuthProviderProps)
                 isAuthenticated,
                 isLoading,
                 login,
+				verifyTwoFactor,
                 logout,
             }}
 		>

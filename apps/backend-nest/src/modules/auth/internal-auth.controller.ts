@@ -4,19 +4,24 @@ import {
   Body, 
   HttpCode, 
   HttpStatus, 
-  UnauthorizedException, 
-  ForbiddenException 
+  UnauthorizedException,
+  ForbiddenException,
+  UseGuards
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ValidateWorkspaceDto } from './dto/validate-workspace.dto.js';
 import { WorkspaceMembersService } from '../workspace-members/workspace-members.service.js';
+import { InternalSecretGuard } from '../../common/guards/internal-secret.guard.js';
+import { UsersService } from '../users/users.service.js';
 
 @Controller('internal')
+@UseGuards(InternalSecretGuard)
 export class InternalAuthController
 {
     constructor (
         private readonly jwtService: JwtService,
-        private readonly workspaceMembersService : WorkspaceMembersService
+        private readonly workspaceMembersService : WorkspaceMembersService,
+        private readonly usersService : UsersService
     ){}
 
     @Post('validate')
@@ -26,6 +31,12 @@ export class InternalAuthController
         try
         {
             const payload = await this.jwtService.verifyAsync(body.access_token);
+
+            if (payload.purpose === '2fa')
+                throw new UnauthorizedException("Invalid access token");
+
+            if (await this.usersService.isTokenRevoked(payload.jti))
+                throw new UnauthorizedException("Invalid access token");
 
             const userId = payload.sub;
 

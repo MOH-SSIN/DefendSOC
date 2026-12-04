@@ -69,14 +69,13 @@ export default function LogsFilters({
                 onChange={onSourceChange}
             />
 
-            <div className="relative inline-block">
-                <FilterDropdown
-                    label="Time"
-                    value={timeMinutes === null ? "" : String(timeMinutes)}
-                    options={timeOptions}
-                    onChange={(v) => onTimeChange(v ? Number(v) : null)}
-                />
-            </div>
+            <FilterDropdown
+                label="Time"
+                value={timeMinutes === null ? "" : String(timeMinutes)}
+                options={timeOptions}
+                onChange={(v) => onTimeChange(v ? Number(v) : null)}
+            />
+
             <button
                 type="button"
                 onClick={onExport}

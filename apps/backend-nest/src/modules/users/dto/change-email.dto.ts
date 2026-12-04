@@ -7,7 +7,7 @@ import {
 } from 'class-validator';
 
 export class ChangeEmailDto {
-  @IsEmail({}, { message: 'Invalid new email address format' })
+  @IsEmail({allow_utf8_local_part: false}, { message: 'Invalid new email address format' })
   @IsNotEmpty({ message: 'New email is required' })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
   @MaxLength(254, { message: 'Email cannot exceed 254 characters' })

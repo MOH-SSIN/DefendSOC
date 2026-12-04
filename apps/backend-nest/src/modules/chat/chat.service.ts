@@ -1,168 +1,312 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service.js';
-import { ChannelMember, ChannelType, NotificationType } from 'database-nest/generated/client-nestjs/index.js';
-import { SendMessageInChannelDto } from './dto/send-message_in_channel.dto.js';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { WS_EVENTS } from '../../common/constants/events.constant.js';
+import {
+  ChannelType,
+  FriendshipStatus,
+  NotificationType,
+  WorkspaceMemberStatus,
+} from 'database-nest';
+import { INTERNAL_EVENTS } from '../../common/constants/events.constant.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { SendMessageInChannelDto } from './dto/chat.dto.js';
+
+export interface SerializedChatMessage {
+  id: string;
+  channelId: string;
+  senderId: string;
+  content: string;
+  createdAt: string;
+  sender: {
+    id: string;
+    username: string;
+    avatarUrl: string | null;
+  };
+}
 
 @Injectable()
 export class ChatService {
-    constructor(
-        private readonly prisma: PrismaService,
-        private readonly eventEmitter: EventEmitter2
-    ) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
 
-    private async verifyMembershipexists(userId: string, targetUserId: string): Promise<ChannelMember> {
-        const [existsChannelMember, existsFriendship] = await this.prisma.$transaction(async (tx) => {
-            // Check if a DM channel already exists between the two users
-            const channelMember = await this.prisma.channelMember.findFirst({
-                where: {
-                    userId: userId,
-                    channel: {
-                        type: ChannelType.DIRECT,
-                        members: {
-                            some: { userId: targetUserId },
-                        },
-                    },
-                },
-            });
-            // Check if a friendship exists between the two users
-            const friendship = await this.prisma.friendship.findFirst({
-                where: {
-                    OR: [
-                        { senderId: userId, receiverId: targetUserId },
-                        { senderId: targetUserId, receiverId: userId },
-                    ],
-                }
-            });
+  /**
+   * Defense-in-depth membership & relationship verification.
+   * Ensures caller belongs to the channel, is not muted, and still holds
+   * an ACCEPTED friendship (for global DMs) or ACTIVE workspace seat.
+   */
+  async verifyChannelMembership(userId: string, channelId: string) {
+    const membership = await this.prisma.channelMember.findUnique({
+      where: {
+        channelId_userId: { channelId, userId },
+      },
+      include: {
+        channel: {
+          select: {
+            id: true,
+            type: true,
+            workspaceId: true,
+            members: {
+              select: { userId: true },
+            },
+          },
+        },
+      },
+    });
 
-            return [channelMember, friendship];
+    if (!membership) {
+      throw new ForbiddenException('Access denied: You are not a member of this channel.');
+    }
+
+    if ((membership as { isMuted?: boolean }).isMuted) {
+      throw new ForbiddenException('You are muted in this channel and cannot send messages.');
+    }
+
+    // For Global 1-on-1 DMs, verify the friendship is still ACCEPTED
+    if (
+      membership.channel.type === ChannelType.DIRECT &&
+      !membership.channel.workspaceId
+    ) {
+      const peer = membership.channel.members.find((m) => m.userId !== userId);
+      if (!peer) {
+        throw new ForbiddenException('Invalid direct message participants.');
+      }
+
+      const activeFriendship = await this.prisma.friendship.findFirst({
+        where: {
+          status: FriendshipStatus.ACCEPTED,
+          OR: [
+            { senderId: userId, receiverId: peer.userId },
+            { senderId: peer.userId, receiverId: userId },
+          ],
+        },
+        select: { id: true },
+      });
+
+      if (!activeFriendship) {
+        throw new ForbiddenException(
+          'Direct messaging requires an accepted friendship on your roster.',
+        );
+      }
+    }
+
+    return membership;
+  }
+
+  /**
+   * Resolves or atomically provisions a 1-on-1 DIRECT channel.
+   */
+  async findOrCreateDmChannel(
+    userId: string,
+    targetUserId: string,
+    workspaceId?: string,
+  ) {
+    if (userId === targetUserId) {
+      throw new BadRequestException('Cannot open a direct message channel with yourself.');
+    }
+
+    const targetUser = await this.prisma.user.findUnique({
+      where: { id: targetUserId },
+      select: { id: true },
+    });
+
+    if (!targetUser) {
+      throw new NotFoundException('Target operator not found.');
+    }
+
+    if (workspaceId) {
+      const activeSeats = await this.prisma.workspaceMember.findMany({
+        where: {
+          workspaceId,
+          userId: { in: [userId, targetUserId] },
+          status: WorkspaceMemberStatus.ACTIVE,
+        },
+        select: { userId: true },
+      });
+
+      if (activeSeats.length < 2) {
+        throw new ForbiddenException(
+          'Both operators must be active members of this workspace.',
+        );
+      }
+    } else {
+      const friendship = await this.prisma.friendship.findFirst({
+        where: {
+          status: FriendshipStatus.ACCEPTED,
+          OR: [
+            { senderId: userId, receiverId: targetUserId },
+            { senderId: targetUserId, receiverId: userId },
+          ],
+        },
+        select: { id: true },
+      });
+
+      if (!friendship) {
+        throw new ForbiddenException(
+          'You must be accepted friends to open a global direct message.',
+        );
+      }
+    }
+
+    const existingChannel = await this.prisma.channel.findFirst({
+      where: {
+        type: ChannelType.DIRECT,
+        workspaceId: workspaceId ?? null,
+        AND: [
+          { members: { some: { userId } } },
+          { members: { some: { userId: targetUserId } } },
+        ],
+      },
+      select: { id: true, type: true, workspaceId: true, createdAt: true },
+    });
+
+    if (existingChannel) {
+      return existingChannel;
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      return tx.channel.create({
+        data: {
+          type: ChannelType.DIRECT,
+          workspaceId: workspaceId ?? null,
+          members: {
+            create: [{ userId }, { userId: targetUserId }],
+          },
+        },
+        select: { id: true, type: true, workspaceId: true, createdAt: true },
+      });
+    });
+  }
+
+  /**
+   * Cursor-paginated history query.
+   * Returns deterministic chronological messages matching the live WS payload shape.
+   */
+  async getChannelMessages(
+    channelId: string,
+    userId: string,
+    limit = 30,
+    cursor?: string,
+  ): Promise<SerializedChatMessage[]> {
+    await this.verifyChannelMembership(userId, channelId);
+
+    const safeLimit = Math.min(Math.max(limit, 1), 100);
+
+    const rows = await this.prisma.message.findMany({
+      where: { channelId },
+      take: safeLimit,
+      ...(cursor
+        ? {
+            cursor: { id: cursor },
+            skip: 1,
+          }
+        : {}),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      include: {
+        sender: {
+          select: {
+            id: true,
+            username: true,
+            avatarUrl: true,
+          },
+        },
+      },
+    });
+
+    return rows
+      .map((msg) => ({
+        id: msg.id,
+        channelId: msg.channelId,
+        senderId: msg.senderId,
+        content: msg.content,
+        createdAt: msg.createdAt.toISOString(),
+        sender: {
+          id: msg.sender.id,
+          username: msg.sender.username,
+          avatarUrl: msg.sender.avatarUrl,
+        },
+      }))
+      .reverse();
+  }
+
+  /**
+   * Persists a live message to PostgreSQL and triggers an offline/background
+   * notification event when the target is a 1-on-1 DIRECT channel.
+   */
+  async sendMessageInChannel(
+    payload: SendMessageInChannelDto,
+    userId: string,
+  ): Promise<{
+    channelType: ChannelType;
+    recipientId: string | null;
+    message: SerializedChatMessage;
+  }> {
+    const membership = await this.verifyChannelMembership(
+      userId,
+      payload.channelId,
+    );
+
+    const saved = await this.prisma.message.create({
+      data: {
+        channelId: payload.channelId,
+        senderId: userId,
+        content: payload.content.trim(),
+      },
+      include: {
+        sender: {
+          select: {
+            id: true,
+            username: true,
+            avatarUrl: true,
+          },
+        },
+      },
+    });
+
+    let recipientId: string | null = null;
+
+    if (membership.channel.type === ChannelType.DIRECT) {
+      const peer = membership.channel.members.find((m) => m.userId !== userId);
+      if (peer) {
+        recipientId = peer.userId;
+
+        this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_DISPATCH, {
+          targetUserId: recipientId,
+          notification: {
+            type: NotificationType.CHAT_MENTION,
+            title: `Direct message from ${saved.sender.username}`,
+            message:
+              saved.content.length > 120
+                ? `${saved.content.slice(0, 117)}...`
+                : saved.content,
+            senderId: userId,
+            referenceId: payload.channelId,
+            link: '/friends-dms',
+          },
         });
-        if (!existsFriendship || !existsChannelMember) {
-            throw new BadRequestException('No existing friendship or channel membership found between the two users.');
-        }
-        return existsChannelMember;
+      }
     }
 
-    // ================= DM CHANNELS =================
-    async findDmChannel(userId: string, targetUserId: string) {
-        if (!userId || !targetUserId || userId === targetUserId) {
-            throw new BadRequestException('Both userId and targetUserId are required.');
-        }
-        // 1. Verify that the user is a member of the DM channel with the target user
-        const channelData = await this.verifyMembershipexists(userId, targetUserId);
-
-        return channelData;
-    }
-
-    // ================= GET CHANNEL MESSAGES =================
-    async getChannelMessages(channelId: string, userId: string, limit: number) {
-        console.log(`💬 Fetching messages for channel ${channelId} by user ${userId}`);
-        const messages = await this.prisma.message.findMany({
-            where: { channelId },
-            orderBy: { createdAt: 'desc' },
-            take: limit,
-            include: {
-                sender: {
-                    select: { username: true, avatarUrl: true },
-                },
-            },
-        });
-        console.log(`💬 Retrieved ${messages.length} messages for channel ${channelId} by user ${userId}`);
-        // 3. Reverse the array
-        return messages.map(msg => ({
-            id: msg.id,
-            content: msg.content,
-            createdAt: msg.createdAt,
-            sender: {
-                username: msg.sender.username,
-                avatarUrl: msg.sender.avatarUrl,
-            },
-        })).reverse();
-    }
-
-    // ================= WORKSPACE DM CHANNELS =================
-    async findWorkspaceDmChannel(userId: string, targetUserId: string, workspaceId: string) {
-        if (!userId || !targetUserId || userId === targetUserId || !workspaceId) {
-            throw new BadRequestException('Both userId, targetUserId, and workspaceId are required.');
-        }
-        const data = await this.verifyMembershipexists(userId, targetUserId);
-
-        return data;
-    }
-
-    async sendMessageInChannel(payload: SendMessageInChannelDto, userId: string) {
-        // 1. Verify channel membership
-        const membership = await this.prisma.channelMember.findFirst({
-            where: {
-                channelId: payload.channelId,
-                userId: userId
-            },
-            include: {
-                channel: true // Include channel details for further checks if needed
-            }
-        });
-
-        if (!membership) {
-            throw new ForbiddenException('You are not an active member of this channel.');
-        }
-
-        if (membership.isMuted) {
-            throw new ForbiddenException('You are muted in this channel and cannot send messages.');
-        }
-
-        // 2. Persist message in PostgreSQL
-        const newMessage = await this.prisma.message.create({
-            data: {
-                channelId: payload.channelId,
-                senderId: userId,
-                content: payload.content.trim(),
-            },
-            include: {
-                sender: {
-                    select: { id: true, username: true, avatarUrl: true },
-                },
-            },
-        });
-
-        // 3. OFFLINE NOTIFICATION LOGIC (Only for Direct Messages)
-        // If this is a 1-on-1 DM, we should trigger a notification for the other user
-        if (membership.channel.type === ChannelType.DIRECT) {
-            // Find the *other* member in this channel
-            const otherMember = await this.prisma.channelMember.findFirst({
-                where: {
-                    channelId: payload.channelId,
-                    userId: { not: userId } // Exclude the sender
-                }
-            });
-
-            if (otherMember) {
-                // Emit an internal event. The NotificationsListener will catch this,
-                // save it to the DB for offline viewing, and try to push it live 
-                // if they happen to be online but in another tab.
-                this.eventEmitter.emit(WS_EVENTS.NOTIFICATION_DISPATCH, {
-                    targetUserId: otherMember.userId,
-                    notification: {
-                        type: NotificationType.CHAT_MENTION,
-                        title: `New message from ${newMessage.sender.username}`,
-                        message: newMessage.content,
-                        channelId: payload.channelId
-                    }
-                });
-            }
-        }
-
-        // Return the clean data object (No Socket.io logic here!)
-        return {
-            id: newMessage.id,
-            channelId: newMessage.channelId,
-            content: newMessage.content,
-            createdAt: newMessage.createdAt,
-            sender: {
-                id: newMessage.sender.id,
-                username: newMessage.sender.username,
-                avatarUrl: newMessage.sender.avatarUrl,
-            },
-        };
-    }
+    return {
+      channelType: membership.channel.type,
+      recipientId,
+      message: {
+        id: saved.id,
+        channelId: saved.channelId,
+        senderId: saved.senderId,
+        content: saved.content,
+        createdAt: saved.createdAt.toISOString(),
+        sender: {
+          id: saved.sender.id,
+          username: saved.sender.username,
+          avatarUrl: saved.sender.avatarUrl,
+        },
+      },
+    };
+  }
 }

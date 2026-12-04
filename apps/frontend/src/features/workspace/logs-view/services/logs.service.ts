@@ -1,5 +1,5 @@
 import { apiFetch } from "@/lib/api";
-import type { LogsResponse, LogFiltersResponse, LogsQueryParams, LogEntry } from "../types/logs.types";
+import type { LogsResponse, LogFiltersResponse, LogsQueryParams } from "../types/logs.types";
 
 export function getLogs(workspaceSlug: string, params: LogsQueryParams): Promise<LogsResponse> {
     const sp = new URLSearchParams();
@@ -16,8 +16,4 @@ export function getLogs(workspaceSlug: string, params: LogsQueryParams): Promise
 
 export function getLogFilters(workspaceSlug: string): Promise<LogFiltersResponse> {
     return apiFetch<LogFiltersResponse>(`/api/v1/workspace/${workspaceSlug}/logs/filters`);
-}
-
-export function getLogDetail(workspaceSlug: string, logId: number): Promise<LogEntry> {
-    return apiFetch<LogEntry>(`/api/v1/workspace/${workspaceSlug}/logs/${logId}`);
 }

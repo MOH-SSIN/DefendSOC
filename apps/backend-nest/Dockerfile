@@ -2,7 +2,7 @@
 FROM node:22-alpine AS builder
 
 # Install pnpm and OpenSSL (Prisma dependency)
-RUN npm install -g pnpm && apk add --no-cache openssl
+RUN npm install -g pnpm@12.23.0 && apk add --no-cache openssl
 
 WORKDIR /app
 
@@ -22,7 +22,7 @@ RUN cd apps/backend-nest && pnpm run build
 # --- Stage 2: Runner ---
 FROM node:22-alpine
 
-RUN npm install -g pnpm && apk add --no-cache openssl
+RUN npm install -g pnpm@12.23.0 && apk add --no-cache openssl
 
 WORKDIR /app
 
@@ -34,4 +34,4 @@ WORKDIR /app/apps/backend-nest
 EXPOSE 3166
 
 # Start the compiled NestJS application
-CMD ["pnpm", "run", "start:prod"]
+CMD ["sh", "-c", "cd /app/packages/database-nest && pnpm prisma migrate deploy && cd /app/apps/backend-nest && exec pnpm run start:prod"]

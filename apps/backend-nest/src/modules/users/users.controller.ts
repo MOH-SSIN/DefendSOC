@@ -4,16 +4,22 @@ import {
     Get,
     Query,
     Body,
-    Patch
+    Patch,
+
+    UseInterceptors,
+    UploadedFile,
 } from '@nestjs/common';
 import { UsersService } from './users.service.js'
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import {CurrentUser} from '../../common/decorators/current-user.decorator.js'
-import { SearchUsersDto } from '../users/dto/search-users.dto.js'
 import { UpdateProfileDto } from '../users/dto/update-profile.dto.js'
 import { ChangePasswordDto } from '../users/dto/change-password.dto.js'
 import { ChangeEmailDto } from '../users/dto/change-email.dto.js'
 import { VerifyEmailChangeDto } from './dto/verify-email-change.dto.js';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { byUser } from '../../common/utils/throttle-by-user.js';
+
+import { AvatarUploadInterceptor } from '../../common/interceptors/avatar-upload.interceptor.js';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard)
@@ -27,21 +33,25 @@ export class UsersController
         return this.userService.findById(userId);
     }
 
-    @Get()
-    async findAll(@Query() searchDto: SearchUsersDto) {
-        return this.userService.findAll(searchDto.search);
-    }
-
     @Patch('profile')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 10, ttl: 60_000, getTracker: byUser } })
+    @UseInterceptors(AvatarUploadInterceptor)
     async updateProfile(
         @CurrentUser('userId') userId: string,
         @Body() dto: UpdateProfileDto,
-        )
+        @UploadedFile() file?: Express.Multer.File
+    )
     {
-        return this.userService.updateProfile(userId, dto);
+        return this.userService.updateProfile(
+            userId,
+            dto,
+            file);
     }
 
     @Patch('password')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 15 * 60_000, getTracker: byUser } })
     async changePassword(
         @CurrentUser('userId') userId: string,
         @Body() dto: ChangePasswordDto,
@@ -52,6 +62,8 @@ export class UsersController
 
     //kan verifier password actuel, enregistre pendingEmail et envoie OTP code
     @Patch('email')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 3, ttl: 15 * 60_000, getTracker: byUser } })
     async changeEmail(
         @CurrentUser('userId') userId: string,
         @Body() dto: ChangeEmailDto,
@@ -62,6 +74,8 @@ export class UsersController
 
     //kan verifier OTP code et confirme le changement d'email
     @Patch('email/verify')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 15 * 60_000, getTracker: byUser } })
     async verifyEmailChange(
         @CurrentUser('userId') userId: string,
         @Body() dto: VerifyEmailChangeDto,
@@ -81,7 +95,6 @@ export class UsersController
         if (!query || query.trim() === '') {
             return [];
         }
-      console.log(`🔍 Searching for users matching: ${query}`);
-      return await this.userService.searchUsers(query);
+        return await this.userService.searchUsers(query);
     }
 }

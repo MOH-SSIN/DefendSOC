@@ -4,27 +4,27 @@ NAME = DefendSOC
 
 all: up
 
-# 1. Full Production Stack (Single-Command 42 Mandate)
-up: wazuh-certs
-	@echo "📁 Ensuring persistent data directories exist..."
-	mkdir -p $(HOME)/Desktop/Data/nest
-	mkdir -p $(HOME)/Desktop/Data/fastapi
+# up: wazuh-certs
+# 	@echo "📁 Ensuring persistent data directories exist..."
+# 	mkdir -p $(HOME)/Desktop/Data/nest
+# 	mkdir -p $(HOME)/Desktop/Data/fastapi
+# 	@echo "🚀 Booting up the DefendSOC environment..."
+# 	docker compose up --build -d
+
+up:
 	@echo "🚀 Booting up the DefendSOC environment..."
-	docker compose up --build -d 
+	docker compose up --build -d
 
 # Generate Wazuh TLS certs once (indexer <-> manager/filebeat)
 wazuh-certs:
 	@if [ ! -f apps/wazuh-indexer/certs/root-ca.pem ]; then \
 		echo "🔐 Generating Wazuh certificates..."; \
 		docker compose --profile setup run --rm wazuh-certs-generator && \
-		sudo chown -R 1000:1000 apps/wazuh-indexer/certs && chmod 644 apps/wazuh-indexer/certs/*; \
+		chown -R 1000:1000 apps/wazuh-indexer/certs && chmod 644 apps/wazuh-indexer/certs/*; \
 	fi
 
 # 2. Hybrid Dev Mode (Only Postgres in Docker, run NestJS & Vite on Host)
 up-database:
-	@echo "📁 Ensuring persistent data directories exist..."
-	mkdir -p $(HOME)/Desktop/Data/nest
-	mkdir -p $(HOME)/Desktop/Data/fastapi
 	@echo "🐘 Booting up PostgreSQL database for local dev..."
 	HOME=${HOME} docker compose up --build -d database-nest
 # database-fastapi
@@ -57,8 +57,6 @@ fclean:
 	@echo "🔥 Total reset: Removing containers, volumes, images and data..."
 	docker compose down -v --rmi all --remove-orphans
 	docker system prune -f --volumes
-	docker run --rm -v "$(HOME)/Desktop:/host" alpine sh -c 'rm -rf /host/Data'
-# 	rm -rf $(HOME)/Desktop/Data
 
 clean-repo:
 	@echo "🧹 Cleaning up node_modules and dist folders..."
