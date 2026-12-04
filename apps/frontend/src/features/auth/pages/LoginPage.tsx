@@ -135,7 +135,7 @@ export default function LoginPage()
     <div className="flex flex-col gap-6">
         {isVerified ? (
             <div className="flex flex-col items-center gap-4 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10 text-3xl text-green-400">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success/10 text-3xl text-success">
                     ✓
                 </div>
 
@@ -170,9 +170,9 @@ export default function LoginPage()
                 <GoogleAuthButton />
 
                 <div className="flex items-center gap-3">
-                    <div className="h-px flex-1 bg-gray-700" />
+                    <div className="h-px flex-1 bg-border" />
                     <span className="text-sm text-text-muted">OR</span>
-                    <div className="h-px flex-1 bg-gray-700" />
+                    <div className="h-px flex-1 bg-border" />
                 </div>
 
                 <LoginForm
@@ -183,7 +183,7 @@ export default function LoginPage()
                 <div className="flex justify-end">
                     <Link
                         to="/forgot-password"
-                        className="text-sm font-medium text-blue-500 hover:underline"
+                        className="text-sm font-medium text-primary hover:underline"
                     >
                         Forgot password?
                     </Link>
@@ -193,7 +193,7 @@ export default function LoginPage()
                     Don't have an account?{" "}
                     <Link
                         to="/signup"
-                        className="font-medium text-blue-500 hover:underline"
+                        className="font-medium text-primary hover:underline"
                     >
                         Sign up
                     </Link>

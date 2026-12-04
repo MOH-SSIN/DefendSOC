@@ -44,7 +44,7 @@ export default function SignupPage()
         <div className="flex flex-col gap-6">
             {isVerified ? (
                 <div className="flex flex-col items-center gap-4 text-center">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10 text-3xl text-green-400">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success/10 text-3xl text-success">
                         ✓
                     </div>
 
@@ -59,7 +59,7 @@ export default function SignupPage()
 
                     <Link
                         to="/login"
-                        className="w-full rounded-lg bg-blue-600 px-4 py-3 text-center font-semibold text-white hover:bg-blue-500"
+                        className="w-full rounded-lg bg-primary px-4 py-3 text-center font-semibold text-text hover:bg-primary-hover"
                     >
                         Go to Login
                     </Link>
@@ -79,9 +79,9 @@ export default function SignupPage()
                 <GoogleAuthButton />
 
                 <div className="flex items-center gap-3">
-                    <div className="h-px flex-1 bg-gray-700" />
+                    <div className="h-px flex-1 bg-border" />
                     <span className="text-sm text-text-muted">OR</span>
-                    <div className="h-px flex-1 bg-gray-700" />
+                    <div className="h-px flex-1 bg-border" />
                 </div>
 
                 <SignupForm onSignupSuccess={handleSignupSuccess} />
@@ -90,7 +90,7 @@ export default function SignupPage()
                     Already have an account?{" "}
                     <Link
                     to="/login"
-                    className="font-medium text-blue-500 hover:underline"
+                    className="font-medium text-primary hover:underline"
                     >
                     Sign in
                     </Link>
