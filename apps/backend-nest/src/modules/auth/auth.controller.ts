@@ -27,6 +27,7 @@ import { VerifyLogin2faDto } from './dto/verify-login-2fa.dto.js';
 import { ConfigService } from '@nestjs/config';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { byEmail } from '../../common/utils/throttle-by-email.js';
+import { byUser } from '../../common/utils/throttle-by-user.js';
 
 @Controller('auth')
 export class AuthController
@@ -202,14 +203,16 @@ export class AuthController
         return result;
     }
 
-    @UseGuards(JwtAuthGuard)
+    @UseGuards(JwtAuthGuard, ThrottlerGuard)
+    @Throttle({ default: { limit: 3, ttl: 15 * 60_000, getTracker: byUser } })
     @Post('2fa/enable')
     async enableTwoFactor(@CurrentUser('userId') userId: string)
     {
         return this.authService.enableTwoFactor(userId);
     }
 
-    @UseGuards(JwtAuthGuard)
+    @UseGuards(JwtAuthGuard, ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 5 * 60_000, getTracker: byUser } })
     @Post('2fa/verify-setup')
     async verifyTwoFactorSetup(
         @CurrentUser('userId') userId :string,
@@ -222,7 +225,8 @@ export class AuthController
         )
     }
 
-    @UseGuards(JwtAuthGuard)
+    @UseGuards(JwtAuthGuard, ThrottlerGuard)
+    @Throttle({ default: { limit: 3, ttl: 15 * 60_000, getTracker: byUser } })
     @Post('2fa/backup-codes/regenerate')
     @HttpCode(HttpStatus.OK)
     async regenerateBackupCodes(
@@ -233,7 +237,8 @@ export class AuthController
         return this.authService.regenerateBackupCodes(userId, dto.code);
     }
 
-    @UseGuards(JwtAuthGuard)
+    @UseGuards(JwtAuthGuard, ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 15 * 60_000, getTracker: byUser } })
     @Post('2fa/disable')
     @HttpCode(HttpStatus.OK)
     async disableTwoFactor(
