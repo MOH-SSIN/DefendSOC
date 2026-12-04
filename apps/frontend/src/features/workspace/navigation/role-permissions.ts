@@ -5,7 +5,7 @@ export const rolePermissions: Record<
 	WorkspaceRole,
 	readonly WorkspaceNavigationPath[]
 > = {
-	OWNER: ["dashboard", "logs", "members", "invitations", "docs"],
+	OWNER: ["dashboard", "logs","members", "invitations", "docs"],
 
 	SOC_ADMIN: [
 		"dashboard",
