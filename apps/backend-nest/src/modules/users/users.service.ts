@@ -125,7 +125,7 @@ export class UsersService {
     }
 
     //==================================================//
-    //                  REVOKEDTOKEN                    //
+    //         REVOKEDTOKEN AND DELETE                  //
     //==================================================//
 
     async isTokenRevoked(jti: string): Promise<boolean> {
@@ -154,6 +154,20 @@ export class UsersService {
     @Cron(CronExpression.EVERY_HOUR)
     async cleanExpiredTokens() {
         return this.deleteExpiredRevokedTokens();
+    }
+
+    @Cron(CronExpression.EVERY_HOUR)
+    async cleanUnverifiedUsers()
+    {
+        return this.prisma.user.deleteMany({
+            where: {
+                isEmailVerified: false,
+                createdAt:
+                {
+                    lte: new Date(Date.now() - 2 * 60 * 60 * 1000),
+                },
+            },
+        });
     }
 
     //==================================================//
