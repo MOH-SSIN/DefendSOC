@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Optional, List
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import cast, Date
+from sqlalchemy import cast, Date, and_, or_
 
 from sqlmodel import Session, func, select
 
@@ -25,6 +25,14 @@ def _primary_group(rule_groups: list[str] | None) -> str:
     return _display_name(rule_groups[0])
 
 
+SEVERITY_RANGES = {
+    "critical": (12, 15),
+    "high": (8, 11),
+    "medium": (4, 7),
+    "low": (0, 3),
+}
+
+
 def _parse_range(
     date_from: Optional[str], date_to: Optional[str]
 ) -> tuple[Optional[datetime], Optional[datetime]]:
@@ -40,21 +48,36 @@ def _parse_range(
     return start, end
 
 
+def _severity_filter(severities: List[str]):
+    conditions = []
+    for sev in severities:
+        rng = SEVERITY_RANGES.get(sev.lower())
+        if rng:
+            conditions.append(
+                and_(Alert.rule_level >= rng[0], Alert.rule_level <= rng[1])
+            )
+    return or_(*conditions) if conditions else None
+
+
 @router.get("/dashboard")
 def get_dashboard_statistics(
     date_from: Optional[str] = Query(default=None),
     date_to: Optional[str] = Query(default=None),
+    severity: Optional[List[str]] = Query(default=None),
     ctx: WorkspaceCtx = Depends(require_workspace_access),
     session: Session = Depends(get_session),
 ):
     tid = token_id_for(session, ctx.auth_token)
     start, end = _parse_range(date_from, date_to)
+    sev_cond = _severity_filter(severity) if severity else None
 
     base = select(Alert.status, func.count()).where(Alert.token_id == tid)
     if start:
         base = base.where(Alert.event_time >= start)
     if end:
         base = base.where(Alert.event_time <= end)
+    if sev_cond is not None:
+        base = base.where(sev_cond)
 
     status_rows = session.exec(base.group_by(Alert.status)).all()
 
@@ -68,6 +91,8 @@ def get_dashboard_statistics(
         group_base = group_base.where(Alert.event_time >= start)
     if end:
         group_base = group_base.where(Alert.event_time <= end)
+    if sev_cond is not None:
+        group_base = group_base.where(sev_cond)
 
     group_rows = session.exec(group_base.group_by(Alert.rule_groups)).all()
 
@@ -96,11 +121,13 @@ def get_alert_timeline(
     days: int = Query(default=14, ge=1, le=90),
     date_from: Optional[str] = Query(default=None),
     date_to: Optional[str] = Query(default=None),
+    severity: Optional[List[str]] = Query(default=None),
     ctx: WorkspaceCtx = Depends(require_workspace_access),
     session: Session = Depends(get_session),
 ):
     tid = token_id_for(session, ctx.auth_token)
     start, end = _parse_range(date_from, date_to)
+    sev_cond = _severity_filter(severity) if severity else None
 
     if start and end:
         cutoff = start
@@ -109,7 +136,7 @@ def get_alert_timeline(
         cutoff = datetime.now(timezone.utc) - timedelta(days=days)
         end_date = datetime.now(timezone.utc)
 
-    rows = session.exec(
+    q = (
         select(
             cast(Alert.event_time, Date).label("day"),
             func.count().label("count"),
@@ -119,8 +146,12 @@ def get_alert_timeline(
             Alert.event_time >= cutoff,
             Alert.event_time <= end_date,
         )
-        .group_by("day")
-        .order_by("day")
+    )
+    if sev_cond is not None:
+        q = q.where(sev_cond)
+
+    rows = session.exec(
+        q.group_by("day").order_by("day")
     ).all()
 
     day_map: dict[str, int] = {r[0].isoformat(): r[1] for r in rows if r[0]}

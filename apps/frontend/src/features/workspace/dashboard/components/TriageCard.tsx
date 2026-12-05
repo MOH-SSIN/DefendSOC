@@ -16,7 +16,7 @@ export default function TriageCard({ stats }: TriageCardProps) {
         <span className="h-full bg-owner transition-[width] duration-700" style={{ width: w(inv) }} />
         <span className="h-full bg-admin transition-[width] duration-700" style={{ width: w(fp) }} />
       </div>
-      <div className="flex flex-wrap gap-4 text-[12.5px] text-[#8d93b8]">
+      <div className="flex flex-wrap gap-4 text-[12.5px] text-text-hint">
         {[['bg-ok', 'Resolved'], ['bg-owner', 'Investigating'], ['bg-admin', 'False positive']].map(([c, l]) => (
           <span key={l} className="flex items-center gap-[7px]"><i className={`size-2 rounded-full ${c}`} />{l}</span>
         ))}
