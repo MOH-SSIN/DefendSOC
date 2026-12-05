@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { INTERNAL_EVENTS } from '../../common/constants/events.constant.js';
@@ -11,6 +11,30 @@ export class WorkspaceMembersService {
         private readonly prisma: PrismaService,
         private readonly eventEmitter: EventEmitter2,
     ) {}
+
+    private readonly logger = new Logger(WorkspaceMembersService.name);
+
+    /** Best effort: tell FastAPI to forget this user's cached membership. */
+    private async evictMembershipFromFastApi(userId: string) {
+        const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://backend-fastapi:8000';
+        const internalSecret = process.env.INTERNAL_WEBHOOK_SECRET;
+
+        try {
+            const response = await fetch(`${fastapiUrl}/api/internal/evict-membership`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'authorization': 'Bearer ' + internalSecret,
+                },
+                body: JSON.stringify({ userId }),
+            });
+
+            if (!response.ok)
+                throw new Error(`FastAPI responded with status ${response.status}`);
+        } catch (error) {
+            this.logger.warn(`Could not evict membership cache for user ${userId}: ${(error as Error).message}`);
+        }
+    }
 
     private formatRole(role: WorkspaceRole): string {
         return role.toLowerCase().replace(/_/g, ' ');
@@ -259,6 +283,7 @@ export class WorkspaceMembersService {
             }
 
             if (hasChanges) {
+                await this.evictMembershipFromFastApi(targetUserId);
                 this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_MEMBER_CHANGED, {
                     workspaceId,
                     targetUserId,
@@ -352,6 +377,8 @@ export class WorkspaceMembersService {
                 referenceId: workspaceId,
             },
         });
+
+        await this.evictMembershipFromFastApi(targetUserId);
 
         this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_MEMBER_CHANGED, {
             workspaceId,
