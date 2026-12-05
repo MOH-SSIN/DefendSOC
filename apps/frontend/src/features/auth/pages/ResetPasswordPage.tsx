@@ -108,7 +108,7 @@ function ResetPasswordPage()
 				<button
 					type="submit"
 					disabled={code.length !== 6 || !email.trim()}
-					className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+					className="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-text transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
 				>
 					Continue
 				</button>
@@ -144,7 +144,7 @@ function ResetPasswordPage()
 				<button
 					type="submit"
 					disabled={isLoading}
-					className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+					className="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-text transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
 				>
 					{isLoading ? "Resetting..." : "Reset Password"}
 				</button>
@@ -157,7 +157,7 @@ function ResetPasswordPage()
 				Wrong email?{" "}
 			<Link
 				to="/forgot-password"
-				className="font-medium text-blue-500 hover:underline"
+				className="font-medium text-primary hover:underline"
 			>
 				Go back
 			</Link>
@@ -166,7 +166,7 @@ function ResetPasswordPage()
 			<button
 				type="button"
 				onClick={() => setStep("otp")}
-				className="text-center text-sm font-medium text-blue-500 hover:underline"
+				className="text-center text-sm font-medium text-primary hover:underline"
 			>
 				Back to verification
 			</button>

@@ -217,7 +217,7 @@ export default function ProfileSection()
                 )}
 
                 {/* Save Profile */}
-                <div className="flex justify-end border-t border-[#ffffff14] pt-[22px]">
+                <div className="flex justify-end border-t border-border pt-[22px]">
                     <button
                         type="submit"
                         disabled={isLoading}

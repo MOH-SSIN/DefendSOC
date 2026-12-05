@@ -41,9 +41,9 @@ export default function ProfileDropdown() {
 		};
 	}, []);
 
-	const handleLogout = () => {
+	const handleLogout = async () => {
 		setIsOpen(false);
-		logout();
+		await logout();
 		navigate("/login");
 	};
 

@@ -48,7 +48,8 @@ export class InternalAuthController
             return {// 200
                 status : "valide",
                 role : membership.role,
-                authToken : membership.workspaceAuthToken
+                authToken : membership.workspaceAuthToken,
+                userId,
             }
         }
         catch(error)

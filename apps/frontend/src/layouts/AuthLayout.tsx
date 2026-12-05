@@ -3,12 +3,12 @@ import Logo from "@/components/ui/Logo";
 
 export default function AuthLayout() {
 	return (
-		<main className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#0b0f19] px-4 py-8 text-text">
+		<main className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-page px-4 py-8 text-text">
 
 			{/* Background blue glow BABI*/}
 			<div
 				aria-hidden="true"
-				className="pointer-events-none absolute left-0 top-0 h-96 w-96 rounded-full bg-blue-600/10 blur-[120px]"
+				className="pointer-events-none absolute left-0 top-0 h-96 w-96 rounded-full bg-primary/10 blur-[120px]"
 			/>
 
 			{/* Defend SOC logo - Top left */}

@@ -32,7 +32,7 @@ export default function TwoFactorToggle({
 
                 <span
                     className={`text-xs font-medium ${
-                        isEnabled ? "text-green-400" : "text-text-muted"
+                        isEnabled ? "text-success" : "text-text-muted"
                     }`}
                 >
                     {isEnabled ? "Enabled" : "Disabled"}
@@ -50,7 +50,7 @@ export default function TwoFactorToggle({
                 className={`relative inline-flex h-6 w-11 shrink-0
                     items-center rounded-full transition-colors duration-200
                     disabled:cursor-not-allowed disabled:opacity-50
-                    ${isEnabled ? "bg-green-500" : "bg-gray-600"}`}
+                    ${isEnabled ? "bg-success" : "bg-text-faint"}`}
             >
                 <span
                     className={`inline-block h-4 w-4 transform rounded-full

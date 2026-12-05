@@ -1,11 +1,9 @@
-//2fa
 import TwoFactorModal from "../components/verification/TwoFactorModal";
 import { useAuth } from "@/hooks/useAuth";
-
-{/*4*/}
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { showToast } from "@/components/ui/toast";
+import { ApiError } from "@/lib/api";
 
 import LoginForm from "../components/LoginForm";
 import VerificationModal from "../components/verification/VerificationModal";
@@ -28,7 +26,6 @@ export default function LoginPage()
     const [isVerified, setIsVerified] = useState(false);
 
     const [autoSendError, setAutoSendError] = useState("");
-    const [isLimitReached, setIsLimitReached] = useState(false);
 
     //2fa
     const { verifyTwoFactor } = useAuth();
@@ -59,18 +56,10 @@ export default function LoginPage()
                 errorMessages[oauthError] ??
                 "Google authentication failed. Please try again."
             );
-        }
 
-        // Remove query parameters after processing
-        if (oauthError)
+            // remove ?error= so a refresh does not show it again
             setSearchParams({}, { replace: true });
-        {/*
-            Pour éviter de traiter à nouveau le même retour OAuth
-            lorsque l'utilisateur rafraîchit la page.
-
-            plus rediriges vers une nouvelle URL ils disparaissent automatiquement.
-            donc le : twoFactorRequired=true disparaît 
-        */}
+        }
 
     }, [searchParams, setSearchParams]);
 
@@ -94,7 +83,6 @@ export default function LoginPage()
     const handleEmailNotVerified = async (userEmail: string) => {
         setEmail(userEmail);
         setIsModalOpen(true);
-        setIsLimitReached(false);
 
         try
         {
@@ -103,14 +91,19 @@ export default function LoginPage()
         }
         catch (error)
         {
-                const message = error instanceof Error
-                    ? error.message
-                    : "Failed to send verification code.";
-            
-            if (message.includes("Maximum OTP resend limit reached"))
-                setIsLimitReached(true);
-            else
-                setAutoSendError(message);
+            const message = error instanceof Error
+                ? error.message
+                : "Failed to send verification code.";
+
+            // resend limit reached: no modal, only a message
+            if (error instanceof ApiError && error.status === 429)
+            {
+                setIsModalOpen(false);
+                showToast.error(message);
+                return;
+            }
+
+            setAutoSendError(message);
         }
     };
 
@@ -135,7 +128,7 @@ export default function LoginPage()
     <div className="flex flex-col gap-6">
         {isVerified ? (
             <div className="flex flex-col items-center gap-4 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10 text-3xl text-green-400">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success/10 text-3xl text-success">
                     ✓
                 </div>
 
@@ -151,7 +144,7 @@ export default function LoginPage()
                 <button
                     type="button"
                     onClick={() => setIsVerified(false)}
-                    className="w-full rounded-lg bg-blue-600 px-4 py-3 text-center font-semibold text-white hover:bg-blue-500"
+                    className="w-full rounded-lg bg-primary px-4 py-3 text-center font-semibold text-text hover:bg-primary-hover"
                 >
                     Login now
                 </button>
@@ -170,9 +163,9 @@ export default function LoginPage()
                 <GoogleAuthButton />
 
                 <div className="flex items-center gap-3">
-                    <div className="h-px flex-1 bg-gray-700" />
+                    <div className="h-px flex-1 bg-border" />
                     <span className="text-sm text-text-muted">OR</span>
-                    <div className="h-px flex-1 bg-gray-700" />
+                    <div className="h-px flex-1 bg-border" />
                 </div>
 
                 <LoginForm
@@ -183,7 +176,7 @@ export default function LoginPage()
                 <div className="flex justify-end">
                     <Link
                         to="/forgot-password"
-                        className="text-sm font-medium text-blue-500 hover:underline"
+                        className="text-sm font-medium text-primary hover:underline"
                     >
                         Forgot password?
                     </Link>
@@ -193,7 +186,7 @@ export default function LoginPage()
                     Don't have an account?{" "}
                     <Link
                         to="/signup"
-                        className="font-medium text-blue-500 hover:underline"
+                        className="font-medium text-primary hover:underline"
                     >
                         Sign up
                     </Link>
@@ -208,7 +201,6 @@ export default function LoginPage()
             onVerify={handleVerify}
             onResend={handleResend}
             autoSendError={autoSendError}
-            isLimitReached={isLimitReached}
         />
 
         <TwoFactorModal
