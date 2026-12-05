@@ -87,6 +87,7 @@ export class ChatGateway
         this.prisma.channelMember.findMany({
           where: {
             userId,
+            isBanned: false,
             OR: [
               { channel: { workspaceId: null } },
               {
@@ -188,60 +189,45 @@ export class ChatGateway
     this.server
       .to(`user_${payload.targetUserId}`)
       .emit(WS_EVENTS.NOTIFICATION_NEW, payload.notification);
-
-    const { type, title, referenceId, senderId } = payload.notification;
-    if (
-      type === 'WORKSPACE_INVITE_RESPONSE' &&
-      title === 'Invitation accepted' &&
-      typeof referenceId === 'string' &&
-      typeof senderId === 'string'
-    ) {
-      const userRoom = `user_${senderId}`;
-      const workspaceRoom = `workspace_${referenceId}`;
-
-      this.server.in(userRoom).socketsJoin(workspaceRoom);
-      this.server
-        .to(workspaceRoom)
-        .to(userRoom)
-        .emit(WS_EVENTS.WORKSPACE_MEMBER_UPDATED, {
-          workspaceId: referenceId,
-          targetUserId: senderId,
-          action: 'created',
-        });
-    }
   }
 
   @OnEvent(INTERNAL_EVENTS.WORKSPACE_MEMBER_CHANGED)
   async handleWorkspaceMemberChanged(payload: {
     workspaceId: string;
     targetUserId: string;
-    action: 'updated' | 'removed';
+    action: 'created' | 'updated' | 'removed';
     member?: { status?: string };
   }) {
     const userRoom = `user_${payload.targetUserId}`;
     const workspaceRoom = `workspace_${payload.workspaceId}`;
-    const accessRevoked =
-      payload.action === 'removed' || payload.member?.status === 'DISABLED';
     const channelMemberships = await this.prisma.channelMember.findMany({
       where: {
         userId: payload.targetUserId,
         channel: { workspaceId: payload.workspaceId },
       },
-      select: { channelId: true },
+      select: { channelId: true, isBanned: true },
     });
-    const rooms = [
-      workspaceRoom,
-      ...channelMemberships.map(({ channelId }) => `channel_${channelId}`),
-    ];
+    const membership = await this.prisma.workspaceMember.findUnique({
+      where: {
+        userId_workspaceId: { userId: payload.targetUserId, workspaceId: payload.workspaceId },
+      },
+      select: { status: true },
+    });
+    const sockets = this.server.in(userRoom);
 
-    if (accessRevoked) {
-      for (const room of rooms) {
-        this.server.in(userRoom).socketsLeave(room);
-      }
-    } else if (payload.member?.status === 'ACTIVE') {
-      for (const room of rooms) {
-        this.server.in(userRoom).socketsJoin(room);
-      }
+    if (membership?.status === WorkspaceMemberStatus.ACTIVE) {
+      const allowedChannelRooms = channelMemberships
+        .filter(({ isBanned }) => !isBanned)
+        .map(({ channelId }) => `channel_${channelId}`);
+      sockets.socketsJoin([
+        workspaceRoom,
+        ...allowedChannelRooms,
+      ]);
+    } else {
+      sockets.socketsLeave([
+        workspaceRoom,
+        ...channelMemberships.map(({ channelId }) => `channel_${channelId}`),
+      ]);
     }
 
     this.server
@@ -343,10 +329,12 @@ export class ChatGateway
       (id) => (this.activeSessions.get(id)?.size ?? 0) > 0,
     );
 
-    client.emit(WS_EVENTS.ONLINE_USERS_LIST, {
+    const result = {
       onlineUserIds,
       onlineIds: onlineUserIds,
-    });
+    };
+    client.emit(WS_EVENTS.ONLINE_USERS_LIST, result);
+    return result;
   }
 
   // ==================== ROOM SUBSCRIPTIONS ====================
@@ -395,13 +383,13 @@ export class ChatGateway
     @ConnectedSocket() client: wsJwtGuard.AuthenticatedSocket,
   ) {
     try {
-      const { channelType, recipientId, message } =
+      const { channelType, workspaceId, recipientId, message } =
         await this.chatService.sendMessageInChannel(payload, userId);
 
       const channelRoom = `channel_${payload.channelId}`;
 
-      // Ensure sender's active tab is in the room before broadcasting
-      if (!client.rooms.has(channelRoom)) {
+      // Global DMs may send before joining. Workspace sends must not rejoin an evicted socket.
+      if (!workspaceId && !client.rooms.has(channelRoom)) {
         await client.join(channelRoom);
       }
 
@@ -410,7 +398,7 @@ export class ChatGateway
       this.server.to(channelRoom).emit(WS_EVENTS.MESSAGE_SENT, message);
 
       // Push lightweight DM ping to recipient's personal room for global unread badges
-      if (channelType === ChannelType.DIRECT && recipientId) {
+      if (!workspaceId && channelType === ChannelType.DIRECT && recipientId) {
         this.server.to(`user_${recipientId}`).emit(WS_EVENTS.DM_INCOMING, {
           channelId: payload.channelId,
           senderId: userId,

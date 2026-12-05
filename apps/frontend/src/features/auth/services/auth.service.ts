@@ -32,10 +32,6 @@ export async function login(
         }
     );
 }
-/*
-    si le login retourne requiresTwoFactor: true,
-    l'utilisateur n'est pas encore connecte. apres onchofe hde chi
-*/
 
 export async function logout() :Promise<void>
 {

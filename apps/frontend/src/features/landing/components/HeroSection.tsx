@@ -23,7 +23,7 @@ export default function HeroSection()
 
                     <Link
                         to="/signup"
-                        className="inline-block rounded-[7px] bg-[#3b82f6] px-7 py-[14px] text-[15px] font-semibold text-white transition-colors hover:bg-[#5b97f8]"
+                        className="inline-block rounded-[7px] bg-primary px-7 py-[14px] text-[15px] font-semibold text-text transition-colors hover:bg-primary-hover"
                     >
                         Start free
                     </Link>

@@ -20,12 +20,34 @@ export class EmailService {
     return transporter;
   }
 
+  //professional layout
+  async sendCodeEmail(to: string, subject: string, intro: string, code: string, minutes: number) {
+    const text = [
+      'Hello,',
+      '',
+      intro,
+      '',
+      `Your code: ${code}`,
+      '',
+      `This code expires in ${minutes} minutes. Never share it with anyone.`,
+      'If you did not request this email, you can safely ignore it.',
+      '',
+      'Best regards,',
+      'The DefendSOC Team',
+    ].join('\n');
+
+    return this.sendEmail(to, `DefendSOC - ${subject}`, text);
+  }
+
   async sendEmail(to: string, subject: string, text: string) {
     try {
       const transporter = this.emailTrasport();
 
       return await transporter.sendMail({
-        from: this.configService.getOrThrow<string>('EMAIL_USER'),
+        from: {
+          name: 'DefendSOC',
+          address: this.configService.getOrThrow<string>('EMAIL_USER'),
+        },
         to,
         subject,
         text,

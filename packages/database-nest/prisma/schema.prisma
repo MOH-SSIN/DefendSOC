@@ -70,7 +70,6 @@ model User {
   isEmailVerified Boolean   @default(false) @map("is_email_verified")
   otpCode         String?   @map("otp_code")
   otpExpiresAt    DateTime? @map("otp_expires_at")
-  otpLastSentAt   DateTime? @map("otp_last_sent_at")
   otpFailedAttempts Int       @default(0) @map("otp_failed_attempts")
   otpBlockedUntil   DateTime? @map("otp_blocked_until")
 
@@ -88,8 +87,6 @@ model User {
   // Forgot Password (6 digits to email)
   resetPasswordCode     String?   @map("reset_password_code")
   resetPasswordExpiresAt DateTime? @map("reset_password_expires_at")
-  resetPasswordLastSentAt             DateTime? @map("reset_password_last_sent_at")
-  resetPasswordRequestWindowStartedAt DateTime? @map("reset_password_request_window_started_at")
 
   lastPasswordUpdate DateTime? @map("last_password_update")
 

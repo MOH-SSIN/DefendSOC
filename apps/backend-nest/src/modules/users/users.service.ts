@@ -44,19 +44,24 @@ export class UsersService {
     //          RECHERCHE DES UTILISATEURS              //
     //==================================================//
 
-    async findByEmail(email: string): Promise<User | null> {
-        return this.prisma.user.findUnique({
-            where: { email },
-        });
+    async findByEmail(email: string): Promise<User | null>
+    {
+        return this.prisma.user.findUnique(
+            {
+                where: { email },
+            });
     }
 
-    async findByUsername(username: string): Promise<User | null> {
-        return this.prisma.user.findUnique({
-            where: { username },
-        });
+    async findByUsername(username: string): Promise<User | null>
+    {
+        return this.prisma.user.findUnique(
+            {
+                where: { username },
+            });
     }
 
-    async findById(id: string) {
+    async findById(id: string)
+    {
         const user = await this.prisma.user.findUnique(
             {
                 where: { id },
@@ -69,7 +74,8 @@ export class UsersService {
         return user;
     }
 
-    async findByIdForTwoFactor(userId: string) {
+    async findByIdForTwoFactor(userId: string)
+    {
         return this.prisma.user.findUnique(
             {
                 where: { id: userId },
@@ -88,7 +94,8 @@ export class UsersService {
     //           VERIFICATION Dyal L'EMAIL              //
     //==================================================//
 
-    async markEmailAsVerified(userId: string) {
+    async markEmailAsVerified(userId: string)
+    {
         return this.prisma.user.update(
             {
                 where: { id: userId },
@@ -106,18 +113,17 @@ export class UsersService {
     //                AUTHENTIFICATION                  //
     //==================================================//
 
-    async validateUser(email: string, pass: string) {
+    async validateUser(email: string, pass: string)
+    {
         const user = await this.findByEmail(email);
-        if (!user) {
-            throw new UnauthorizedException('Invalid email or password.');
-        }
-
-        if (!user || !user.passwordHash) {
+        if (!user || !user.passwordHash)
+        {
             throw new UnauthorizedException('Invalid email or password.');
         }
 
         const isPasswordValid = await bcrypt.compare(pass, user.passwordHash);
-        if (!isPasswordValid) {
+        if (!isPasswordValid)
+        {
             throw new UnauthorizedException('Invalid email or password.');
         }
 
@@ -137,6 +143,7 @@ export class UsersService {
         return revokedToken !== null;
     }
 
+    @Cron(CronExpression.EVERY_HOUR)
     async deleteExpiredRevokedTokens()//void
     {
         await this.prisma.revokedToken.deleteMany(
@@ -152,22 +159,19 @@ export class UsersService {
     }
 
     @Cron(CronExpression.EVERY_HOUR)
-    async cleanExpiredTokens() {
-        return this.deleteExpiredRevokedTokens();
-    }
-
-    @Cron(CronExpression.EVERY_HOUR)
     async cleanUnverifiedUsers()
     {
-        return this.prisma.user.deleteMany({
-            where: {
-                isEmailVerified: false,
-                createdAt:
+        return this.prisma.user.deleteMany(
+            {
+                where:
                 {
-                    lte: new Date(Date.now() - 2 * 60 * 60 * 1000),
+                    isEmailVerified: false,
+                    createdAt:
+                    {
+                        lte: new Date(Date.now() - 2 * 60 * 60 * 1000),
+                    },
                 },
-            },
-        });
+            });
     }
 
     //==================================================//
@@ -179,8 +183,8 @@ export class UsersService {
         userId: string,
         otpCode: string,
         otpExpiresAt: Date,
-        otpLastSentAt: Date,
-    ) {
+    )
+    {
         return this.prisma.user.update(
             {
                 where: { id: userId },
@@ -188,7 +192,6 @@ export class UsersService {
                 {
                     otpCode,
                     otpExpiresAt,
-                    otpLastSentAt,
                     otpFailedAttempts: 0,
                     otpBlockedUntil: null,
 
@@ -233,22 +236,22 @@ export class UsersService {
         userId: string,
         codeHash: string,
         expiresAt: Date,
-        sentAt: Date,
-    ) {
+    )
+    {
         return this.prisma.user.update(
             {
                 where: { id: userId },
                 data:
                 {
                     resetPasswordCode: codeHash,
-                    resetPasswordExpiresAt: expiresAt,
-                    resetPasswordLastSentAt: sentAt
+                    resetPasswordExpiresAt: expiresAt
                 }
             }
         )
     }
 
-    async clearPasswordResetCode(userId: string) {
+    async clearPasswordResetCode(userId: string)
+    {
         return this.prisma.user.update(
             {
                 where: { id: userId },
@@ -261,7 +264,8 @@ export class UsersService {
         )
     }
 
-    async updateForgotPassword(userId: string, passwordHash: string) {
+    async updateForgotPassword(userId: string, passwordHash: string)
+    {
         return this.prisma.user.update(
             {
                 where: { id: userId },
@@ -283,42 +287,42 @@ export class UsersService {
         data: SignupDto,
         otpCode: string,
         otpExpiresAt: Date,
-        otpLastSentAt: Date,
-    ) {
+    )
+    {
         const existinEmail = await this.findByEmail(data.email);
 
         //Verification explicite de l'email avant d'ecrire en BDD
-        if (existinEmail) {
+        if (existinEmail)
             throw new ConflictException('User with this email already exists');
-        }
 
         const existinUsername = await this.findByUsername(data.username);
 
         //Vérification explicite de username avant d'ecrire en BDD
-        if (existinUsername) {
+        if (existinUsername)
             throw new ConflictException('User with this username already exists');
-        }
 
         //Hachage dyale Password
         const saltRound = 10;
         const passwordHash = await bcrypt.hash(data.password, saltRound);
 
         //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
-        try {
-            return await this.prisma.user.create({
-                data:
+        try
+        {
+            return await this.prisma.user.create(
                 {
-                    email: data.email,
-                    username: data.username,
-                    passwordHash,
-                    otpCode,
-                    otpExpiresAt,
-                    otpLastSentAt,
-                },
-                select: userPublicSelect,
-            });
+                    data:
+                    {
+                        email: data.email,
+                        username: data.username,
+                        passwordHash,
+                        otpCode,
+                        otpExpiresAt,
+                    },
+                    select: userPublicSelect,
+                });
         }
-        catch {
+        catch
+        {
             throw new InternalServerErrorException('Failed to create user account');
         }
     }
@@ -327,7 +331,8 @@ export class UsersService {
     //                     OAUTH                        //
     //==================================================//
 
-    async updateLastLogin(userId: string) {
+    async updateLastLogin(userId: string)
+    {
         return this.prisma.user.update(
             {
                 where: { id: userId },
@@ -338,7 +343,8 @@ export class UsersService {
             });
     }
 
-    private async generateUniqueUsername(source: string): Promise<string> {
+    private async generateUniqueUsername(source: string): Promise<string>
+    {
         const localPart = source
             .split('@')[0]
             .normalize('NFD')
@@ -351,7 +357,8 @@ export class UsersService {
 
         base = base.slice(0, 14);
 
-        for (let i = 0; i < 10; i++) {
+        for (let i = 0; i < 10; i++)
+        {
             let candidate: string;
 
             if (i === 0)
@@ -368,7 +375,8 @@ export class UsersService {
         throw new InternalServerErrorException('Failed to generate a username');
     }
 
-    async findOrCreateFromOAuth(profile: OAuthProfile): Promise<User> {
+    async findOrCreateFromOAuth(profile: OAuthProfile): Promise<User>
+    {
         if (!profile.emailVerified)
             throw new UnauthorizedException('email_not_verified');
 
@@ -388,7 +396,8 @@ export class UsersService {
 
         const existingUser = await this.findByEmail(email);
 
-        if (existingUser) {
+        if (existingUser)
+        {
             if (!existingUser.isEmailVerified)
                 throw new ConflictException('account_conflict');
 
@@ -409,7 +418,8 @@ export class UsersService {
 
         const username = await this.generateUniqueUsername(profile.name || email);
 
-        try {
+        try
+        {
             return await this.prisma.user.create(
                 {
                     data:
@@ -425,7 +435,8 @@ export class UsersService {
                     },
                 });
         }
-        catch {
+        catch
+        {
             throw new InternalServerErrorException('Failed to create user account');
         }
     }
@@ -438,9 +449,11 @@ export class UsersService {
     async updateProfile(
         userId: string,
         data: UpdateProfileDto,
-        file?: Express.Multer.File) {
+        file?: Express.Multer.File)
+    {
         //bloque User si fait une username deja exist
-        if (data.username) {
+        if (data.username)
+        {
             const existingUser = await this.findByUsername(data.username);
             // si le username deja appartinet Lhade User , pas de problem mais autre chose non
             if (existingUser && existingUser.id !== userId)
@@ -464,14 +477,17 @@ export class UsersService {
         if (file)
             updateData.avatarUrl = `/uploads/avatars/${file.filename}`;
 
-        try {
-            return await this.prisma.user.update({
-                where: { id: userId },
-                data: updateData,
-                select: userPublicSelect,
-            });
+        try
+        {
+            return await this.prisma.user.update(
+                {
+                    where: { id: userId },
+                    data: updateData,
+                    select: userPublicSelect,
+                });
         }
-        catch {
+        catch
+        {
             throw new InternalServerErrorException('Failed to update user profile');
         }
     }
@@ -480,7 +496,8 @@ export class UsersService {
     //          CHANGEMENT DU MOT DE PASSE              //
     //==================================================//
 
-    async updatePassword(userId: string, data: ChangePasswordDto) {
+    async updatePassword(userId: string, data: ChangePasswordDto)
+    {
         //Recherche est ce que User exist plus prends lih dak chi li Mohime (id, password)
         const user = await this.prisma.user.findUnique(
             {
@@ -505,7 +522,8 @@ export class UsersService {
         const passwordHash = await bcrypt.hash(data.newPassword, saltRounds);
 
         //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
-        try {
+        try
+        {
             await this.prisma.user.update(
                 {
                     where: { id: userId },
@@ -517,7 +535,8 @@ export class UsersService {
                 });
             return { message: 'Password updated successfully' };
         }
-        catch {
+        catch
+        {
             throw new InternalServerErrorException('Failed to update password');
         }
     }
@@ -570,7 +589,6 @@ export class UsersService {
                     pendingEmail: dto.newEmail,
                     otpCode: optHash,
                     otpExpiresAt,
-                    otpLastSentAt: nowDate,
                     otpFailedAttempts: 0,
                     otpBlockedUntil: null
                 }
@@ -578,11 +596,14 @@ export class UsersService {
         )
 
         //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
-        try {
-            await this.emailService.sendEmail(
+        try
+        {
+            await this.emailService.sendCodeEmail(
                 dto.newEmail,
                 'Verify your new email address',
-                `Your verification code is ${otpCode} It expires in 2 minutes.`,
+                'You asked to change the email address of your DefendSOC account. Use the code below to confirm this new address.',
+                otpCode,
+                2,
             )
         }
         catch (error) 
@@ -594,24 +615,14 @@ export class UsersService {
         }
 
         return { message: 'Verification code sent to your new email address.' };
-
-        /*
-            + deux routes distinctes pour gérer le changement d'e-mail de manière sécurisé
-                => 1) URL : PATCH /users/email
-                    * Elle reçoit le nouvel e-mail, met à jour l'e-mail dans la base de données,
-                    passe isEmailVerified à false, et envoie le code OTP par e-mail.
-
-                => 2) POST /users/verify-email-otp
-                    * utilisateur saisit le code reçu. 
-                    Le backend vérifie si le code est correct et repasse isEmailVerified à true.
-        */
     }
 
     // verifyEmailChange methode
     async verifyEmailChange(
         userId: string,            //deja connait grace JWT
         dto: VerifyEmailChangeDto,
-    ) {
+    )
+    {
         const user = await this.prisma.user.findUnique(
             {
                 where: { id: userId },
@@ -632,21 +643,25 @@ export class UsersService {
             !user.pendingEmail ||
             !user.otpCode ||
             !user.otpExpiresAt
-        ) {
+        )
+        {
             throw new BadRequestException('No pending email change found');
         }
 
         const nowDate = new Date();
-        if (user.otpBlockedUntil && user.otpBlockedUntil > nowDate) {
+        if (user.otpBlockedUntil && user.otpBlockedUntil > nowDate)
+        {
             throw new BadRequestException('Too many attempts. Please try again later.');
         }
 
 
-        if (user.pendingEmail !== dto.newEmail) {
+        if (user.pendingEmail !== dto.newEmail)
+        {
             throw new BadRequestException('Email address does not match the pending change');
         }
 
-        if (user.otpExpiresAt <= nowDate) {
+        if (user.otpExpiresAt <= nowDate)
+        {
             await this.clearOtp(userId);
 
             await this.prisma.user.update(
@@ -663,7 +678,8 @@ export class UsersService {
 
         const isCodeValid = await bcrypt.compare(dto.otpCode, user.otpCode);
 
-        if (!isCodeValid) {
+        if (!isCodeValid)
+        {
             const attempts = user.otpFailedAttempts + 1;
             const maxAttempts = 5;
 
@@ -677,18 +693,16 @@ export class UsersService {
                 blokeUntil,
             )
 
-            if (attempts >= maxAttempts) {
+            if (attempts >= maxAttempts)
                 throw new BadRequestException('Too many incorrect attempts. Try again in 15 minutes');
-            }
 
             throw new BadRequestException(`Invalid verification code. Attempt ${attempts}/${maxAttempts}.`);
         }
 
         const existingEmail = await this.findByEmail(user.pendingEmail);
 
-        if (existingEmail && existingEmail.id !== userId) {
+        if (existingEmail && existingEmail.id !== userId)
             throw new ConflictException('Email is already taken.');
-        }
 
         await this.prisma.user.update(
             {
@@ -699,7 +713,6 @@ export class UsersService {
                     pendingEmail: null,
                     otpCode: null,
                     otpExpiresAt: null,
-                    otpLastSentAt: null,
                     otpFailedAttempts: 0,
                     otpBlockedUntil: null,
                 }

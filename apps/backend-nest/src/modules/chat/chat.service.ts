@@ -10,6 +10,7 @@ import {
   FriendshipStatus,
   NotificationType,
   WorkspaceMemberStatus,
+  WorkspaceRole,
 } from 'database-nest';
 import { INTERNAL_EVENTS } from '../../common/constants/events.constant.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -25,6 +26,7 @@ export interface SerializedChatMessage {
     id: string;
     username: string;
     avatarUrl: string | null;
+    role?: WorkspaceRole | null;
   };
 }
 
@@ -35,11 +37,53 @@ export class ChatService {
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
-  /**
-   * Defense-in-depth membership & relationship verification.
-   * Ensures caller belongs to the channel, is not muted, and still holds
-   * an ACCEPTED friendship (for global DMs) or ACTIVE workspace seat.
-   */
+  private async requireActiveWorkspaceMember(
+    workspaceId: string,
+    userId: string,
+    forbiddenMessage = 'You must be an active member of this workspace.',
+  ) {
+    const member = await this.prisma.workspaceMember.findUnique({
+      where: { userId_workspaceId: { userId, workspaceId } },
+      select: { status: true, role: true },
+    });
+    if (member?.status !== WorkspaceMemberStatus.ACTIVE) {
+      throw new ForbiddenException(forbiddenMessage);
+    }
+    return member;
+  }
+
+  async getWorkspaceChannels(workspaceId: string, userId: string) {
+    await this.requireActiveWorkspaceMember(workspaceId, userId);
+    const channels = await this.prisma.channel.findMany({
+      where: {
+        workspaceId,
+        type: ChannelType.PUBLIC,
+        isPrivate: false,
+        members: { some: { userId, isBanned: false } },
+      },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: { id: true, name: true },
+    });
+    return { channels };
+  }
+
+  async getWorkspaceChatMembers(workspaceId: string, userId: string) {
+    await this.requireActiveWorkspaceMember(workspaceId, userId);
+    const members = await this.prisma.workspaceMember.findMany({
+      where: {
+        workspaceId,
+        status: WorkspaceMemberStatus.ACTIVE,
+        userId: { not: userId },
+      },
+      orderBy: { user: { username: 'asc' } },
+      select: {
+        role: true,
+        user: { select: { id: true, username: true, avatarUrl: true } },
+      },
+    });
+    return { members: members.map(({ role, user }) => ({ ...user, role })) };
+  }
+
   async verifyChannelMembership(userId: string, channelId: string) {
     const membership = await this.prisma.channelMember.findUnique({
       where: {
@@ -59,13 +103,14 @@ export class ChatService {
       },
     });
 
-    if (!membership) {
+    if (!membership || membership.isBanned) {
       throw new ForbiddenException('Access denied: You are not a member of this channel.');
     }
 
-    if ((membership as { isMuted?: boolean }).isMuted) {
-      throw new ForbiddenException('You are muted in this channel and cannot send messages.');
-    }
+    const workspaceId = membership.channel.workspaceId;
+    const workspaceMember = workspaceId
+      ? await this.requireActiveWorkspaceMember(workspaceId, userId)
+      : null;
 
     // For Global 1-on-1 DMs, verify the friendship is still ACCEPTED
     if (
@@ -95,7 +140,7 @@ export class ChatService {
       }
     }
 
-    return membership;
+    return { ...membership, workspaceRole: workspaceMember?.role };
   }
 
   /**
@@ -153,27 +198,32 @@ export class ChatService {
       }
     }
 
-    const existingChannel = await this.prisma.channel.findFirst({
-      where: {
-        type: ChannelType.DIRECT,
-        workspaceId: workspaceId ?? null,
-        AND: [
-          { members: { some: { userId } } },
-          { members: { some: { userId: targetUserId } } },
-        ],
-      },
-      select: { id: true, type: true, workspaceId: true, createdAt: true },
-    });
-
-    if (existingChannel) {
-      return existingChannel;
-    }
-
     return this.prisma.$transaction(async (tx) => {
+      if (workspaceId) {
+        // Both teammates can open the same DM concurrently.
+        const pairKey = [workspaceId, ...[userId, targetUserId].sort()].join(':');
+        await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${pairKey}, 0))`;
+      }
+
+      const existingChannel = await tx.channel.findFirst({
+        where: {
+          type: ChannelType.DIRECT,
+          workspaceId: workspaceId ?? null,
+          AND: [
+            { members: { some: { userId } } },
+            { members: { some: { userId: targetUserId } } },
+          ],
+        },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: { id: true, type: true, workspaceId: true, createdAt: true },
+      });
+      if (existingChannel) return existingChannel;
+
       return tx.channel.create({
         data: {
           type: ChannelType.DIRECT,
           workspaceId: workspaceId ?? null,
+          isPrivate: Boolean(workspaceId),
           members: {
             create: [{ userId }, { userId: targetUserId }],
           },
@@ -193,7 +243,7 @@ export class ChatService {
     limit = 30,
     cursor?: string,
   ): Promise<SerializedChatMessage[]> {
-    await this.verifyChannelMembership(userId, channelId);
+    const { channel } = await this.verifyChannelMembership(userId, channelId);
 
     const safeLimit = Math.min(Math.max(limit, 1), 100);
 
@@ -218,6 +268,18 @@ export class ChatService {
       },
     });
 
+    const senderRoles = new Map<string, WorkspaceRole>();
+    if (channel.workspaceId && rows.length > 0) {
+      const members = await this.prisma.workspaceMember.findMany({
+        where: {
+          workspaceId: channel.workspaceId,
+          userId: { in: [...new Set(rows.map(({ senderId }) => senderId))] },
+        },
+        select: { userId: true, role: true },
+      });
+      for (const member of members) senderRoles.set(member.userId, member.role);
+    }
+
     return rows
       .map((msg) => ({
         id: msg.id,
@@ -229,6 +291,7 @@ export class ChatService {
           id: msg.sender.id,
           username: msg.sender.username,
           avatarUrl: msg.sender.avatarUrl,
+          ...(channel.workspaceId ? { role: senderRoles.get(msg.senderId) ?? null } : {}),
         },
       }))
       .reverse();
@@ -243,6 +306,7 @@ export class ChatService {
     userId: string,
   ): Promise<{
     channelType: ChannelType;
+    workspaceId: string | null;
     recipientId: string | null;
     message: SerializedChatMessage;
   }> {
@@ -251,11 +315,34 @@ export class ChatService {
       payload.channelId,
     );
 
+    if (membership.isMuted) {
+      throw new ForbiddenException('You are muted in this channel and cannot send messages.');
+    }
+    const content = payload.content.trim();
+    if (!content) {
+      throw new BadRequestException('Write a message before sending.');
+    }
+
+    const { type, workspaceId, members } = membership.channel;
+    const recipientId = type === ChannelType.DIRECT
+      ? members.find((member) => member.userId !== userId)?.userId ?? null
+      : null;
+    if (workspaceId && type === ChannelType.DIRECT) {
+      if (!recipientId) {
+        throw new ForbiddenException('This direct message has no recipient.');
+      }
+      await this.requireActiveWorkspaceMember(
+        workspaceId,
+        recipientId,
+        'This teammate is no longer an active member of the workspace.',
+      );
+    }
+
     const saved = await this.prisma.message.create({
       data: {
         channelId: payload.channelId,
         senderId: userId,
-        content: payload.content.trim(),
+        content,
       },
       include: {
         sender: {
@@ -268,32 +355,26 @@ export class ChatService {
       },
     });
 
-    let recipientId: string | null = null;
-
-    if (membership.channel.type === ChannelType.DIRECT) {
-      const peer = membership.channel.members.find((m) => m.userId !== userId);
-      if (peer) {
-        recipientId = peer.userId;
-
-        this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_DISPATCH, {
-          targetUserId: recipientId,
-          notification: {
-            type: NotificationType.CHAT_MENTION,
-            title: `Direct message from ${saved.sender.username}`,
-            message:
-              saved.content.length > 120
-                ? `${saved.content.slice(0, 117)}...`
-                : saved.content,
-            senderId: userId,
-            referenceId: payload.channelId,
-            link: '/friends-dms',
-          },
-        });
-      }
+    if (recipientId) {
+      this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_DISPATCH, {
+        targetUserId: recipientId,
+        notification: {
+          type: NotificationType.CHAT_MENTION,
+          title: `Direct message from ${saved.sender.username}`,
+          message:
+            saved.content.length > 120
+              ? `${saved.content.slice(0, 117)}...`
+              : saved.content,
+          workspaceId,
+          senderId: userId,
+          referenceId: payload.channelId,
+        },
+      });
     }
 
     return {
-      channelType: membership.channel.type,
+      channelType: type,
+      workspaceId,
       recipientId,
       message: {
         id: saved.id,
@@ -305,6 +386,7 @@ export class ChatService {
           id: saved.sender.id,
           username: saved.sender.username,
           avatarUrl: saved.sender.avatarUrl,
+          ...(membership.workspaceRole ? { role: membership.workspaceRole } : {}),
         },
       },
     };

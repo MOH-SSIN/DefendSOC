@@ -60,19 +60,20 @@ function FilterDropdown({
 				onClick={() => setIsOpen((prev) => !prev)}
 				className={`
 					flex h-[42px] items-center gap-2.5
-					rounded-[10px] border bg-[#050514] px-3.5
-					text-sm text-[#9aa0c3] outline-none transition-all
+					rounded-[10px] border bg-input px-3.5
+					text-sm text-text-muted transition-colors
+					focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
 					${
 						isOpen
-							? "border-[#3b82f6] ring-4 ring-[#3b82f6]/20"
-							: "border-white/[0.08] hover:border-white/25"
+							? "border-primary ring-4 ring-primary/20"
+							: "border-border hover:border-primary/30"
 					}
 				`}
 			>
 				<Filter size={16} />
 
 				<span>
-					{label}: <span className="font-semibold text-white">{selectedLabel}</span>
+					{label}: <span className="font-semibold text-text">{selectedLabel}</span>
 				</span>
 
 				<ChevronDown
@@ -90,7 +91,7 @@ function FilterDropdown({
 					className="
 						absolute right-0 top-[calc(100%+8px)] z-20
 						w-44 overflow-hidden rounded-xl
-						border border-white/[0.12] bg-[#0d0f2b] p-1.5
+						border border-border bg-modal p-1.5
 						shadow-[0_24px_60px_rgba(2,3,15,0.8)]
 					"
 				>
@@ -112,8 +113,8 @@ function FilterDropdown({
 									text-left text-sm transition-colors
 									${
 										isSelected
-											? "bg-[#3b82f6]/15 font-medium text-white"
-											: "text-[#c4c9ec] hover:bg-white/5 hover:text-white"
+											? "bg-primary/15 font-medium text-primary-text"
+											: "text-text-muted hover:bg-white/5 hover:text-text"
 									}
 								`}
 							>

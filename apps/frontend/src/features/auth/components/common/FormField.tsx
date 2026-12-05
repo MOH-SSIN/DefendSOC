@@ -91,8 +91,7 @@ export default function FormField(
 
             {error && (
                 <p
-                    id={`${name}-error`}
-                    className="text-sm text-red-400"
+                    className="text-sm text-danger-text"
                     role="alert"
                 >
                     {error}

@@ -12,13 +12,13 @@ interface TwoFactorDisableModalProps
 
 // Shared styles
 const modalClass =
-    "w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#ffffff14] bg-modal p-6 shadow-2xl";
+    "w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-modal p-6 shadow-2xl";
 
 const inputClass =
     "w-full rounded-lg border border-[#ffffff14] bg-[#050514] px-4 py-3 text-text outline-none transition-colors focus:border-primary disabled:opacity-50";
 
 const cancelButtonClass =
-    "rounded-lg border border-[#ffffff14] px-4 py-3 text-sm font-medium text-text transition-colors hover:bg-white/5 disabled:opacity-50";
+    "rounded-lg border border-border px-4 py-3 text-sm font-medium text-text transition-colors hover:bg-white/5 disabled:opacity-50";
 
 const disableButtonClass =
     "rounded-lg bg-danger px-5 py-3 text-sm font-semibold text-text transition-colors hover:bg-danger/85 disabled:cursor-not-allowed disabled:opacity-50";
@@ -181,7 +181,7 @@ export default function TwoFactorDisableModal({
                     )}
 
                     {/* Actions */}
-                    <div className="flex justify-end gap-3 border-t border-[#ffffff14] pt-5">
+                    <div className="flex justify-end gap-3 border-t border-border pt-5">
 
                         <button
                             type="button"
