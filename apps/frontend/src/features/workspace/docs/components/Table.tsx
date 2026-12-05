@@ -12,7 +12,7 @@ export default function Table({ head, rows }: TableProps) {
         <tbody>
           {rows.map((r) => (
             <tr key={r[0]} className="border-b border-white/5 align-top last:border-b-0">
-              {r.map((c, i) => <td key={i} className={`px-4 py-2.5 ${i === 0 ? 'font-mono text-[12.5px] text-[#cfe0ff]' : ''}`}>{c}</td>)}
+              {r.map((c, i) => <td key={i} className={`px-4 py-2.5 ${i === 0 ? 'font-mono text-[12.5px] text-primary-pale' : ''}`}>{c}</td>)}
             </tr>
           ))}
         </tbody>

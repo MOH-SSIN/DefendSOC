@@ -47,7 +47,7 @@ export default function LogsFilters({
     return (
         <div className="
             flex gap-3 flex-wrap items-center mb-[18px] p-3
-            rounded-[14px] bg-[#0a0b22] border border-white/[0.08]
+            rounded-[14px] bg-card-alt border border-white/[0.08]
         ">
             <SearchBar
                 value={search}
@@ -81,9 +81,9 @@ export default function LogsFilters({
                 onClick={onExport}
                 className="
                     inline-flex items-center gap-2 h-[42px] px-4
-                    rounded-[10px] font-semibold text-sm text-[#bcd0ff]
-                    bg-[#3b82f6]/[0.12] border border-[#6d8cff]/[0.23]
-                    transition-colors hover:bg-[#3b82f6]/20 hover:border-[#6d8cff]/40
+                    rounded-[10px] font-semibold text-sm text-primary-soft
+                    bg-primary/[0.12] border border-primary-border/[0.23]
+                    transition-colors hover:bg-primary/20 hover:border-primary-border/40
                     whitespace-nowrap
                 "
             >
