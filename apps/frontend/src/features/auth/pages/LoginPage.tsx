@@ -3,6 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { showToast } from "@/components/ui/toast";
+import { ApiError } from "@/lib/api";
 
 import LoginForm from "../components/LoginForm";
 import VerificationModal from "../components/verification/VerificationModal";
@@ -90,9 +91,19 @@ export default function LoginPage()
         }
         catch (error)
         {
-            setAutoSendError(error instanceof Error
+            const message = error instanceof Error
                 ? error.message
-                : "Failed to send verification code.");
+                : "Failed to send verification code.";
+
+            // resend limit reached: no modal, only a message
+            if (error instanceof ApiError && error.status === 429)
+            {
+                setIsModalOpen(false);
+                showToast.error(message);
+                return;
+            }
+
+            setAutoSendError(message);
         }
     };
 
