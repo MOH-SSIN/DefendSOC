@@ -14,7 +14,7 @@ interface TwoFactorSetupModalProps {
 
 // hna Shared styles
 const modalClass =
-    "relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#ffffff14] bg-modal p-6 shadow-2xl";
+    "relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-modal p-6 shadow-2xl";
 
 const inputClass =
     "w-full rounded-lg border border-[#ffffff14] bg-[#050514] px-4 py-3 text-text outline-none transition-colors focus:border-primary disabled:opacity-50";
@@ -23,7 +23,7 @@ const primaryButtonClass =
     "w-full rounded-lg bg-primary px-5 py-3 font-semibold text-text transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50";
 
 const secondaryButtonClass =
-    "w-full rounded-lg border border-[#ffffff14] px-4 py-3 font-medium text-text transition-colors hover:bg-white/5";
+    "w-full rounded-lg border border-border px-4 py-3 font-medium text-text transition-colors hover:bg-white/5";
 
 export default function TwoFactorSetupModal({
     isOpen,
@@ -237,7 +237,7 @@ export default function TwoFactorSetupModal({
                             {backupCodes.map((backupCode, index) => (
                                 <div
                                     key={index}
-                                    className="rounded-lg border border-[#ffffff14] bg-[#050514] px-3 py-3 text-center font-mono text-sm text-text"
+                                    className="rounded-lg border border-border bg-page px-3 py-3 text-center font-mono text-sm text-text"
                                 >
                                     {backupCode}
                                 </div>
@@ -261,7 +261,7 @@ export default function TwoFactorSetupModal({
                             </p>
                         )}
 
-                        <p className="text-xs leading-relaxed text-yellow-400">
+                        <p className="text-xs leading-relaxed text-warning">
                             Important: These codes are shown only once.
                             Make sure to save them before closing.
                         </p>
