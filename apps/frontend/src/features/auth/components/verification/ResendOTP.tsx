@@ -5,7 +5,7 @@ interface ResendOTPProps
 {
 	onResend: () => Promise<void>;
 	onResendSuccess?: () => void;
-	onLimitReached?: () => void;
+	onError: (message: string) => void;
 	disabled?: boolean;
 }
 
@@ -13,13 +13,12 @@ export default function ResendOTP(
 	{
 		onResend,
 		onResendSuccess,
-		onLimitReached,
+		onError,
 		disabled = false,
 	}: ResendOTPProps)
 {
 	const [countdown, setCountdown] = useState(60);
 	const [isLoading, setIsLoading] = useState(false);
-	const [error, setError] = useState("");
 
 	useEffect(() =>
 		{
@@ -38,7 +37,7 @@ export default function ResendOTP(
 			if (countdown > 0 || disabled || isLoading) return;
 
 			setIsLoading(true);
-			setError("");
+			onError("");
 
 			try
 			{
@@ -49,16 +48,11 @@ export default function ResendOTP(
 			}
 			catch (err)
 			{
-				const message =
+				onError(
 					err instanceof Error
 					? err.message
-					: "Unable to resend the code. Please try again.";
-
-				if (message.includes("Maximum OTP resend limit reached"))
-					onLimitReached?.();
-				else
-					setError(message);
-				
+					: "Unable to resend the code. Please try again."
+				);
 			}
 			finally
 			{
@@ -82,17 +76,10 @@ return (
 						type="button"
 						onClick={handleResend}
 						disabled={disabled || isLoading}
-						className="font-medium text-blue-500 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+						className="font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50"
 						>
 						{isLoading ? "Sending..." : "Resend code"}
 						</button>
-			)}
-
-			{error && 
-				(
-					<p role="alert" className="text-red-400">
-					{error}
-					</p>
 			)}
 		</div>
 	);

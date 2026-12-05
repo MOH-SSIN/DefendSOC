@@ -6,7 +6,7 @@ import { signup } from "../services/auth.service";
 
 interface SignupFormProps
 {
-    onSignupSuccess: (email: string, message: string) => void;
+    onSignupSuccess: (email: string) => void;
 }
 
 
@@ -37,7 +37,7 @@ function SignupForm({ onSignupSuccess } : SignupFormProps)
             {
                 const normalizedEmail = email.trim().toLowerCase();
                 // Appel du backend via auth.service.ts
-                const response = await signup(
+                await signup(
                     {
                         username: username.trim(),
                         email: normalizedEmail,
@@ -46,7 +46,7 @@ function SignupForm({ onSignupSuccess } : SignupFormProps)
                 );
 
                 //Informer SignupPage que le compte bli cree
-                onSignupSuccess(normalizedEmail, response.message);
+                onSignupSuccess(normalizedEmail);
             }
             catch(error)
             {
@@ -124,8 +124,8 @@ function SignupForm({ onSignupSuccess } : SignupFormProps)
                     error && (
                         <p
                             role="alert"
-                            className="rounded-lg border border-red-500/30
-                                bg-red-500/10 p-3 text-sm text-red-400"
+                            className="rounded-lg border border-danger/30
+                                bg-danger/10 p-3 text-sm text-danger-text"
                         >
                             {error}
                         </p>
@@ -134,9 +134,9 @@ function SignupForm({ onSignupSuccess } : SignupFormProps)
                 <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full rounded-lg bg-blue-600
-                        px-4 py-3 font-semibold text-white
-                        transition-colors hover:bg-blue-500 
+                    className="w-full rounded-lg bg-primary
+                        px-4 py-3 font-semibold text-text
+                        transition-colors hover:bg-primary-hover 
                         disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {isLoading ? "Creating account..." : "Create account"}

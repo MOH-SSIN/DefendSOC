@@ -113,7 +113,7 @@ export default function TwoFactorModal({
                     />
 
                     {error && (
-                        <p role="alert" className="text-sm text-red-400">
+                        <p role="alert" className="text-sm text-danger-text">
                             {error}
                         </p>
                     )}
@@ -121,9 +121,9 @@ export default function TwoFactorModal({
                     <button
                         type="submit"
                         disabled={isLoading || code.length !== 6}
-                        className="w-full rounded-lg bg-blue-600 px-4 py-3
-                            font-semibold text-white transition-colors
-                            hover:bg-blue-500 disabled:cursor-not-allowed
+                        className="w-full rounded-lg bg-primary px-4 py-3
+                            font-semibold text-text transition-colors
+                            hover:bg-primary-hover disabled:cursor-not-allowed
                             disabled:opacity-50"
                     >
                         {isLoading ? "Verifying..." : "Verify"}
