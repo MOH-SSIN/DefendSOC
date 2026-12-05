@@ -1,17 +1,3 @@
-"""Reader: the middle between the Wazuh manager and DB2 (pure SQLModel).
-
-Tails the manager's archives.json / alerts.json, and for each record:
-  - reads the workspace token from the agent label,
-  - looks it up in auth_tokens (already-hashed -> no hashing),
-  - stores the record under that workspace, with the token stripped.
-
-Run as:
-    python wazuh_reader.py archives
-    python wazuh_reader.py alerts
-
-Deferred: one-machine lock, removing bad agents via the Wazuh API.
-"""
-
 import json
 import os
 import sys
@@ -25,8 +11,6 @@ from common.db import create_db, engine
 
 from common.models import Alert, AuthToken, FileCursor, Log
 
-import uvicorn
-from fastapi import FastAPI
 
 POLL_SECONDS = 2
 
@@ -35,10 +19,7 @@ SOURCES = {
     "alerts":   Path(os.environ.get("ALERTS_FILE",   "/wazuh-logs/alerts/alerts.json")),
 }
 
-app = FastAPI(title="DefendSOC Logs API")
 
-
-# --- helpers -------------------------------------------------------------
 
 def extract_fields(rec: dict) -> dict:
     data = rec.get("data") or {}
@@ -54,7 +35,7 @@ def extract_fields(rec: dict) -> dict:
     }
 
 def strip_nul(value):
-    """PostgreSQL JSONB can't store \\u0000; replace it with U+FFFD."""
+
     if isinstance(value, str):
         return value.replace("\x00", "�")
     if isinstance(value, dict):
@@ -66,7 +47,7 @@ def strip_nul(value):
 
 def parse_time(value):
     try:
-        return datetime.fromisoformat(value)   # "2026-11-07T10:00:01.000+0000"
+        return datetime.fromisoformat(value) 
     except (TypeError, ValueError):
         return None
 
@@ -81,7 +62,6 @@ def strip_token(rec: dict) -> None:
         labels.pop("auth_token", None)
 
 
-# --- storing one record (pure SQLModel) ----------------------------------
 
 def store_archive(session, rec, token_id) -> int:
     f = extract_fields(rec)
@@ -126,8 +106,6 @@ def store_alert(session, rec, token_id) -> int:
 HANDLERS = {"archives": store_archive, "alerts": store_alert}
 
 
-# --- cursor & token lookup -----------------------------------------------
-
 def set_cursor(session, name, inode, offset):
     cur = session.get(FileCursor, name)
     if cur is None:
@@ -139,7 +117,7 @@ def set_cursor(session, name, inode, offset):
 
 
 def token_id_for(session, cache, token_hash):
-    """auth_token label -> token_id, or None if unknown. Cached per process."""
+
     if token_hash in cache:
         return cache[token_hash]
     tok = session.exec(select(AuthToken).where(AuthToken.token_hash == token_hash)).first()
@@ -149,7 +127,6 @@ def token_id_for(session, cache, token_hash):
     return tok.id
 
 
-# --- one pass over a file ------------------------------------------------
 
 def process(name, token_cache):
     path = SOURCES[name]
@@ -164,7 +141,7 @@ def process(name, token_cache):
         saved = session.get(FileCursor, name)
 
         if saved is None:
-            # First run: start at the end so old content isn't bulk-imported.
+
             set_cursor(session, name, inode, size)
             session.commit()
             print(f"[{name}] cursor initialized; waiting for new records.", flush=True)
@@ -181,7 +158,7 @@ def process(name, token_cache):
             while True:
                 line = source.readline()
                 if not line or not line.endswith(b"\n"):
-                    break  # EOF or half-written line
+                    break  
 
                 try:
                     rec = strip_nul(json.loads(line))
@@ -193,11 +170,11 @@ def process(name, token_cache):
                     token = token_from(rec)
                     token_id = token_id_for(session, token_cache, token) if token else None
                     if token_id is None:
-                        skipped += 1            # missing / unknown token -> skip
+                        skipped += 1          
                     else:
-                        strip_token(rec)         # keep the secret out of storage
+                        strip_token(rec)
                         try:
-                            sp = session.begin_nested()   # isolate one bad record
+                            sp = session.begin_nested()  
                             stored += handler(session, rec, token_id)
                             sp.commit()
                         except Exception as exc:
