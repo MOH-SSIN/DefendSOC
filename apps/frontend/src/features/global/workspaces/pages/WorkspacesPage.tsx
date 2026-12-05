@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { getWorkspaces, deleteWorkspace } from "../services/workspace.service";
 
@@ -25,7 +25,6 @@ const roleOptions = [
 function WorkspacesPage() {
 	const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
 	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [workspaceToEdit, setWorkspaceToEdit] =
 		useState<Workspace | null>(null);
@@ -37,25 +36,16 @@ function WorkspacesPage() {
 	const [search, setSearch] = useState("");
 	const [roleFilter, setRoleFilter] = useState("ALL");
 
-	const hasLoaded = useRef(false);
-
 	const fetchWorkspaces = useCallback(async () => {
 		try {
-			setError(null);
-
 			const data = await getWorkspaces();
 
 			setWorkspaces(data.workspaces);
-			hasLoaded.current = true;
 		} catch (error) {
-			const message =
-				error instanceof Error ? error.message : "Something went wrong";
-
-			if (hasLoaded.current) {
-				showToast.error(message);
-			} else {
-				setError(message);
-			}
+			showToast.error(
+				error instanceof Error ? error.message : "Something went wrong",
+				"workspaces-load"
+			);
 		}
 	}, []);
 
@@ -137,10 +127,6 @@ function WorkspacesPage() {
 
 	if (loading) {
 		return <p className="p-8 text-text-muted">Loading workspaces...</p>;
-	}
-
-	if (error) {
-		return <p className="p-8 text-danger-text">Error: {error}</p>;
 	}
 
 	return (
