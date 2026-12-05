@@ -5,6 +5,7 @@ import LandingLayout from '@/layouts/LandingLayout';
 import AuthLayout from '@/layouts/AuthLayout';
 import GlobalLayout from '@/layouts/GlobalLayout';
 import WorkspaceLayout from '@/layouts/WorkspaceLayout';
+import PublicOnlyRoute from '@/routes/PublicOnlyRoute';
 
 // Route guards
 import ProtectedRoute from '@/routes/ProtectedRoute';
@@ -19,7 +20,6 @@ import LoginPage from '@/features/auth/pages/LoginPage';
 import SignupPage from '@/features/auth/pages/SignupPage';
 import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage";
 import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
-// import VerifyEmailPage from '@/features/auth/pages/VerifyEmailPage';
 
 // Global pages
 import WorkspacesPage from '@/features/global/workspaces/pages/WorkspacesPage';
@@ -48,14 +48,15 @@ function AppRoutes() {
 				<Route path="/" element={<LandingPage />} />
 			</Route>
 
-      {/* Authentication pages */}
-      <Route element={<AuthLayout />}>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />}
-/>
-      </Route>
+			{/* Authentication pages */}
+			<Route element={<AuthLayout />}>
+				<Route element={<PublicOnlyRoute />}>
+					<Route path="/login" element={<LoginPage />} />
+					<Route path="/signup" element={<SignupPage />} />
+				</Route>
+				<Route path="/forgot-password" element={<ForgotPasswordPage />} />
+				<Route path="/reset-password" element={<ResetPasswordPage />} />
+			</Route>
 
 			{/* All private routes */}
 			<Route element={<ProtectedRoute />}>

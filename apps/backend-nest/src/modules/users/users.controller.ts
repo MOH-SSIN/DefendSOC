@@ -86,12 +86,9 @@ export class UsersController
 
     @Get('search')
     async search(
-        @CurrentUser('userId') userId: string,
         @Query('search') query: string
-    ) {
-        if (!userId) {
-            throw new Error('User ID is required for searching users.');
-        }
+    )
+{
         if (!query || query.trim() === '') {
             return [];
         }
