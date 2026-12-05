@@ -43,7 +43,7 @@ export class InternalAuthController
             const membership = await this.workspaceMembersService.checkMembership(userId, body.workspace_slug);
 
             if (!membership || !membership.isMember)
-                throw new ForbiddenException("Not a workspace member");
+                throw new ForbiddenException({ message: "Not a workspace member", code: "WORKSPACE_ACCESS_REVOKED" });
 
             return {// 200
                 status : "valide",

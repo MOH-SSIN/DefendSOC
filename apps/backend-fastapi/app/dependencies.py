@@ -71,7 +71,10 @@ async def require_workspace_access(
     if resp.status_code == 401:
         raise HTTPException(status_code=401, detail="Invalid access token")
     if resp.status_code == 403:
-        raise HTTPException(status_code=403, detail="Not a workspace member")
+        raise HTTPException(
+            status_code=403,
+            detail={"message": "Not a workspace member", "code": "WORKSPACE_ACCESS_REVOKED"},
+        )
     if resp.status_code != 200:
         raise HTTPException(status_code=502, detail="Authorization service error")
 
