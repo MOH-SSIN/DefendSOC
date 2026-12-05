@@ -14,14 +14,7 @@
     "db:studio": "pnpm --filter database-nest run studio",
     "db:format": "pnpm --filter database-nest run format",
     "db:validate": "pnpm --filter database-nest run validate",
-    "clean:modules": "make clean-repo",
-    "db:generate-fastapi": "pnpm --filter database-fast run generate",
-    "db:push-fastapi": "pnpm --filter database-fast run push",
-    "db:seed-fastapi": "pnpm --filter database-fast run seed",
-    "db:migrate-fastapi": "pnpm --filter database-fast run migrate",
-    "db:studio-fastapi": "pnpm --filter database-fast run studio",
-    "db:format-fastapi": "pnpm --filter database-fast run format",
-    "db:validate-fastapi": "pnpm --filter database-fast run validate"
+    "clean:modules": "make clean-repo"
   },
   "devDependencies": {
     "@types/node": "^20",
