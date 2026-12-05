@@ -115,16 +115,15 @@ DefendSOC/
 │       └── Dockerfile
 │
 ├── packages/
-│   ├── database-nest/                      #Prisma schema + 18 migrations + seeds (BaderSeeding ✅, IkramSeeding ⚠️ stale)
-│   │   ├── prisma/
-│   │   │   ├── schema.prisma
-│   │   │   ├── migrations/
-│   │   │   └── seeds/
-│   │   │       ├── index.ts
-│   │   │       ├── users.seed.ts
-│   │   │       └── alerts.seed.ts
-│   │   └── package.json
-│   └── database-fast/             # models.py · db.py  (+ dead prisma-style scripts in root package.json)
+│   └── database-nest/                      #Prisma schema + 18 migrations + seeds (BaderSeeding ✅, IkramSeeding ⚠️ stale)
+│       ├── prisma/
+│       │   ├── schema.prisma
+│       │   ├── migrations/
+│       │   └── seeds/
+│       │       ├── index.ts
+│       │       ├── users.seed.ts
+│       │       └── alerts.seed.ts
+│       └── package.json
 │
 ├── data/
 │   └── wazuh/
