@@ -63,7 +63,7 @@ function ForgotPasswordPage()
                 Remember your password?{" "}
                 <Link
                     to="/login"
-                    className="font-medium text-blue-500 hover:underline"
+                    className="font-medium text-primary hover:underline"
                 >
                     Back to Login
                 </Link>

@@ -49,7 +49,7 @@ function ForgotPasswordForm(
             <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-500"
+                className="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-text hover:bg-primary-hover"
             >
                 {isLoading ? "Sending..." : "Continue"}
             </button>

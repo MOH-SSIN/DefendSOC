@@ -53,16 +53,17 @@ export class AuthService
             dto,         // data
             otpHash,     // otpCode
             otpExpiresAt,// otpExpiresAt
-            nowDate,     // represente otpLastSentAt
         );
 
         //Envoyer OTP par e-mail
         try
         {
-            await this.emailService.sendEmail(
-                user.email,//to
-                'Verify your email address',//subject
-                `Your verification code is ${otpCode} It expires in 2 minutes.`,//text
+            await this.emailService.sendCodeEmail(
+                user.email,
+                'Verify your email address',
+                'Thank you for creating a DefendSOC account. Use the code below to verify your email address.',
+                otpCode,
+                2,
             )
         }
         catch
@@ -244,15 +245,16 @@ export class AuthService
         await this.usersService.updateOtp( //nsit await
             user.id,
             optHash,
-            otpExpiresAt,
-            nowDate
+            otpExpiresAt
         )
         try
         {
-            await this.emailService.sendEmail(
+            await this.emailService.sendCodeEmail(
                 user.email,
                 'Your new email verification code',
-                `Your verification code is ${otpCode} It expires in 2 minutes.`,
+                'You asked for a new verification code. Use the code below to verify your email address.',
+                otpCode,
+                2,
             )
         }
         catch
@@ -280,22 +282,22 @@ export class AuthService
         const resetCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
 
         const codeHash = await bcrypt.hash(resetCode, 10);
-        const nowDate = new Date();
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
         await this.usersService.setPasswordResetCode(
             user.id,
             codeHash,
             expiresAt,
-            nowDate,
         );
         
         try
         {
-            await this.emailService.sendEmail(
+            await this.emailService.sendCodeEmail(
                 user.email,
                 'Reset your password',
-                `Your password reset code is ${resetCode}. It expires in 10 minutes.`,
+                'We received a request to reset the password of your DefendSOC account. Use the code below to continue.',
+                resetCode,
+                10,
             );
         }
         catch(error)

@@ -188,7 +188,7 @@ export default function ChangeEmailSection()
                     </div>
 
                     {/* Submit */}
-                    <div className="flex justify-end border-t border-[#ffffff14] pt-[22px]">
+                    <div className="flex justify-end border-t border-border pt-[22px]">
                         <button
                             type="submit"
                             disabled={isLoading}
@@ -243,7 +243,7 @@ export default function ChangeEmailSection()
                     </form>
 
                     {/* Actions */}
-                    <div className="flex flex-wrap justify-end gap-3 border-t border-[#ffffff14] pt-[22px]">
+                    <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-[22px]">
 
                         {/* Back - outside the form */}
                         <button
@@ -253,7 +253,7 @@ export default function ChangeEmailSection()
                                 setOtpCode("");
                             }}
                             disabled={isLoading}
-                            className="rounded-lg border border-[#ffffff14] px-4 py-3 text-sm font-medium text-text transition-colors hover:bg-white/5 disabled:opacity-50"
+                            className="rounded-lg border border-border px-4 py-3 text-sm font-medium text-text transition-colors hover:bg-white/5 disabled:opacity-50"
                         >
                             Back
                         </button>

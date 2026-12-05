@@ -47,7 +47,7 @@ export default function LandingNavbar()
 
                     <Link
                         to="/signup"
-                        className="rounded-[7px] border border-[#ffffff14] bg-[#06061a] px-[26px] py-[13px] text-[15px] font-semibold text-white transition-colors hover:bg-[#111833]"
+                        className="rounded-[7px] bg-primary px-[26px] py-[13px] text-[15px] font-semibold text-text transition-colors hover:bg-primary-hover"
                     >
                         Start free
                     </Link>

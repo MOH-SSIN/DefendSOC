@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { ApiError } from "@/lib/api";
 
 import OTPInput from "./OTPInput";
 import ResendOTP from "./ResendOTP";
@@ -13,7 +13,6 @@ interface VerificationModalProps
     onVerify: (code: string) => Promise<void>;
     onResend: () => Promise<void>;
     autoSendError?: string;
-    isLimitReached?: boolean;
 }
 
 export default function VerificationModal(
@@ -24,14 +23,13 @@ export default function VerificationModal(
         onVerify,
         onResend,
         autoSendError,
-        isLimitReached: externalLimitReached = false,
     }: VerificationModalProps) 
 {
     const [code, setCode] = useState("");
     const [error, setError] = useState("");
     const [resendMessage, setResendMessage] = useState("");
     const [isLoading, setIsLoading] = useState(false);
-    const [isLimitReached, setIsLimitReached] = useState(false);
+    const [isBlocked, setIsBlocked] = useState(false); // too many attempts (429)
 
     useEffect(() => {
         if (isOpen)
@@ -39,15 +37,15 @@ export default function VerificationModal(
                 setCode("");
                 setError("");
                 setResendMessage("");
-                setIsLimitReached(externalLimitReached);
+                setIsBlocked(false);
             }
-        }, [isOpen, email, externalLimitReached]);
+        }, [isOpen, email]);
 
     if (!isOpen)
         return null;
 
     const handleVerify = async () => {
-        if (isLimitReached || isLoading)
+        if (isBlocked || isLoading)
             return;
 
         if (code.length !== 6)
@@ -66,6 +64,9 @@ export default function VerificationModal(
         } 
         catch (error)
         {
+            if (error instanceof ApiError && error.status === 429)
+                setIsBlocked(true);
+
             setError(
                 error instanceof Error
                 ? error.message
@@ -82,13 +83,6 @@ export default function VerificationModal(
         setCode("");
         setError("");
         setResendMessage("A new verification code has been sent.");
-    };
-
-    const handleLimitReached = () => {
-        setCode("");
-        setError("");
-        setResendMessage("");
-        setIsLimitReached(true);
     };
 
     return (
@@ -137,68 +131,49 @@ export default function VerificationModal(
                         </p>
                     </div>
 
-                    {isLimitReached ? (
-                        <div className="flex flex-col gap-4">
-                        <p className="text-sm text-red-400">
-                            Maximum OTP resend limit reached.
-                            Your unverified account has been deleted.
-                            Please sign up again.
-                        </p>
-
-                        <Link
-                            to="/signup"
-                            onClick={onClose}
-                            className="block w-full rounded-lg bg-blue-600 px-4 py-3 text-center font-semibold text-white hover:bg-blue-500"
-                        >
-                            Sign up again
-                        </Link>
-                    </div>
-                    ) : (
-                    <>
                         <OTPInput
                             value={code}
                             onChange={(value) => {
                                 setCode(value);
-                                setError("");
+                                if (!isBlocked)
+                                    setError("");
                                 setResendMessage("");
                                 }}
                             disabled={isLoading}
                         />
 
                         {error && (
-                            <p role="alert" className="text-sm text-red-400">
+                            <p role="alert" className="text-sm text-danger-text">
                             {error}
                             </p>
                         )}
 
                         {resendMessage && (
-                            <p role="status" className="text-sm text-green-400">
+                            <p role="status" className="text-sm text-success">
                             {resendMessage}
                             </p>
                         )}
 
-                        {autoSendError && (
-                            <p role="alert" className="text-sm text-red-400">
+                        {!error && autoSendError && (
+                            <p role="alert" className="text-sm text-danger-text">
                                 {autoSendError}
                             </p>
                         )}
                         <ResendOTP
                             onResend={onResend}
                             onResendSuccess={handleResendSuccess}
-                            onLimitReached={handleLimitReached}
-                            disabled={isLoading || isLimitReached}
+                            onError={setError}
+                            disabled={isLoading}
                         />
 
                         <button
                             type="button"
                             onClick={handleVerify}
-                            disabled={isLoading || isLimitReached}
-                            className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                            disabled={isLoading || isBlocked}
+                            className="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-text transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {isLoading ? "Verifying..." : "Verify"}
                         </button>
-                    </>
-                    )}
                 </div>
             </div>
         </div>

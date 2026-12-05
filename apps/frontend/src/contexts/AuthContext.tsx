@@ -27,16 +27,3 @@ export interface AuthContextType {
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null);
-
-
-/*
-  info : Pour bénéficier de toutes les possibilités du useState de React,
-    comme ca
-    setUser(updatedUser);
-    et 
-    setUser((previousUser) => ({
-      ...previousUser!,
-      username: "Mohcine",
-    }));
-    on a utlise : Dispatch<SetStateAction<User | null>>;
-*/

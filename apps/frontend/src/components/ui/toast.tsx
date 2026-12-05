@@ -3,18 +3,16 @@ import toast from "react-hot-toast";
 const toastOptions =
 {
     duration: 4000,
-    className: "!bg-[#111827] !text-white !border !border-[#374151]",
+    className: "!bg-card !text-text !border !border-border",
 };
 
 export const showToast = {
     success: (message: string) =>
         toast.success(message, toastOptions),
 
-    error: (message: string) =>
-        toast.error(message, toastOptions),
+    error: (message: string, id?: string) =>
+        toast.error(message, { ...toastOptions, id }),
 
     loading: (message: string) =>
         toast.loading(message, toastOptions),
-
-    //autre chose ... 
 };
