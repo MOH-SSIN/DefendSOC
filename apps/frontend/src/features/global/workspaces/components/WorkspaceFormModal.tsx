@@ -29,12 +29,10 @@ function WorkspaceFormModal({
 		workspace?.description ?? ""
 	);
 	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		setName(workspace?.name ?? "");
 		setDescription(workspace?.description ?? "");
-		setError(null);
 	}, [workspace]);
 
 	const isEditing = mode === "edit";
@@ -45,13 +43,12 @@ function WorkspaceFormModal({
 		const trimmedName = name.trim();
 
 		if (!trimmedName) {
-			setError("Workspace name is required.");
+			showToast.error("Workspace name is required.", "workspace-form");
 			return;
 		}
 
 		try {
 			setLoading(true);
-			setError(null);
 
 			if (isEditing && workspace) {
 				await updateWorkspace(workspace.id, {
@@ -72,8 +69,9 @@ function WorkspaceFormModal({
 			await onSaved();
 			onClose();
 		} catch (error) {
-			setError(
-				error instanceof Error ? error.message : "Something went wrong"
+			showToast.error(
+				error instanceof Error ? error.message : "Something went wrong",
+				"workspace-form"
 			);
 		} finally {
 			setLoading(false);
@@ -184,12 +182,6 @@ function WorkspaceFormModal({
 							{description.length}/255
 						</p>
 					</div>
-
-					{error && (
-						<p className="text-sm text-danger-text" role="alert">
-							{error}
-						</p>
-					)}
 
 					<div className="flex justify-end gap-3 pt-2">
 						<button

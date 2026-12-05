@@ -34,7 +34,10 @@ export class WorkspaceRolesGuard implements CanActivate {
         });
 
         if (!membership || membership.status !== 'ACTIVE') {
-            throw new NotFoundException(`Workspace with ID '${workspaceId}' not found.`);
+            throw new NotFoundException({
+                message: `Workspace with ID '${workspaceId}' not found.`,
+                code: 'WORKSPACE_ACCESS_REVOKED',
+            });
         }
 
         request.workspaceMember = membership;
