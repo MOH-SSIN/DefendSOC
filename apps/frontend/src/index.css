@@ -14,18 +14,29 @@
 
     /* ── Cards, modals, inputs ── */
     --color-card:          #0b0c24; /* bg-card: cards, dropdown menus */
+    --color-card-alt:      #0a0b22; /* bg-card-alt: filter bars, range selectors */
     --color-modal:         #0b0c24; /* bg-modal: every modal */
+    --color-dropdown:      #0d0f2a; /* bg-dropdown: popover menus, severity dropdown */
     --color-input:         #070818; /* bg-input: fields inside modals */
+    --color-input-alt:     #111336; /* bg-input-alt: datetime inputs, chart tooltips */
+    --color-expanded:      #080920; /* bg-expanded: expanded log row */
     --color-border:        #ffffff14; /* border-border: default hairline */
 
     /* ── Text ── */
     --color-text:          #e9ecff; /* text-text: titles, names, values */
+    --color-text-secondary:#d5d9f5; /* text-text-secondary: chart labels, log messages */
+    --color-text-soft:     #c4c9ec; /* text-text-soft: log body, docs body */
     --color-text-muted:    #9aa0c3; /* text-text-muted: descriptions */
+    --color-text-hint:     #8d93b8; /* text-text-hint: stat hints, percentages, tooltips */
     --color-text-faint:    #6b73a8; /* text-text-faint: placeholders, hints */
 
     /* ── Buttons ── */
     --color-primary:       #3b82f6; /* bg-primary: Save, Create, Send invite, active nav */
     --color-primary-hover: #2563eb; /* hover:bg-primary-hover */
+    --color-primary-light: #8fb4ff; /* text-primary-light: active tab text, doc links */
+    --color-primary-soft:  #bcd0ff; /* text-primary-soft: export button text */
+    --color-primary-pale:  #cfe0ff; /* text-primary-pale: code highlights, hover links */
+    --color-primary-border:#6d8cff; /* border-primary-border: glowing borders on primary elements */
     --color-danger:        #ff4d5e; /* bg-danger, border-danger: Delete, Remove, Cancel */
     --color-danger-text:   #ff7b88; /* text-danger-text: red labels, Logout */
 
@@ -37,6 +48,15 @@
     /* ── Status ── */
     --color-success:       #6fd9bb; /* resolved, accepted, active */
     --color-warning:       #ffa62b; /* pending, investigating */
+
+    /* ── Severity ── */
+    --color-sev-critical:  #ef4444; /* critical: rule_level 12-15 */
+    --color-sev-high:      #f97316; /* high: rule_level 8-11 */
+    --color-sev-medium:    #eab308; /* medium: rule_level 4-7 */
+    --color-sev-low:       #22c55e; /* low: rule_level 0-3 */
+
+    /* ── Chart misc ── */
+    --color-chart-empty:   #2a2f5c; /* empty bar / zero-count placeholder */
 
     /* ── Fonts ── */
     --font-sans: -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;

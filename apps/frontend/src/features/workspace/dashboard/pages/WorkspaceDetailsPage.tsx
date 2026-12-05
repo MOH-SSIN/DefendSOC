@@ -1,6 +1,6 @@
 import { useMemo, useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Calendar, Download } from "lucide-react";
+import { Calendar, Download, Shield } from "lucide-react";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import DataLoader from "@/components/ui/DataLoader";
 import DataError from "@/components/ui/DataError";
@@ -29,6 +29,13 @@ const RANGE_OPTIONS = [
     { label: "Custom", days: -1 },
 ];
 
+const SEVERITY_OPTIONS = [
+    { key: "critical", label: "Critical", cssVar: "--color-sev-critical" },
+    { key: "high", label: "High", cssVar: "--color-sev-high" },
+    { key: "medium", label: "Medium", cssVar: "--color-sev-medium" },
+    { key: "low", label: "Low", cssVar: "--color-sev-low" },
+] as const;
+
 function daysAgoISO(days: number): string {
     const d = new Date();
     d.setDate(d.getDate() - days);
@@ -53,6 +60,14 @@ export default function AlertGlobal() {
     const [rangeIdx, setRangeIdx] = useState(2);
     const [customFrom, setCustomFrom] = useState("");
     const [customTo, setCustomTo] = useState("");
+    const [severities, setSeverities] = useState<string[]>([]);
+    const [sevOpen, setSevOpen] = useState(false);
+
+    const toggleSeverity = useCallback((key: string) => {
+        setSeverities((prev) =>
+            prev.includes(key) ? prev.filter((s) => s !== key) : [...prev, key]
+        );
+    }, []);
 
     const isCustom = RANGE_OPTIONS[rangeIdx].days === -1;
 
@@ -72,15 +87,17 @@ export default function AlertGlobal() {
         };
     }, [rangeIdx, customFrom, customTo]);
 
+    const sevParam = severities.length ? severities : undefined;
+
     const { data, isError, isPending } = useQuery({
-        queryKey: ["dashboard", slug, dateFrom, dateTo],
-        queryFn: () => getDashboardStats(slug, dateFrom, dateTo),
+        queryKey: ["dashboard", slug, dateFrom, dateTo, severities],
+        queryFn: () => getDashboardStats(slug, dateFrom, dateTo, sevParam),
         refetchInterval: REFETCH_INTERVAL_MS,
     });
 
     const { data: timelineData } = useQuery({
-        queryKey: ["dashboard-timeline", slug, timelineDays, dateFrom, dateTo],
-        queryFn: () => getAlertTimeline(slug, timelineDays, dateFrom, dateTo),
+        queryKey: ["dashboard-timeline", slug, timelineDays, dateFrom, dateTo, severities],
+        queryFn: () => getAlertTimeline(slug, timelineDays, dateFrom, dateTo, sevParam),
         refetchInterval: REFETCH_INTERVAL_MS,
     });
 
@@ -130,16 +147,16 @@ export default function AlertGlobal() {
 
     return (
         <div className="w-full pt-8">
-            <p className="text-[13px] text-[#6b73a8]">{name} / Dashboard</p>
+            <p className="text-[13px] text-text-faint">{name} / Dashboard</p>
 
             <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div>
                     <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-white">Dashboard</h1>
-                    <p className="mb-6 text-[#9aa0c3]">Overview of the alerts collected from the machines connected to this workspace.</p>
+                    <p className="mb-6 text-text-muted">Overview of the alerts collected from the machines connected to this workspace.</p>
                 </div>
 
                 <div className="flex items-center gap-3 mt-2 flex-wrap">
-                    <div className="flex items-center rounded-[10px] border border-white/[0.08] bg-[#0a0b22] overflow-hidden">
+                    <div className="flex items-center rounded-[10px] border border-white/[0.08] bg-card-alt overflow-hidden">
                         {RANGE_OPTIONS.map((opt, i) => (
                             <button
                                 key={opt.label}
@@ -147,8 +164,8 @@ export default function AlertGlobal() {
                                 onClick={() => setRangeIdx(i)}
                                 className={`px-3 py-[7px] text-[12.5px] font-medium transition-colors whitespace-nowrap ${
                                     rangeIdx === i
-                                        ? "bg-[#3b82f6]/20 text-[#8fb4ff]"
-                                        : "text-[#6b73a8] hover:text-[#9aa0c3] hover:bg-white/[0.03]"
+                                        ? "bg-primary/20 text-primary-light"
+                                        : "text-text-faint hover:text-text-muted hover:bg-white/[0.03]"
                                 }`}
                             >
                                 {opt.label}
@@ -158,27 +175,81 @@ export default function AlertGlobal() {
 
                     {isCustom && (
                         <div className="flex items-center gap-2">
-                            <Calendar size={15} className="text-[#6b73a8]" strokeWidth={1.7} />
+                            <Calendar size={15} className="text-text-faint" strokeWidth={1.7} />
                             <input
                                 type="datetime-local"
                                 value={toLocalDatetime(customFrom)}
                                 onChange={(e) => setCustomFrom(e.target.value)}
-                                className="h-[34px] px-2.5 rounded-[8px] text-[12.5px] text-white bg-[#111336] border border-white/[0.08] focus:outline-none focus:border-[#3b82f6]/50 [color-scheme:dark]"
+                                className="h-[34px] px-2.5 rounded-[8px] text-[12.5px] text-white bg-input-alt border border-white/[0.08] focus:outline-none focus:border-primary/50 [color-scheme:dark]"
                             />
-                            <span className="text-[12px] text-[#6b73a8]">–</span>
+                            <span className="text-[12px] text-text-faint">–</span>
                             <input
                                 type="datetime-local"
                                 value={toLocalDatetime(customTo)}
                                 onChange={(e) => setCustomTo(e.target.value)}
-                                className="h-[34px] px-2.5 rounded-[8px] text-[12.5px] text-white bg-[#111336] border border-white/[0.08] focus:outline-none focus:border-[#3b82f6]/50 [color-scheme:dark]"
+                                className="h-[34px] px-2.5 rounded-[8px] text-[12.5px] text-white bg-input-alt border border-white/[0.08] focus:outline-none focus:border-primary/50 [color-scheme:dark]"
                             />
                         </div>
                     )}
 
+                    <div className="relative">
+                        <button
+                            type="button"
+                            onClick={() => setSevOpen((p) => !p)}
+                            className={`inline-flex items-center gap-2 h-[34px] px-3.5 rounded-[8px] font-semibold text-[12.5px] border transition-colors whitespace-nowrap ${
+                                severities.length
+                                    ? "text-primary-light bg-primary/20 border-primary-border/40"
+                                    : "text-text-faint bg-card-alt border-white/[0.08] hover:text-text-muted hover:bg-white/[0.03]"
+                            }`}
+                        >
+                            <Shield size={15} strokeWidth={1.7} />
+                            Severity{severities.length ? ` (${severities.length})` : ""}
+                        </button>
+                        {sevOpen && (
+                            <>
+                                <div className="fixed inset-0 z-10" onClick={() => setSevOpen(false)} />
+                                <div className="absolute right-0 top-[calc(100%+6px)] z-20 min-w-[160px] rounded-[10px] border border-white/[0.08] bg-dropdown p-1.5 shadow-xl">
+                                    {SEVERITY_OPTIONS.map((opt) => (
+                                        <button
+                                            key={opt.key}
+                                            type="button"
+                                            onClick={() => toggleSeverity(opt.key)}
+                                            className="flex w-full items-center gap-2.5 rounded-[6px] px-3 py-[7px] text-[12.5px] font-medium transition-colors hover:bg-white/[0.05]"
+                                        >
+                                            <span
+                                                className={`flex h-[16px] w-[16px] items-center justify-center rounded-[4px] border text-[10px] ${
+                                                    severities.includes(opt.key)
+                                                        ? "border-primary bg-primary/20 text-primary-light"
+                                                        : "border-white/[0.12] text-transparent"
+                                                }`}
+                                            >
+                                                {severities.includes(opt.key) ? "✓" : ""}
+                                            </span>
+                                            <span
+                                                className="h-2 w-2 rounded-full"
+                                                style={{ backgroundColor: `var(${opt.cssVar})` }}
+                                            />
+                                            <span className="text-text">{opt.label}</span>
+                                        </button>
+                                    ))}
+                                    {severities.length > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSeverities([])}
+                                            className="mt-1 w-full rounded-[6px] px-3 py-[6px] text-[11.5px] font-medium text-text-faint transition-colors hover:bg-white/[0.05] hover:text-text-muted"
+                                        >
+                                            Clear all
+                                        </button>
+                                    )}
+                                </div>
+                            </>
+                        )}
+                    </div>
+
                     <button
                         type="button"
                         onClick={handleExportCSV}
-                        className="inline-flex items-center gap-2 h-[34px] px-3.5 rounded-[8px] font-semibold text-[12.5px] text-[#bcd0ff] bg-[#3b82f6]/[0.12] border border-[#6d8cff]/[0.23] transition-colors hover:bg-[#3b82f6]/20 hover:border-[#6d8cff]/40 whitespace-nowrap"
+                        className="inline-flex items-center gap-2 h-[34px] px-3.5 rounded-[8px] font-semibold text-[12.5px] text-primary-soft bg-primary/[0.12] border border-primary-border/[0.23] transition-colors hover:bg-primary/20 hover:border-primary-border/40 whitespace-nowrap"
                     >
                         <Download size={15} strokeWidth={1.7} />
                         Export CSV
@@ -187,10 +258,10 @@ export default function AlertGlobal() {
             </div>
 
             <section aria-label="Alert statistics" className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-[18px]">
-                <StatCard label="Total alerts" icon="alert" color="#3b82f6" value={s.total} hint="awaiting triage" />
-                <StatCard label="False positives" icon="flag" color="#a78bfa" value={s.fp} hint="of all alerts" />
-                <StatCard label="Investigating" icon="eye" color="#ffa62b" value={s.inv} hint="Currently being handled" />
-                <StatCard label="Resolved" icon="ok" color="#6fd9bb" value={s.res} hint="of all alerts" />
+                <StatCard label="Total alerts" icon="alert" color="var(--color-primary)" value={s.total} hint="awaiting triage" />
+                <StatCard label="False positives" icon="flag" color="var(--color-role-admin)" value={s.fp} hint="of all alerts" />
+                <StatCard label="Investigating" icon="eye" color="var(--color-warning)" value={s.inv} hint="Currently being handled" />
+                <StatCard label="Resolved" icon="ok" color="var(--color-success)" value={s.res} hint="of all alerts" />
             </section>
 
             {timelineData && timelineData.timeline.length > 0 && (

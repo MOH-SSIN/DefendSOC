@@ -102,7 +102,7 @@ export default function LogDetailsPage() {
 
     return (
         <div className="w-full pt-8">
-            <p className="text-[13px] text-[#6b73a8]">{name} / Logs</p>
+            <p className="text-[13px] text-text-faint">{name} / Logs</p>
 
             <div className="flex items-center gap-[14px] flex-wrap">
                 <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-white">
@@ -110,8 +110,8 @@ export default function LogDetailsPage() {
                 </h1>
                 {data && (
                     <span className="
-                        text-[13px] font-bold text-[#ffa62b]
-                        bg-[#ffa62b1c] border border-[#ffa62b55]
+                        text-[13px] font-bold text-warning
+                        bg-warning/10 border border-warning/35
                         rounded-full px-3 py-[3px] mt-1
                     ">
                         {data.total.toLocaleString("en-US")} {data.total === 1 ? "event" : "events"}
@@ -119,7 +119,7 @@ export default function LogDetailsPage() {
                 )}
             </div>
 
-            <p className="mb-6 text-[#9aa0c3]">
+            <p className="mb-6 text-text-muted">
                 Raw events collected by the agents running on your machines. Click a row to see its details.
             </p>
 
