@@ -58,10 +58,12 @@ export class AuthService
         //Envoyer OTP par e-mail
         try
         {
-            await this.emailService.sendEmail(
-                user.email,//to
-                'Verify your email address',//subject
-                `Your verification code is ${otpCode} It expires in 2 minutes.`,//text
+            await this.emailService.sendCodeEmail(
+                user.email,
+                'Verify your email address',
+                'Thank you for creating a DefendSOC account. Use the code below to verify your email address.',
+                otpCode,
+                2,
             )
         }
         catch
@@ -247,10 +249,12 @@ export class AuthService
         )
         try
         {
-            await this.emailService.sendEmail(
+            await this.emailService.sendCodeEmail(
                 user.email,
                 'Your new email verification code',
-                `Your verification code is ${otpCode} It expires in 2 minutes.`,
+                'You asked for a new verification code. Use the code below to verify your email address.',
+                otpCode,
+                2,
             )
         }
         catch
@@ -288,10 +292,12 @@ export class AuthService
         
         try
         {
-            await this.emailService.sendEmail(
+            await this.emailService.sendCodeEmail(
                 user.email,
                 'Reset your password',
-                `Your password reset code is ${resetCode}. It expires in 10 minutes.`,
+                'We received a request to reset the password of your DefendSOC account. Use the code below to continue.',
+                resetCode,
+                10,
             );
         }
         catch(error)
