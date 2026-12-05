@@ -47,16 +47,8 @@ async function main() {
   const passwordHash = await bcrypt.hash('#Qwerty-12', 10);
 
   for (const user of SEED_USERS) {
-    await prisma.user.upsert({
-      where: { email: user.email },
-      update: {
-        username: user.username,
-        passwordHash,
-        avatarUrl: user.avatarUrl,
-        bio: user.bio,
-        isEmailVerified: true,
-      },
-      create: {
+    await prisma.user.create({
+      data: {
         id: user.id,
         username: user.username,
         email: user.email,

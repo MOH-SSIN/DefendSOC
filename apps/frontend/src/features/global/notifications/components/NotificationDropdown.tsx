@@ -4,10 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import type { AppNotification } from '../types/notification.types';
 import { groupNotifications } from '../utils/groupNotifications';
 import { NotificationItem } from './NotificationItem';
+import { markAllWithFeedback, type MarkNotificationAsRead } from '../utils/markNotificationsAsRead';
 
 interface NotificationDropdownProps {
   notifications: AppNotification[];
-  onMarkAsRead: (id: string) => Promise<void>;
+  onMarkAsRead: MarkNotificationAsRead;
   onClose: () => void;
 }
 
@@ -28,9 +29,7 @@ export function NotificationDropdown({
     if (notifications.length === 0 || isClearingAll) return;
     setIsClearingAll(true);
     try {
-      await Promise.allSettled(
-        notifications.map((item) => onMarkAsRead(item.id)),
-      );
+      await markAllWithFeedback(notifications.map((item) => item.id), onMarkAsRead);
     } finally {
       setIsClearingAll(false);
     }

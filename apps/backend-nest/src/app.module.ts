@@ -13,27 +13,32 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { FriendshipsModule } from './modules/friendships/friendships.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
-  imports: [
-    EventEmitterModule.forRoot(),
-    ConfigModule.forRoot({
-      isGlobal: true,
-      envFilePath: '../../.env',
-    }),
-    ScheduleModule.forRoot(),
-    PrismaModule,
-    AuthModule,
-    WorkspacesModule,
-    ChatModule,
-    FriendshipsModule,
-    NotificationsModule,
-    UsersModule,
-    EmailModule,
-    WorkspaceMembersModule,
-    InvitationsModule,
-  ],
-  controllers: [AppController],
-  providers: [],
+	imports: [
+		EventEmitterModule.forRoot(),
+		ConfigModule.forRoot({
+			isGlobal: true,
+			envFilePath: '../../.env',
+		}),
+		ThrottlerModule.forRoot({
+			throttlers: [{ ttl: 60_000, limit: 100 }],
+			errorMessage: 'Too many attempts. Please wait and try again.',
+		}),
+		ScheduleModule.forRoot(),
+		PrismaModule,
+		AuthModule,
+		WorkspacesModule,
+		ChatModule,
+		FriendshipsModule,
+		NotificationsModule,
+		UsersModule,
+		EmailModule,
+		WorkspaceMembersModule,
+		InvitationsModule,
+	],
+	controllers: [AppController],
+	providers: [],
 })
 export class AppModule {}

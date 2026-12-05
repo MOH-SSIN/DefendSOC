@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { getWorkspaces, deleteWorkspace } from "../services/workspace.service";
 
@@ -30,7 +30,6 @@ function WorkspacesPage() {
 	const [workspaceToEdit, setWorkspaceToEdit] =
 		useState<Workspace | null>(null);
 	const [deletingWorkspaceId, setDeletingWorkspaceId] = useState<string | null>(null);
-	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [workspaceToDelete, setWorkspaceToDelete] =
 		useState<Workspace | null>(null);
 	const [selectedWorkspaceId, setSelectedWorkspaceId] =
@@ -38,23 +37,30 @@ function WorkspacesPage() {
 	const [search, setSearch] = useState("");
 	const [roleFilter, setRoleFilter] = useState("ALL");
 
-	async function fetchWorkspaces() {
+	const hasLoaded = useRef(false);
+
+	const fetchWorkspaces = useCallback(async () => {
 		try {
 			setError(null);
 
 			const data = await getWorkspaces();
 
 			setWorkspaces(data.workspaces);
+			hasLoaded.current = true;
 		} catch (error) {
-			setError(
-				error instanceof Error ? error.message : "Something went wrong"
-			);
+			const message =
+				error instanceof Error ? error.message : "Something went wrong";
+
+			if (hasLoaded.current) {
+				showToast.error(message);
+			} else {
+				setError(message);
+			}
 		}
-	}
+	}, []);
 
 	async function handleWorkspaceDelete(workspaceId: string) {
 		try {
-			setDeleteError(null);
 			setDeletingWorkspaceId(workspaceId);
 
 			await deleteWorkspace(workspaceId);
@@ -67,7 +73,7 @@ function WorkspacesPage() {
 				)
 			);
 		} catch (error) {
-			setDeleteError(
+			showToast.error(
 				error instanceof Error ? error.message : "Something went wrong"
 			);
 		} finally {
@@ -86,7 +92,24 @@ function WorkspacesPage() {
 		}
 
 		loadWorkspaces();
-	}, []);
+	}, [fetchWorkspaces]);
+
+	useEffect(() => {
+		const handleWorkspacesUpdated = () => {
+			void fetchWorkspaces();
+		};
+
+		window.addEventListener(
+			"defendsoc:workspaces-updated",
+			handleWorkspacesUpdated
+		);
+		return () => {
+			window.removeEventListener(
+				"defendsoc:workspaces-updated",
+				handleWorkspacesUpdated
+			);
+		};
+	}, [fetchWorkspaces]);
 
 	const filteredWorkspaces = useMemo(() => {
 		const query = search.trim().toLowerCase();
@@ -148,12 +171,6 @@ function WorkspacesPage() {
 						onChange={setRoleFilter}
 					/>
 				</div>
-			)}
-
-			{deleteError && (
-				<p className="mb-4 text-sm text-danger-text">
-					{deleteError}
-				</p>
 			)}
 
 			{workspaces.length > 0 && filteredWorkspaces.length === 0 && (

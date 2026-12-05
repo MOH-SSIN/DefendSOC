@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useWorkspace } from "@/hooks/useWorkspace";
 
@@ -34,6 +34,8 @@ function InvitationsPage() {
 
 	const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
 
+	const hasLoaded = useRef(false);
+
 	const loadInvitations = useCallback(async () => {
 		try {
 			setError("");
@@ -43,12 +45,18 @@ function InvitationsPage() {
 
 			setInvitations(response.invitations);
 			setCount(response.count);
+			hasLoaded.current = true;
 		} catch (error) {
-			setError(
+			const message =
 				error instanceof Error
 					? error.message
-					: "Failed to load invitations."
-			);
+					: "Failed to load invitations.";
+
+			if (hasLoaded.current) {
+				showToast.error(message);
+			} else {
+				setError(message);
+			}
 		} finally {
 			setIsLoading(false);
 		}
@@ -59,7 +67,10 @@ function InvitationsPage() {
 	}, [loadInvitations]);
 
 	useEffect(() => {
-		const handleInvitationsUpdated = () => {
+		const handleInvitationsUpdated = (event: Event) => {
+			const detail = (event as CustomEvent<{ workspaceId?: string }>).detail;
+			if (detail?.workspaceId && detail.workspaceId !== workspace.id) return;
+
 			void loadInvitations();
 		};
 
@@ -73,7 +84,7 @@ function InvitationsPage() {
 				handleInvitationsUpdated
 			);
 		};
-	}, [loadInvitations]);
+	}, [loadInvitations, workspace.id]);
 
 	const handleSearchUsers = useCallback(
 		(query: string) => {
@@ -94,7 +105,7 @@ function InvitationsPage() {
 			showToast.success("Invitation cancelled successfully.");
 			await loadInvitations();
 		} catch (error) {
-			setError(
+			showToast.error(
 				error instanceof Error
 					? error.message
 					: "Failed to cancel invitation."

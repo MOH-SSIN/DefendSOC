@@ -35,6 +35,7 @@
     --color-primary-hover: #2563eb; /* hover:bg-primary-hover */
     --color-primary-light: #8fb4ff; /* text-primary-light: active tab text, doc links */
     --color-primary-soft:  #bcd0ff; /* text-primary-soft: export button text */
+    --color-primary-text:  #bcd0ff; /* text-primary-text: alias for primary-soft (shared) */
     --color-primary-pale:  #cfe0ff; /* text-primary-pale: code highlights, hover links */
     --color-primary-border:#6d8cff; /* border-primary-border: glowing borders on primary elements */
     --color-danger:        #ff4d5e; /* bg-danger, border-danger: Delete, Remove, Cancel */
@@ -59,7 +60,7 @@
     --color-chart-empty:   #2a2f5c; /* empty bar / zero-count placeholder */
 
     /* ── Fonts ── */
-    --font-sans: -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+    --font-sans: "Inter Variable", -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
     --font-mono: var(--font-sans);
 }
 

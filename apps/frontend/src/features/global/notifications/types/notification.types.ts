@@ -1,5 +1,6 @@
 export type NotificationType =
   | 'FRIEND_REQUEST'
+  | 'FRIEND_ACCEPTED'
   | 'WORKSPACE_INVITE'
   | 'WORKSPACE_INVITE_RESPONSE'
   | 'SOC_ALERT'
@@ -21,6 +22,7 @@ export interface AppNotification {
   message: string;
   isRead: boolean;
   link?: string | null;
+  workspaceId?: string | null;
   senderId?: string | null;
   referenceId?: string | null;
   invitationId?: string | null;

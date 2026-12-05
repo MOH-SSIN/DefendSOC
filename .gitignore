@@ -83,3 +83,4 @@ apps/backend-fastapi/seed.py
 # Uploaded User Files
 # =========================
 uploads
+*.tsbuildinfo

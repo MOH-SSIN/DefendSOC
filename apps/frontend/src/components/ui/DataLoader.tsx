@@ -8,17 +8,17 @@ export default function DataLoader({ message = "Loading data...", rows = 4 }: Pr
         <div className="w-full pt-6">
             <div className="flex items-center gap-3 mb-6">
                 <div className="relative h-9 w-9 flex items-center justify-center">
-                    <div className="absolute inset-0 rounded-full border-2 border-[#3b82f6]/20" />
-                    <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-[#3b82f6] animate-spin" />
+                    <div className="absolute inset-0 rounded-full border-2 border-primary/20" />
+                    <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-primary motion-safe:animate-spin" />
                 </div>
-                <p className="text-sm font-medium text-[#9aa0c3] animate-pulse">{message}</p>
+                <p className="text-sm font-medium text-text-muted">{message}</p>
             </div>
 
             <div className="space-y-3">
                 {Array.from({ length: rows }, (_, i) => (
                     <div
                         key={i}
-                        className="rounded-xl bg-[#0a0b22] border border-white/[0.06] p-4 animate-pulse"
+                        className="rounded-xl border border-border bg-card p-4 motion-safe:animate-pulse"
                         style={{ animationDelay: `${i * 100}ms` }}
                     >
                         <div className="flex items-center gap-4">

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MessageSquareLock } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { showToast } from '@/components/ui/toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useSocket } from '@/hooks/useSocket';
 import { isNotificationFromFriend } from '@/features/global/notifications/utils/groupNotifications';
@@ -24,13 +26,37 @@ export function DMPage() {
     refreshNotifications,
   } = useSocket();
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const [friends, setFriends] = useState<FriendEntry[]>([]);
   const [pendingRequests, setPendingRequests] = useState<FriendshipRecord[]>([]);
-  const [selectedFriend, setSelectedFriend] = useState<OperatorProfile | null>(
-    null,
-  );
   const [isLoading, setIsLoading] = useState(true);
+  const [rosterLoadFailed, setRosterLoadFailed] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  const requestedFriendId = searchParams.get('friendId')?.trim() ?? '';
+  const requestedFriendUsername =
+    searchParams.get('friendUsername')?.trim().toLowerCase() ?? '';
+
+  const selectedFriend = useMemo(() => {
+    if (requestedFriendId) {
+      return (
+        friends.find((entry) => entry.friend.id === requestedFriendId)?.friend ??
+        null
+      );
+    }
+
+    if (requestedFriendUsername) {
+      return (
+        friends.find(
+          (entry) =>
+            entry.friend.username.trim().toLowerCase() ===
+            requestedFriendUsername,
+        )?.friend ?? null
+      );
+    }
+
+    return null;
+  }, [friends, requestedFriendId, requestedFriendUsername]);
 
   const loadFriendsData = useCallback(
     async (silent = false) => {
@@ -44,12 +70,7 @@ export function DMPage() {
 
         setFriends(accepted);
         setPendingRequests(pending);
-
-        setSelectedFriend((current) => {
-          if (!current) return null;
-          const stillFriends = accepted.some((f) => f.friend.id === current.id);
-          return stillFriends ? current : null;
-        });
+        setRosterLoadFailed(false);
 
         const friendIds = accepted.map((entry) => entry.friend.id);
         if (friendIds.length > 0) {
@@ -57,6 +78,10 @@ export function DMPage() {
         }
       } catch (err) {
         console.error('Failed to sync DM roster:', err);
+        if (!silent) {
+          setRosterLoadFailed(true);
+          showToast.error(err instanceof Error ? err.message : 'Could not load your friends.', 'friends-roster');
+        }
       } finally {
         if (!silent) setIsLoading(false);
       }
@@ -113,11 +138,31 @@ export function DMPage() {
 
   const handleSelectFriend = useCallback(
     (friend: OperatorProfile) => {
-      setSelectedFriend(friend);
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.set('friendId', friend.id);
+          next.delete('friendUsername');
+          return next;
+        },
+        { replace: true },
+      );
       void markFriendMessagesAsRead(friend);
     },
-    [markFriendMessagesAsRead],
+    [markFriendMessagesAsRead, setSearchParams],
   );
+
+  const handleCloseFriend = useCallback(() => {
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('friendId');
+        next.delete('friendUsername');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [setSearchParams]);
 
   // If a message arrives while this friend's chat is already open, clear its notification immediately
   useEffect(() => {
@@ -198,6 +243,7 @@ export function DMPage() {
           selectedFriendId={selectedFriend?.id ?? null}
           unreadCountsByFriendId={unreadCountsByFriendId}
           isLoading={isLoading}
+          onRetryLoad={rosterLoadFailed ? () => void loadFriendsData(false) : undefined}
           onSelectFriend={handleSelectFriend}
           onOpenAddModal={() => setIsAddModalOpen(true)}
           onAcceptRequest={handleAcceptRequest}
@@ -216,7 +262,7 @@ export function DMPage() {
           }}
           friend={selectedFriend}
           isOnline={onlineUsers.has(selectedFriend.id)}
-          onBackMobile={() => setSelectedFriend(null)}
+          onBackMobile={handleCloseFriend}
         />
       ) : (
         <div className="hidden flex-1 flex-col items-center justify-center bg-[#080C14] text-slate-500 md:flex">

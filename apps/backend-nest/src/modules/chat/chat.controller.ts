@@ -17,6 +17,22 @@ import { ChatService } from './chat.service.js';
 export class ChatController {
   constructor(private readonly chatService: ChatService) {}
 
+  @Get('workspaces/:workspaceId/channels')
+  async getWorkspaceChannels(
+    @CurrentUser('userId') userId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+  ) {
+    return this.chatService.getWorkspaceChannels(workspaceId, userId);
+  }
+
+  @Get('workspaces/:workspaceId/members')
+  async getWorkspaceChatMembers(
+    @CurrentUser('userId') userId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+  ) {
+    return this.chatService.getWorkspaceChatMembers(workspaceId, userId);
+  }
+
   /**
    * GET /api/v1/chat/dm-chat-channel?targetId=<uuid>&workspaceId=<optional-uuid>
    * Resolves (or provisions) a 1-on-1 DIRECT channel and hydrates the latest 30 messages.

@@ -28,7 +28,7 @@ const roleStyles = {
 function WorkspaceCard({ workspace, onDelete, onEdit, onViewDetails, isDeleting }: WorkspaceCardProps) {
 
 	const navigate = useNavigate();
-	const role = workspace.members[0].role;
+	const role = workspace.members[0]?.role;
 	const status = workspace.members[0]?.status;
 	const isDisabled = status === "DISABLED";
 

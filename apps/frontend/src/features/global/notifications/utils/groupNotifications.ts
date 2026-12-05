@@ -19,17 +19,21 @@ export function extractSenderUsernameFromNotification(
   notification: AppNotification,
 ): string | null {
   if (notification.sender?.username) {
-    return notification.sender.username.trim().toLowerCase();
+    return notification.sender.username.trim();
   }
-  const match = notification.title?.match(/^new message from\s+(.+)$/i);
-  return match?.[1]?.trim().toLowerCase() ?? null;
+  // Saved acceptance notifications keep the username in the title.
+  const titlePattern = notification.type === 'FRIEND_ACCEPTED'
+    ? /^friend request accepted by\s+(.+)$/i
+    : /^(?:new|direct) message from\s+(.+)$/i;
+  const match = notification.title?.trim().match(titlePattern);
+  return match?.[1]?.trim() ?? null;
 }
 
 export function isNotificationFromFriend(
   notification: AppNotification,
   friend: { id: string; username: string },
 ): boolean {
-  if (!isChatMessageNotification(notification)) return false;
+  if (notification.workspaceId || !isChatMessageNotification(notification)) return false;
 
   const senderId = notification.senderId ?? notification.sender?.id;
   if (senderId && friend.id && senderId === friend.id) {
@@ -38,7 +42,7 @@ export function isNotificationFromFriend(
 
   const senderUsername = extractSenderUsernameFromNotification(notification);
   if (senderUsername && friend.username) {
-    return senderUsername === friend.username.trim().toLowerCase();
+    return senderUsername.toLowerCase() === friend.username.trim().toLowerCase();
   }
 
   return false;
@@ -46,22 +50,23 @@ export function isNotificationFromFriend(
 
 function getMessageGroupKey(notification: AppNotification): string | null {
   if (!isChatMessageNotification(notification)) return null;
+  const scope = notification.workspaceId ?? 'global';
 
-  // Prefer normalized username/title so DB-hydrated rows and live Socket.IO
-  // payloads from the same friend always merge into one single row.
+  // The username is available in both stored notifications and live payloads.
   const senderUsername = extractSenderUsernameFromNotification(notification);
   if (senderUsername) {
-    return `dm-user:${senderUsername}`;
+    const usernameKey = notification.workspaceId ? senderUsername : senderUsername.toLowerCase();
+    return `dm-user:${scope}:${usernameKey}`;
   }
 
   const senderId = notification.senderId ?? notification.sender?.id;
   if (senderId) {
-    return `dm-id:${senderId}`;
+    return `dm-id:${scope}:${senderId}`;
   }
 
   const normalizedTitle = (notification.title ?? '').trim().toLowerCase();
   if (normalizedTitle) {
-    return `dm-title:${normalizedTitle}`;
+    return `dm-title:${scope}:${normalizedTitle}`;
   }
 
   return null;

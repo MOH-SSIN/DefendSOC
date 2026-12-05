@@ -11,6 +11,7 @@ import {
 import { dmService } from '../services/friends-dms.service';
 import type { OperatorProfile } from '../types/friends-dms.types';
 import UserAvatar from '@/components/ui/UserAvatar';
+import { showToast } from '@/components/ui/toast';
 
 interface AddFriendModalProps {
   isOpen: boolean;
@@ -35,8 +36,6 @@ export function AddFriendModal({
   const [selectedUser, setSelectedUser] = useState<OperatorProfile | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -44,33 +43,37 @@ export function AddFriendModal({
       setInviteNote('');
       setResults([]);
       setSelectedUser(null);
-      setErrorMsg(null);
-      setSuccessMsg(null);
+      setIsSearching(false);
       return;
     }
 
     const trimmed = query.trim();
     if (!trimmed || selectedUser?.username === trimmed) {
       setResults([]);
+      setIsSearching(false);
       return;
     }
 
+    let cancelled = false;
     const timer = window.setTimeout(async () => {
       setIsSearching(true);
-      setErrorMsg(null);
       try {
         const users = await dmService.searchUser(trimmed);
-        setResults(users.filter((u) => u.id !== currentUserId));
+        if (!cancelled) setResults(users.filter((u) => u.id !== currentUserId));
       } catch (err) {
-        setErrorMsg(
-          err instanceof Error ? err.message : 'Failed to search operators',
-        );
+        if (!cancelled) {
+          setResults([]);
+          showToast.error(err instanceof Error ? err.message : 'Failed to search operators.', 'friend-search');
+        }
       } finally {
-        setIsSearching(false);
+        if (!cancelled) setIsSearching(false);
       }
     }, 300);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [query, isOpen, currentUserId, selectedUser]);
 
   if (!isOpen) return null;
@@ -80,20 +83,13 @@ export function AddFriendModal({
     if (!selectedUser || isSending) return;
 
     setIsSending(true);
-    setErrorMsg(null);
-    setSuccessMsg(null);
-
     try {
       await dmService.sendFriendRequest(selectedUser.id, inviteNote);
-      setSuccessMsg(`Encrypted roster request sent to ${selectedUser.username}.`);
+      showToast.success(`Friend request sent to ${selectedUser.username}.`);
       onRequestSent();
-      window.setTimeout(() => {
-        onClose();
-      }, 700);
+      onClose();
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Unable to send friend request',
-      );
+      showToast.error(err instanceof Error ? err.message : 'Unable to send friend request.');
     } finally {
       setIsSending(false);
     }
@@ -238,17 +234,6 @@ export function AddFriendModal({
               className="w-full rounded-xl border border-slate-800 bg-[#080C14] px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-cyan-500/50 focus:outline-none"
             />
           </div>
-
-          {errorMsg && (
-            <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
-              {errorMsg}
-            </p>
-          )}
-          {successMsg && (
-            <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
-              {successMsg}
-            </p>
-          )}
 
           <div className="flex justify-end gap-2 pt-1">
             <button

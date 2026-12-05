@@ -3,11 +3,12 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import type { Socket } from 'socket.io-client';
-import { getChatSocket } from '@/lib/socket';
+import { acquireChatSocket, releaseChatSocket } from '@/lib/socket';
 import { useAuth } from '@/hooks/useAuth';
 import type { AppNotification } from '@/features/global/notifications/types/notification.types';
 
@@ -28,8 +29,8 @@ export interface SocketContextValue {
   unreadCount: number;
   onlineUsers: Set<string>;
   checkOnlineUsers: (userIds: string[]) => void;
-  markNotificationAsRead: (id: string) => Promise<void>;
-  refreshNotifications: () => Promise<void>;
+  markNotificationAsRead: (id: string) => Promise<boolean>;
+  refreshNotifications: () => Promise<boolean>;
 }
 
 export const SocketContext = createContext<SocketContextValue | null>(null);
@@ -40,55 +41,56 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const [isConnected, setIsConnected] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [onlineUsers, setOnlineUsers] = useState<Set<string>>(new Set());
+  const pendingReads = useRef(new Map<string, Promise<boolean>>());
 
   const refreshNotifications = useCallback(async () => {
-    if (!user?.id) return;
+    if (!user?.id) return false;
     try {
       const res = await fetch('/api/v1/notifications/unread', {
         credentials: 'include',
       });
-      if (!res.ok) return;
+      if (!res.ok) return false;
       const json = await res.json();
-      const list = Array.isArray(json) ? json : (json?.data ?? []);
-      setNotifications(Array.isArray(list) ? list : []);
+      const list = Array.isArray(json) ? json : json?.data;
+      if (!Array.isArray(list)) return false;
+      setNotifications(list);
+      return true;
     } catch (err) {
       console.error('Failed to hydrate unread notifications:', err);
+      return false;
     }
   }, [user?.id]);
 
   const markNotificationAsRead = useCallback(
     async (id: string) => {
-      if (!id || id === 'undefined') return;
-
-      let removedItem: AppNotification | undefined;
-      setNotifications((prev) => {
-        removedItem = prev.find((n) => n.id === id);
-        return prev.filter((n) => n.id !== id);
-      });
+      if (!id || id === 'undefined') return false;
 
       if (id.startsWith('temp-')) {
         await refreshNotifications();
-        return;
+        return false;
       }
 
-      try {
-        const res = await fetch(`/api/v1/notifications/${id}/read`, {
-          method: 'PATCH',
-          credentials: 'include',
-        });
-        if (!res.ok && removedItem) {
-          setNotifications((prev) =>
-            prev.some((n) => n.id === id) ? prev : [removedItem!, ...prev],
-          );
+      const pending = pendingReads.current;
+      const existingRead = pending.get(id);
+      if (existingRead) return existingRead;
+
+      const read = (async () => {
+        try {
+          const res = await fetch(`/api/v1/notifications/${id}/read`, {
+            method: 'PATCH',
+            credentials: 'include',
+          });
+          if (!res.ok) return false;
+          setNotifications((items) => items.filter((item) => item.id !== id));
+          return true;
+        } catch (err) {
+          console.error('Failed to mark notification as read:', err);
+          return false;
         }
-      } catch (err) {
-        console.error('Failed to mark notification as read:', err);
-        if (removedItem) {
-          setNotifications((prev) =>
-            prev.some((n) => n.id === id) ? prev : [removedItem!, ...prev],
-          );
-        }
-      }
+      })().finally(() => pending.delete(id));
+
+      pending.set(id, read);
+      return read;
     },
     [refreshNotifications],
   );
@@ -149,7 +151,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const activeSocket = getChatSocket();
+    const activeSocket = acquireChatSocket(user.id);
     setSocket(activeSocket);
 
     const handleConnect = () => {
@@ -207,6 +209,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       type: string;
       senderId?: string;
       senderUsername?: string;
+      referenceId?: string;
     }) => {
       const usernameLower = payload.senderUsername?.toLowerCase();
 
@@ -225,7 +228,16 @@ export function SocketProvider({ children }: { children: ReactNode }) {
             (n.title?.toLowerCase().includes(usernameLower ?? '') ||
               n.message?.toLowerCase().includes(usernameLower ?? ''));
 
-          return !(matchesSenderId || matchesUsername);
+          const matchesReferenceId =
+            Boolean(payload.referenceId) &&
+            (n.invitationId === payload.referenceId ||
+              n.referenceId === payload.referenceId);
+
+          return !(
+            matchesSenderId ||
+            matchesUsername ||
+            matchesReferenceId
+          );
         }),
       );
     };
@@ -244,6 +256,19 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     const handleWorkspaceMemberSync = (payload: unknown) => {
       window.dispatchEvent(
         new CustomEvent('defendsoc:workspace-members-updated', {
+          detail: payload,
+        }),
+      );
+      window.dispatchEvent(
+        new CustomEvent('defendsoc:workspaces-updated', {
+          detail: payload,
+        }),
+      );
+    };
+
+    const handleWorkspaceInvitationSync = (payload: unknown) => {
+      window.dispatchEvent(
+        new CustomEvent('defendsoc:invitations-updated', {
           detail: payload,
         }),
       );
@@ -289,6 +314,10 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     activeSocket.on('friendship.changed', handleFriendshipSync);
     activeSocket.on('friendship.removed', handleFriendshipSync);
     activeSocket.on('workspace_member.updated', handleWorkspaceMemberSync);
+    activeSocket.on(
+      'workspace_invitation.updated',
+      handleWorkspaceInvitationSync,
+    );
     activeSocket.on('online_users_list', handleOnlineUsersList);
     activeSocket.on('presence.update', handlePresenceUpdate);
     activeSocket.on('dm.incoming', handleDmIncoming);
@@ -307,10 +336,14 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       activeSocket.off('friendship.changed', handleFriendshipSync);
       activeSocket.off('friendship.removed', handleFriendshipSync);
       activeSocket.off('workspace_member.updated', handleWorkspaceMemberSync);
+      activeSocket.off(
+        'workspace_invitation.updated',
+        handleWorkspaceInvitationSync,
+      );
       activeSocket.off('online_users_list', handleOnlineUsersList);
       activeSocket.off('presence.update', handlePresenceUpdate);
       activeSocket.off('dm.incoming', handleDmIncoming);
-      activeSocket.disconnect();
+      releaseChatSocket(activeSocket, user.id);
     };
   }, [user?.id, refreshNotifications]);
 

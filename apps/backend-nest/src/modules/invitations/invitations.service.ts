@@ -26,7 +26,7 @@ export class InvitationsService {
       error.code === 'P2002'
     ) {
       throw new ConflictException(
-        'This invitation conflicts with an existing invitation or SOC_ADMIN in this workspace.',
+        'This invitation conflicts with an existing invitation or SOC Admin in this workspace.',
       );
     }
     throw error;
@@ -66,7 +66,7 @@ export class InvitationsService {
 
     if (senderRole === 'SOC_ADMIN' && role !== 'ANALYST') {
       throw new ForbiddenException(
-        'SOC_ADMIN can only invite users as ANALYST.',
+        'SOC Admin can only invite users as ANALYST.',
       );
     }
 
@@ -87,7 +87,7 @@ export class InvitationsService {
 
     if (!targetUser) {
       throw new NotFoundException(
-        `User with identifier '${identifier}' does not exist.`,
+        'User not found.',
       );
     }
 
@@ -136,13 +136,12 @@ export class InvitationsService {
         where: {
           workspaceId,
           role: 'SOC_ADMIN',
-          status: 'PENDING',
         },
       });
 
       if (existingAdmin || pendingAdminInvitation) {
         throw new BadRequestException(
-          'A SOC_ADMIN already exists or has already been invited to this workspace.',
+          'A SOC Admin already exists or has already been invited to this workspace.',
         );
       }
     }
@@ -157,7 +156,6 @@ export class InvitationsService {
               senderUserId,
               role,
               message,
-              status: 'PENDING',
             },
             include: {
               invitedUser: {
@@ -195,6 +193,11 @@ export class InvitationsService {
         },
       });
 
+      this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_INVITATION_CHANGED, {
+        workspaceId,
+        action: 'created',
+      });
+
       return {
         message: 'Invitation sent successfully.',
         invitation,
@@ -208,7 +211,6 @@ export class InvitationsService {
     const invitations = await this.prisma.invitation.findMany({
       where: {
         invitedUserId: userId,
-        status: 'PENDING',
       },
       include: {
         workspace: {
@@ -249,6 +251,7 @@ export class InvitationsService {
             username: true,
             email: true,
             workspaceMembers: {
+              where: { workspaceId },
               select: {
                 workspaceId: true,
                 role: true,
@@ -280,7 +283,6 @@ export class InvitationsService {
             where: {
               id: invitationId,
               invitedUserId: userId,
-              status: 'PENDING',
             },
           });
 
@@ -298,6 +300,21 @@ export class InvitationsService {
               status: 'ACTIVE',
             },
           });
+
+          const channels = await tx.channel.findMany({
+            where: {
+              workspaceId: pendingInvitation.workspaceId,
+              type: 'PUBLIC',
+              isPrivate: false,
+            },
+            select: { id: true },
+          });
+          if (channels.length > 0) {
+            await tx.channelMember.createMany({
+              data: channels.map(({ id: channelId }) => ({ channelId, userId })),
+              skipDuplicates: true,
+            });
+          }
 
           await tx.notification.updateMany({
             where: {
@@ -327,6 +344,13 @@ export class InvitationsService {
           };
         });
 
+      this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_MEMBER_CHANGED, {
+        workspaceId: invitation.workspaceId,
+        targetUserId: userId,
+        action: 'created',
+        member: { status: membership.status },
+      });
+
       // Notify the workspace inviter in real time
       this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_CREATED, {
         targetUserId: invitation.senderUserId,
@@ -335,6 +359,17 @@ export class InvitationsService {
           senderId: userId,
           referenceId: invitation.workspaceId,
         },
+      });
+
+      this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_REMOVED, {
+        targetUserId: userId,
+        type: NotificationType.WORKSPACE_INVITE,
+        referenceId: invitationId,
+      });
+
+      this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_INVITATION_CHANGED, {
+        workspaceId: invitation.workspaceId,
+        action: 'accepted',
       });
 
       return {
@@ -361,7 +396,6 @@ export class InvitationsService {
           where: {
             id: invitationId,
             invitedUserId: userId,
-            status: 'PENDING',
           },
         });
 
@@ -409,6 +443,17 @@ export class InvitationsService {
       },
     });
 
+    this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_REMOVED, {
+      targetUserId: userId,
+      type: NotificationType.WORKSPACE_INVITE,
+      referenceId: invitationId,
+    });
+
+    this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_INVITATION_CHANGED, {
+      workspaceId: invitation.workspace.id,
+      action: 'rejected',
+    });
+
     return {
       message: 'Invitation rejected successfully.',
       invitation,
@@ -424,7 +469,6 @@ export class InvitationsService {
       where: {
         id: invitationId,
         workspaceId,
-        status: 'PENDING',
         ...(requesterRole === 'SOC_ADMIN' ? { role: 'ANALYST' } : {}),
       },
       select: {
@@ -442,7 +486,6 @@ export class InvitationsService {
         where: {
           id: invitationId,
           workspaceId,
-          status: 'PENDING',
           ...(requesterRole === 'SOC_ADMIN' ? { role: 'ANALYST' } : {}),
         },
       });
@@ -467,6 +510,11 @@ export class InvitationsService {
       referenceId: invitationId,
     });
 
+    this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_INVITATION_CHANGED, {
+      workspaceId,
+      action: 'cancelled',
+    });
+
     return {
       message: 'Invitation cancelled successfully.',
     };
@@ -479,7 +527,7 @@ export class InvitationsService {
   ) {
     const cleanQuery = searchQuery?.trim();
 
-    if (!cleanQuery) {
+    if (!cleanQuery || cleanQuery.length < 2) {
       return [];
     }
 
@@ -496,7 +544,6 @@ export class InvitationsService {
       this.prisma.invitation.findMany({
         where: {
           workspaceId,
-          status: 'PENDING',
         },
         select: {
           invitedUserId: true,

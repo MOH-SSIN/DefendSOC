@@ -69,21 +69,6 @@ export class UsersService {
         return user;
     }
 
-    async findAll(searchQuery?: string) {
-        return this.prisma.user.findMany(
-            {
-                where: searchQuery
-                    ? {
-                        OR: [
-                            { username: { contains: searchQuery, mode: 'insensitive' } },
-                            { email: { contains: searchQuery, mode: 'insensitive' } },
-                        ],
-                    }
-                    : undefined,
-                select: userPublicSelect,
-            });
-    }
-
     async findByIdForTwoFactor(userId: string) {
         return this.prisma.user.findUnique(
             {
@@ -140,7 +125,7 @@ export class UsersService {
     }
 
     //==================================================//
-    //                  REVOKEDTOKEN                    //
+    //         REVOKEDTOKEN AND DELETE                  //
     //==================================================//
 
     async isTokenRevoked(jti: string): Promise<boolean> {
@@ -169,6 +154,20 @@ export class UsersService {
     @Cron(CronExpression.EVERY_HOUR)
     async cleanExpiredTokens() {
         return this.deleteExpiredRevokedTokens();
+    }
+
+    @Cron(CronExpression.EVERY_HOUR)
+    async cleanUnverifiedUsers()
+    {
+        return this.prisma.user.deleteMany({
+            where: {
+                isEmailVerified: false,
+                createdAt:
+                {
+                    lte: new Date(Date.now() - 2 * 60 * 60 * 1000),
+                },
+            },
+        });
     }
 
     //==================================================//
@@ -226,17 +225,6 @@ export class UsersService {
             });
     }
 
-    async incrementOtpResendCount(userId: string) {
-        return this.prisma.user.update(
-            {
-                where: { id: userId },
-                data:
-                {
-                    otpResendCount: { increment: 1 },
-                },
-            });
-    }
-
     //==================================================//
     //                 FORGOT PASSWORD                  //
     //==================================================//
@@ -254,7 +242,6 @@ export class UsersService {
                 {
                     resetPasswordCode: codeHash,
                     resetPasswordExpiresAt: expiresAt,
-                    resetPasswordAttempts: 0,
                     resetPasswordLastSentAt: sentAt
                 }
             }
@@ -269,22 +256,9 @@ export class UsersService {
                 {
                     resetPasswordCode: null,
                     resetPasswordExpiresAt: null,
-                    resetPasswordAttempts: 0
                 }
             }
         )
-    }
-
-    async incrementPasswordResetAttempts(userId: string) {
-        return this.prisma.user.update(
-            {
-                where: { id: userId },
-                data:
-                {
-                    resetPasswordAttempts: { increment: 1 }
-                },
-            }
-        );
     }
 
     async updateForgotPassword(userId: string, passwordHash: string) {
@@ -296,42 +270,14 @@ export class UsersService {
                     passwordHash,
                     resetPasswordCode: null,
                     resetPasswordExpiresAt: null,
-                    resetPasswordAttempts: 0,
                 },
             }
         );
     }
 
-    async updatePasswordResetRequestLimit(
-        userId: string,
-        requestCount: number,
-        windowStartedAt: Date,
-    ) {
-        return this.prisma.user.update(
-            {
-                where: { id: userId },
-                data:
-                {
-                    resetPasswordRequestCount: requestCount,
-                    resetPasswordRequestWindowStartedAt: windowStartedAt,
-                }
-            });
-    }
-
     //==================================================//
     //      CREATION ET SUPPRESSION Dyal COMPTES        //
     //==================================================//
-
-    async deleteUnverifiedUser(userId: string) {
-        return this.prisma.user.deleteMany(
-            {
-                where:
-                {
-                    id: userId,
-                    isEmailVerified: false,
-                }
-            });
-    }
 
     async create(
         data: SignupDto,
@@ -626,8 +572,7 @@ export class UsersService {
                     otpExpiresAt,
                     otpLastSentAt: nowDate,
                     otpFailedAttempts: 0,
-                    otpBlockedUntil: null,
-                    otpResendCount: 0
+                    otpBlockedUntil: null
                 }
             }
         )
@@ -640,9 +585,8 @@ export class UsersService {
                 `Your verification code is ${otpCode} It expires in 2 minutes.`,
             )
         }
-        catch (error) {
-            console.error('Failed to send email change OTP:', error);
-
+        catch (error) 
+        {
             await this.clearOtp(userId);
 
             throw new HttpException('Unable to send the verification email. Please try again.',
@@ -758,7 +702,6 @@ export class UsersService {
                     otpLastSentAt: null,
                     otpFailedAttempts: 0,
                     otpBlockedUntil: null,
-                    otpResendCount: 0,
                 }
             }
         );
@@ -769,9 +712,12 @@ export class UsersService {
     //  search for a user
     async searchUsers(searchQuery: string, excludedUserIds: string[] = []) {
         const cleanQuery = searchQuery?.trim(); // Guard
-        if (!cleanQuery) {
+        if (!cleanQuery  || cleanQuery.length < 2) {
             return [];
         }
+
+        const escapedQuery = cleanQuery.replace(/[\\%_]/g, '\\$&');
+
         return await this.prisma.user.findMany({
             where: {
                 AND: [
@@ -779,13 +725,13 @@ export class UsersService {
                         OR: [
                             {
                                 username: {
-                                    contains: cleanQuery,
+                                    contains: escapedQuery,
                                     mode: 'insensitive',
                                 },
                             },
                             {
                                 email: {
-                                    contains: cleanQuery,
+                                    contains: escapedQuery,
                                     mode: 'insensitive',
                                 },
                             },
@@ -802,7 +748,6 @@ export class UsersService {
                 email: true,
                 avatarUrl: true,
                 bio: true,
-                isEmailVerified: true,
             },
             take: 10, // to prevent massive payloads (10 is a reasonable limit for a dropdown search)
             orderBy: {

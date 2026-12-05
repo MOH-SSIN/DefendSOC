@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { DEFAULT_WORKSPACE_CHANNEL } from '../chat/default-channel.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
 import * as path from 'node:path';
@@ -59,10 +60,7 @@ export class WorkspacesService {
                 const errorBody = await response.text();
                 throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`)
             }
-
-            console.log('Successfully registered auth-token with FastAPI');
         } catch (error) {
-            console.error('Failed to sync auth-token with FastAPI:', (error as Error).message);
             throw new InternalServerErrorException('Failed to initialize workspace ingestion service.');
         }
     }
@@ -76,27 +74,37 @@ export class WorkspacesService {
         }
 
         try {
-            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
-                method: 'DELETE',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'authorization': 'Bearer ' + internalSecret,
-                },
-                body: JSON.stringify({
-                    authToken: authToken,
-                }),
-            });
+            // const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
+            //     method: 'DELETE',
+            //     headers: {
+            //         'Content-Type': 'application/json',
+            //         'authorization': 'Bearer ' + internalSecret,
+            //     },
+            //     body: JSON.stringify({
+            //         authToken: authToken,
+            //     }),
+            // });
 
-            if (!response.ok) {
-                const errorBody = await response.text();
-                throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`);
-            }
-
-            console.log('Successfully notified FastAPI to purge logs for auth-token');
+            // if (!response.ok) {
+            //     const errorBody = await response.text();
+            //     throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`);
+            // }
         } catch (error) {
-            console.error('Failed to sync workspace deletion with FastAPI:', (error as Error).message);
             throw new InternalServerErrorException('Failed to clean up workspace ingestion data.');
         }
+    }
+
+    private async cleanupTokenWithRetry(authToken: string) {
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+                await this.removeTokenFromFastApi(authToken);
+                return;
+            } catch {
+                if (attempt < 3) {
+                    await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+                }
+            }
+        } 
     }
 
     async create(userId: string, dto: CreateWorkspaceDto) {
@@ -104,9 +112,10 @@ export class WorkspacesService {
         const slug = this.generateWorkspaceSlug(dto.name);
         const authToken = this.generateAuthToken();
 
-        // await this.sendTokenToFastApi(authToken);
-
+        
         try {
+            // await this.sendTokenToFastApi(authToken);
+
             const result = await this.prisma.$transaction(async (tx) => {
     
                 const workspace = await tx.workspace.create({
@@ -127,6 +136,15 @@ export class WorkspacesService {
                         status: 'ACTIVE',
                     },
                 });
+
+                await tx.channel.create({
+                    data: {
+                        workspaceId: workspace.id,
+                        name: DEFAULT_WORKSPACE_CHANNEL,
+                        type: 'PUBLIC',
+                        members: { create: { userId } },
+                    },
+                });
     
                 return workspace;
             });
@@ -135,11 +153,9 @@ export class WorkspacesService {
                 message: 'Workspace successfully created',
                 workspace: result,
             };
-        } catch (dbError) {
-            // await this.removeTokenFromFastApi(authToken).catch((err) =>
-            //     console.error('Failed to rollback token in FastAPI:', err),
-            // );
-            throw dbError;
+        } catch (error) {
+            await this.cleanupTokenWithRetry(authToken);
+            throw error;
         }
     }
 
@@ -269,7 +285,7 @@ export class WorkspacesService {
             throw new NotFoundException('Workspace not found');
         }
 
-        // await this.removeTokenFromFastApi(workspace.authToken);
+        await this.removeTokenFromFastApi(workspace.authToken);
 
         try {
 
@@ -316,7 +332,6 @@ export class WorkspacesService {
 
             return scriptTemplate;
         } catch (error) {
-            console.log('Failed to read or parse script template:', (error as Error).message);
             throw new InternalServerErrorException('Could not generate ingestion script.');
         }
     }

@@ -4,6 +4,30 @@ This project has been created as part of the 42 curriculum by bcahfi [, manter[,
 
 creating a centralized web application. In the real world, firewalls control network traffic, and an IDS acts like a security camera detecting suspicious activity. Our dashboard will be the single "pane of glass" that aggregates and visualizes all this security data for an analyst.
 
+## DefendSOC design system
+
+The custom design system is a Web minor candidate worth one point under §IV.1 of the ft_transcendence v21.2 subject. Its shared UI gives SOC Chat, Members, Invitations, and the other DefendSOC screens a consistent visual language.
+
+- [Tailwind theme](apps/frontend/src/index.css) defines the dark workspace surfaces, muted and primary text, blue actions, and success, warning, and danger colors. Role indicators use amber for Owner, violet for SOC Admin, and cyan for Analyst. Connection and role badges also show text labels.
+- Inter Variable is the application font. Lucide supplies the common icon style. Keep visible labels or accessible names on actions and hide decorative icons from assistive technology.
+- Reuse the [shared UI components](apps/frontend/src/components/ui/) for common controls and states, and use the theme tokens when styling a new screen.
+
+| Reusable component | Example screens |
+|---|---|
+| Button | SOC Chat composer, workspace invitations, member role dialog |
+| Badge | SOC Chat connection status and Members status and role cells |
+| Avatar | Workspace top bar and account profile |
+| UserAvatar | SOC Chat messages and Friends & DMs |
+| ConfirmDialog | Workspaces and Members |
+| DataError | Workspace dashboard and log details |
+| DataLoader | Workspace dashboard and log details |
+| FilterDropdown | Workspaces and workspace logs |
+| Logo | Public landing page and global sidebar |
+| SearchBar | Workspaces, Members, and workspace logs |
+| TypingIndicator | SOC Chat and Friends & DMs |
+
+For the evaluation, open SOC Chat, Members, and Invitations to show the same controls and role colors in use. The module point is subject to evaluator validation.
+
 ```text
 DefendSOC/
 ├── .git/

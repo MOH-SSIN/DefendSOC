@@ -1,4 +1,6 @@
 import { X } from "lucide-react";
+import Button from "@/components/ui/Button";
+import WorkspaceRoleBadge from "@/features/workspace/components/WorkspaceRoleBadge";
 
 import type { Invitation } from "../types/workspace-invitations.types";
 
@@ -8,33 +10,18 @@ interface InvitationCardProps {
 }
 
 function getRelativeTime(date: string): string {
-    const now = new Date();
-    const createdAt = new Date(date);
-
     const diffInSeconds = Math.floor(
-        (now.getTime() - createdAt.getTime()) / 1000
+        (Date.now() - new Date(date).getTime()) / 1000
     );
 
     const minutes = Math.floor(diffInSeconds / 60);
     const hours = Math.floor(diffInSeconds / 3600);
     const days = Math.floor(diffInSeconds / 86400);
 
-    if (minutes < 1) {
-        return "Just now";
-    }
-
-    if (minutes < 60) {
-        return `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
-    }
-
-    if (hours < 24) {
-        return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
-    }
-
-    if (days === 1) {
-        return "Yesterday";
-    }
-
+    if (minutes < 1) return "Just now";
+    if (minutes < 60) return `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
+    if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+    if (days === 1) return "Yesterday";
     return `${days} days ago`;
 }
 
@@ -57,7 +44,7 @@ function InvitationCard({
                 p-4 sm:grid-cols-2 sm:gap-6 sm:p-5
                 lg:grid-cols-[1.1fr_1.4fr_1fr_auto]
                 lg:gap-6 lg:px-[26px] lg:py-[22px]
-                transition-colors hover:border-t-[#6d8cff44]
+                transition-colors hover:border-t-primary/30
             "
         >
             {/* Sender */}
@@ -89,7 +76,7 @@ function InvitationCard({
                     {invitation.invitedUser.username}
                 </span>
 
-                <span className="truncate text-[13px] text-[#e9ecff80]">
+                <span className="truncate text-[13px] text-text-muted">
                     {invitation.invitedUser.email}
                 </span>
             </div>
@@ -100,16 +87,7 @@ function InvitationCard({
                     Joining as
                 </span>
 
-                <span
-                    className={`
-                        text-sm font-bold tracking-[0.06em]
-                        ${invitation.role === "SOC_ADMIN"
-                            ? "text-role-admin"
-                            : "text-role-analyst"}
-                    `}
-                >
-                    {invitation.role}
-                </span>
+                <WorkspaceRoleBadge role={invitation.role} />
 
                 <span className="text-[13px] text-text-muted">
                     {sentAt}
@@ -117,22 +95,14 @@ function InvitationCard({
             </div>
 
             {/* Cancel button */}
-            <button
-                type="button"
+            <Button
+                variant="danger"
                 onClick={() => onCancel(invitation.id)}
-                className="
-                    inline-flex h-[38px] w-full cursor-pointer
-                    items-center justify-center gap-2 whitespace-nowrap
-                    rounded-[10px] border border-danger/20
-                    bg-transparent px-4 text-[13.5px] font-semibold
-                    text-danger-text transition-colors
-                    hover:border-danger/35 hover:bg-danger/10
-                    sm:col-span-2 lg:col-span-1 lg:w-auto
-                "
+                className="h-[38px] w-full whitespace-nowrap px-4 sm:col-span-2 lg:col-span-1 lg:w-auto"
             >
-                <X size={16} />
+                <X size={16} aria-hidden="true" />
                 Cancel invitation
-            </button>
+            </Button>
         </article>
     );
 }
