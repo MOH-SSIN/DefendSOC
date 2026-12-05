@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { X, CalendarDays, UserRound, Mail } from "lucide-react";
 
+import { showToast } from "@/components/ui/toast";
 import { getWorkspaceDetails } from "../services/workspace.service";
 import type { WorkspaceDetails, WorkspaceRole } from "../types/workspace.types";
 
@@ -24,7 +25,6 @@ function WorkspaceDetailsModal({
 }: WorkspaceDetailsModalProps) {
 	const [workspace, setWorkspace] = useState<WorkspaceDetails | null>(null);
 	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -32,7 +32,6 @@ function WorkspaceDetailsModal({
 		async function fetchDetails() {
 			try {
 			setLoading(true);
-			setError(null);
 
 			const data = await getWorkspaceDetails(workspaceId);
 
@@ -41,11 +40,13 @@ function WorkspaceDetailsModal({
 			}
 			} catch (error) {
 				if (!cancelled) {
-					setError(
-					error instanceof Error
-						? error.message
-						: "Something went wrong"
+					showToast.error(
+						error instanceof Error
+							? error.message
+							: "Something went wrong",
+						"workspace-details-load"
 					);
+					onClose();
 				}
 			} finally {
 				if (!cancelled) {
@@ -108,10 +109,6 @@ function WorkspaceDetailsModal({
 				{loading ? (
 					<p className="py-10 text-center text-sm text-text-muted">
 						Loading workspace details...
-					</p>
-				) : error ? (
-					<p className="py-6 text-sm text-danger-text" role="alert">
-						{error}
 					</p>
 				) : workspace ? (
 					<>
