@@ -13,7 +13,7 @@ interface Props {
     timeline: TimelinePoint[];
 }
 
-const ACCENT = "#3b82f6";
+const ACCENT = "var(--color-primary)";
 
 function formatDate(iso: string): string {
     const d = new Date(iso + "T00:00:00");
@@ -59,26 +59,26 @@ export default function AlertTimelineCard({ timeline }: Props) {
                     />
                     <XAxis
                         dataKey="date"
-                        tick={{ fill: "#6b73a8", fontSize: 11 }}
+                        tick={{ fill: "var(--color-text-faint)", fontSize: 11 }}
                         axisLine={false}
                         tickLine={false}
                         interval="preserveStartEnd"
                     />
                     <YAxis
-                        tick={{ fill: "#6b73a8", fontSize: 11 }}
+                        tick={{ fill: "var(--color-text-faint)", fontSize: 11 }}
                         axisLine={false}
                         tickLine={false}
                         allowDecimals={false}
                     />
                     <Tooltip
                         contentStyle={{
-                            background: "#111336",
+                            background: "var(--color-input-alt)",
                             border: "1px solid rgba(255,255,255,0.1)",
                             borderRadius: 10,
                             fontSize: 13,
-                            color: "#d5d9f5",
+                            color: "var(--color-text-secondary)",
                         }}
-                        labelStyle={{ color: "#8d93b8", marginBottom: 4 }}
+                        labelStyle={{ color: "var(--color-text-hint)", marginBottom: 4 }}
                         formatter={(value) => [String(value), "Alerts"]}
                     />
                     <Area
@@ -91,7 +91,7 @@ export default function AlertTimelineCard({ timeline }: Props) {
                         activeDot={{
                             r: 5,
                             fill: ACCENT,
-                            stroke: "#0a0b22",
+                            stroke: "var(--color-card-alt)",
                             strokeWidth: 2,
                         }}
                     />

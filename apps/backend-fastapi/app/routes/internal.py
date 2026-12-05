@@ -4,7 +4,7 @@ from sqlmodel import Session, select
 from common.db import get_session
 from common.models import AuthToken
 
-from ..dependencies import require_internal
+from ..dependencies import evict_user, require_internal
 
 router = APIRouter(prefix="/api/internal", dependencies=[Depends(require_internal)])
 
@@ -33,3 +33,11 @@ def delete_auth_token(payload: dict, session: Session = Depends(get_session)):
     session.delete(obj)
     session.commit()
     return {"status": "deleted"}
+
+
+@router.post("/evict-membership")
+def evict_membership(payload: dict):
+    user_id = payload.get("userId")
+    if not isinstance(user_id, str) or not user_id:
+        raise HTTPException(status_code=422, detail="userId is required")
+    return {"status": "evicted", "count": evict_user(user_id)}

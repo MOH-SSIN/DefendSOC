@@ -41,7 +41,7 @@ export default function LogRow({ log }: { log: LogEntry }) {
     return (
         <>
             <tr
-                className="cursor-pointer transition-colors hover:bg-white/[0.03] data-[expanded=true]:bg-[#3b82f60f]"
+                className="cursor-pointer transition-colors hover:bg-white/[0.03] data-[expanded=true]:bg-primary/[0.06]"
                 tabIndex={0}
                 data-expanded={expanded}
                 aria-expanded={expanded}
@@ -53,9 +53,9 @@ export default function LogRow({ log }: { log: LogEntry }) {
                     }
                 }}
             >
-                <td className="px-[18px] py-[13px] border-b border-white/[0.05] font-mono text-[12.5px] text-[#c4c9ec] whitespace-nowrap align-middle">
+                <td className="px-[18px] py-[13px] border-b border-white/[0.05] font-mono text-[12.5px] text-text-soft whitespace-nowrap align-middle">
                     {time}
-                    <small className="block text-[11.5px] text-[#6b73a8]">{date}</small>
+                    <small className="block text-[11.5px] text-text-faint">{date}</small>
                 </td>
 
                 <td className="px-[18px] py-[13px] border-b border-white/[0.05] font-mono text-sm font-semibold whitespace-nowrap align-middle">
@@ -63,12 +63,12 @@ export default function LogRow({ log }: { log: LogEntry }) {
                 </td>
 
                 {/* Type */}
-                <td className="px-[18px] py-[13px] border-b border-white/[0.05] text-sm text-[#c4c9ec] whitespace-nowrap align-middle">
+                <td className="px-[18px] py-[13px] border-b border-white/[0.05] text-sm text-text-soft whitespace-nowrap align-middle">
                     {log.event_type ?? "—"}
                 </td>
 
                 {/* Message */}
-                <td className="px-[18px] py-[13px] border-b border-white/[0.05] text-sm text-[#d5d9f5] max-w-[420px] overflow-hidden text-ellipsis whitespace-nowrap align-middle"
+                <td className="px-[18px] py-[13px] border-b border-white/[0.05] text-sm text-text-secondary max-w-[420px] overflow-hidden text-ellipsis whitespace-nowrap align-middle"
                     title={log.full_log ?? ""}
                 >
                     {log.full_log ?? "—"}
@@ -77,13 +77,13 @@ export default function LogRow({ log }: { log: LogEntry }) {
                 <td className="px-[18px] py-[13px] border-b border-white/[0.05] align-middle">
                     <ChevronDown
                         size={16}
-                        className={`text-[#6b73a8] transition-transform ${expanded ? "rotate-180" : ""}`}
+                        className={`text-text-faint transition-transform ${expanded ? "rotate-180" : ""}`}
                     />
                 </td>
             </tr>
 
             {expanded && (
-                <tr className="bg-[#080920]">
+                <tr className="bg-expanded">
                     <td colSpan={5} className="p-0">
                         <div className="grid grid-cols-[260px_1fr] gap-6 p-5 max-[860px]:grid-cols-1">
                             {/* Key-value pairs */}
@@ -100,10 +100,10 @@ export default function LogRow({ log }: { log: LogEntry }) {
                                     ["Location", log.location ?? "—"],
                                 ] as const).map(([k, v]) => (
                                     <div key={k} className="flex flex-col">
-                                        <span className="text-[11px] tracking-[0.14em] uppercase font-semibold text-[#6b73a8]">
+                                        <span className="text-[11px] tracking-[0.14em] uppercase font-semibold text-text-faint">
                                             {k}
                                         </span>
-                                        <b className="text-[13.5px] font-medium text-[#e9ecff] break-all">
+                                        <b className="text-[13.5px] font-medium text-text break-all">
                                             {v}
                                         </b>
                                     </div>
@@ -111,8 +111,8 @@ export default function LogRow({ log }: { log: LogEntry }) {
                             </div>
 
                             <pre className="
-                                m-0 p-[14px_16px] rounded-xl bg-[#050514]
-                                border border-white/[0.08] text-[#c4c9ec]
+                                m-0 p-[14px_16px] rounded-xl bg-page
+                                border border-white/[0.08] text-text-soft
                                 overflow-auto max-h-[240px] whitespace-pre-wrap
                                 break-words font-mono text-[12.5px]
                             ">
