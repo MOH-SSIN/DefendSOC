@@ -12,7 +12,7 @@ import TriageCard from "../components/TriageCard";
 import { getDashboardStats, getAlertTimeline } from "../services/dashboard.service";
 import type { stats } from "../types/dashboard.types";
 
-const REFETCH_INTERVAL_MS = 30_000;
+const REFETCH_INTERVAL_MS = 15_000;
 
 const PALETTE = [
     "#60a5fa", "#f59e0b", "#f87171", "#a78bfa", "#34d399",

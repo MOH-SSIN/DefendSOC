@@ -9,7 +9,7 @@ import LogsTable from "../components/LogsTable";
 import type { LogsQueryParams } from "../types/logs.types";
 
 const PER_PAGE = 15;
-const REFETCH_INTERVAL_MS = 30_000;
+const REFETCH_INTERVAL_MS = 15_000;
 
 function useDebounce(value: string, ms: number): string {
     const [debounced, setDebounced] = useState(value);
@@ -56,7 +56,7 @@ export default function LogDetailsPage() {
     const { data: filters } = useQuery({
         queryKey: ["logs-filters", slug],
         queryFn: () => getLogFilters(slug),
-        staleTime: 60_000,
+        staleTime: 30_000,
     });
 
     const resetPage = useCallback(() => setPage(1), []);

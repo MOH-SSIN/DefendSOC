@@ -27,6 +27,13 @@ def _cache_get(key: str) -> WorkspaceCtx | None:
     return ctx
 
 
+def evict_user(user_id: str) -> int:
+    keys = [k for k, (ctx, _) in _auth_cache.items() if ctx.user_id == user_id]
+    for k in keys:
+        del _auth_cache[k]
+    return len(keys)
+
+
 def _cache_set(key: str, ctx: WorkspaceCtx) -> None:
     if len(_auth_cache) >= AUTH_CACHE_MAX_SIZE:
         now = time.monotonic()
@@ -71,12 +78,15 @@ async def require_workspace_access(
     if resp.status_code == 401:
         raise HTTPException(status_code=401, detail="Invalid access token")
     if resp.status_code == 403:
-        raise HTTPException(status_code=403, detail="Not a workspace member")
+        raise HTTPException(
+            status_code=403,
+            detail={"message": "Not a workspace member", "code": "WORKSPACE_ACCESS_REVOKED"},
+        )
     if resp.status_code != 200:
         raise HTTPException(status_code=502, detail="Authorization service error")
 
     data = resp.json()
-    ctx = WorkspaceCtx(auth_token=data["authToken"], role=data["role"])
+    ctx = WorkspaceCtx(auth_token=data["authToken"], role=data["role"], user_id=data.get("userId"))
     _cache_set(cache_key, ctx)
     return ctx
 
@@ -88,3 +98,4 @@ def token_id_for(session: Session, auth_token: str) -> int:
     if tid is None:
         raise HTTPException(status_code=404, detail="Workspace not provisioned")
     return tid
+
