@@ -5,10 +5,18 @@ import {
 	UserRoundCog,
 	LogOut,
 	Mail,
+	Bell,
 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
+import { useSocket } from "@/hooks/useSocket";
+import { getMyPendingInvitations } from "@/features/global/invitations/services/invitation.service";
+import {
+	isChatMessageNotification,
+	extractSenderUsernameFromNotification,
+} from "@/features/global/notifications/utils/groupNotifications";
 
 const navigationItems = [
 	{
@@ -20,6 +28,11 @@ const navigationItems = [
 		label: "Friends & DMs",
 		path: "/friends-dms",
 		icon: MessageSquare,
+	},
+	{
+		label: "All Notifications",
+		path: "/all-notifications",
+		icon: Bell,
 	},
 	{
 		label: "Invitations",
@@ -46,6 +59,35 @@ const inactiveClasses =
 export default function GlobalSidebar() {
 	const navigate = useNavigate();
 	const { logout } = useAuth();
+	const { notifications, unreadCount } = useSocket();
+	const [pendingInvitationCount, setPendingInvitationCount] = useState(0);
+
+	const refreshPendingInvitations = useCallback(async () => {
+		try {
+			const response = await getMyPendingInvitations();
+			setPendingInvitationCount(response.count ?? response.invitations.length);
+		} catch (error) {
+			console.error("Failed to load pending invitation count:", error);
+		}
+	}, []);
+
+	useEffect(() => {
+		void refreshPendingInvitations();
+		window.addEventListener("defendsoc:invitations-updated", refreshPendingInvitations);
+		return () => window.removeEventListener("defendsoc:invitations-updated", refreshPendingInvitations);
+	}, [refreshPendingInvitations]);
+
+	const unreadMessageSenders = useMemo(() => {
+		const senders = new Set<string>();
+		for (const notification of notifications) {
+			if (notification.isRead || notification.workspaceId || !isChatMessageNotification(notification)) continue;
+			const senderId = notification.senderId ?? notification.sender?.id;
+			const senderUsername = extractSenderUsernameFromNotification(notification)?.toLowerCase();
+			const senderKey = senderId ? `id:${senderId}` : senderUsername ? `username:${senderUsername}` : `notification:${notification.id}`;
+			senders.add(senderKey);
+		}
+		return senders.size;
+	}, [notifications]);
 
 	const handleLogout = async () => {
 		await logout();
@@ -85,6 +127,17 @@ export default function GlobalSidebar() {
 							<span className="max-[860px]:hidden">
 								{item.label}
 							</span>
+							{((item.path === "/friends-dms" && unreadMessageSenders > 0) ||
+								(item.path === "/invitations" && pendingInvitationCount > 0) ||
+								(item.path === "/all-notifications" && unreadCount > 0)) && (
+								<span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white max-[860px]:absolute max-[860px]:top-1 max-[860px]:right-1">
+									{item.path === "/friends-dms"
+										? unreadMessageSenders
+										: item.path === "/invitations"
+											? pendingInvitationCount
+											: unreadCount}
+								</span>
+							)}
 						</NavLink>
 					)
 				})}

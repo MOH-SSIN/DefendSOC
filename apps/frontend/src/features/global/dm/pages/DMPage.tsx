@@ -239,6 +239,7 @@ export function DMPage() {
           currentUserId={user.id}
           friends={friends}
           pendingRequests={pendingRequests}
+          initialTab={searchParams.get('tab') === 'pending' ? 'PENDING' : 'FRIENDS'}
           onlineUsers={onlineUsers}
           selectedFriendId={selectedFriend?.id ?? null}
           unreadCountsByFriendId={unreadCountsByFriendId}

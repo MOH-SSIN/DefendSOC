@@ -65,7 +65,6 @@ export default function MessageInput({
         </Button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 px-1 text-xs text-text-muted sm:mt-2">
-        <p className="hidden sm:block">Enter to send · Shift+Enter for a new line</p>
         {nearLimit && (
           <span className={`ml-auto pt-1 tabular-nums sm:pt-0 ${value.length === MESSAGE_LIMIT ? 'text-warning' : ''}`}>
             {value.length} / {MESSAGE_LIMIT} characters

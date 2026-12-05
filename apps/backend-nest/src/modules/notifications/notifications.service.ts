@@ -57,6 +57,13 @@ export class NotificationsService {
     });
   }
 
+  async getAllNotifications(userId: string) {
+    return this.prisma.notification.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+  }
+
   async markAsRead(userId: string, notificationId: string) {
     const existing = await this.prisma.notification.findFirst({
       where: { id: notificationId, userId },

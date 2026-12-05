@@ -1,4 +1,5 @@
 import type { AppNotification } from '../types/notification.types';
+import { apiFetch } from '@/lib/api';
 
 const API_BASE = '/api/v1/notifications';
 
@@ -8,21 +9,14 @@ interface ApiResponse<T> {
 }
 
 export const notificationService = {
+  async getAll(): Promise<AppNotification[]> {
+    const payload = await apiFetch<ApiResponse<AppNotification[]> | AppNotification[]>(`${API_BASE}/all`);
+    if (Array.isArray(payload)) return payload;
+    return Array.isArray(payload.data) ? payload.data : [];
+  },
+
   async getUnread(): Promise<AppNotification[]> {
-    const response = await fetch(`${API_BASE}/unread`, {
-      method: 'GET',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch unread notifications');
-    }
-
-    const payload: ApiResponse<AppNotification[]> | AppNotification[] =
-      await response.json();
+    const payload = await apiFetch<ApiResponse<AppNotification[]> | AppNotification[]>(`${API_BASE}/unread`);
 
     // Supports both raw array responses and { data, success } wrapped responses
     if (Array.isArray(payload)) {
@@ -32,16 +26,8 @@ export const notificationService = {
   },
 
   async markAsRead(notificationId: string): Promise<void> {
-    const response = await fetch(`${API_BASE}/${notificationId}/read`, {
+    await apiFetch<ApiResponse<AppNotification>>(`${API_BASE}/${encodeURIComponent(notificationId)}/read`, {
       method: 'PATCH',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      },
     });
-
-    if (!response.ok) {
-      throw new Error('Failed to mark notification as read');
-    }
   },
 };

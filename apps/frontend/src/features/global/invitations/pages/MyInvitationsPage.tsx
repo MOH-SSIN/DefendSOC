@@ -30,10 +30,19 @@ function MyInvitationsPage() {
 
     useEffect(() => {
         void loadInvitations();
+
+        const handleInvitationUpdate = () => {
+            void loadInvitations();
+        };
+        window.addEventListener("defendsoc:invitations-updated", handleInvitationUpdate);
+        return () => {
+            window.removeEventListener("defendsoc:invitations-updated", handleInvitationUpdate);
+        };
     }, [loadInvitations]);
 
     const handleResolved = (invitationId: string, action: "accept" | "reject") => {
         setInvitations((prev) => prev.filter((inv) => inv.id !== invitationId));
+        window.dispatchEvent(new CustomEvent("defendsoc:invitations-updated"));
 
         if (action === "accept") {
             showToast.success("Invitation accepted. You joined the workspace.");

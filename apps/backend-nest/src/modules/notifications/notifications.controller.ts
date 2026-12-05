@@ -17,6 +17,14 @@ export class NotificationsController {
         return { success: true, data: notifications };
     }
 
+    @Get('all')
+    async getAll(
+        @CurrentUser('userId') userId: string
+    ) {
+        const notifications = await this.notificationsService.getAllNotifications(userId);
+        return { success: true, data: notifications };
+    }
+
     // =================== MARK NOTIFICATION AS READ =================
     @Patch(':id/read')
     async markAsRead(

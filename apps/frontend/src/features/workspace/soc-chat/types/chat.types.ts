@@ -6,7 +6,7 @@ export interface WorkspaceChannel {
   name: string | null;
 }
 
-export type WorkspaceChatMember = Pick<OperatorProfile, 'id' | 'username' | 'avatarUrl'> & {
+export type WorkspaceChatMember = Pick<OperatorProfile, 'id' | 'username' | 'avatarUrl' | 'bio'> & {
   role: WorkspaceRole;
 };
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Check,
   Clock,
@@ -22,6 +22,7 @@ interface FriendsSidebarProps {
   currentUserId: string;
   friends: FriendEntry[];
   pendingRequests: FriendshipRecord[];
+  initialTab?: 'FRIENDS' | 'PENDING';
   onlineUsers: Set<string>;
   selectedFriendId: string | null;
   unreadCountsByFriendId: Record<string, number>;
@@ -38,6 +39,7 @@ export function FriendsSidebar({
   currentUserId,
   friends,
   pendingRequests,
+  initialTab = 'FRIENDS',
   onlineUsers,
   selectedFriendId,
   unreadCountsByFriendId,
@@ -49,11 +51,15 @@ export function FriendsSidebar({
   onRejectRequest,
   onCancelOrRemove,
 }: FriendsSidebarProps) {
-  const [activeTab, setActiveTab] = useState<'FRIENDS' | 'PENDING'>('FRIENDS');
+  const [activeTab, setActiveTab] = useState<'FRIENDS' | 'PENDING'>(initialTab);
   const [filterText, setFilterText] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const normalizedUserId = currentUserId?.trim();
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   const inboundRequests = pendingRequests.filter((r) => {
     const receiverId = r.receiverId ?? r.receiver?.id;

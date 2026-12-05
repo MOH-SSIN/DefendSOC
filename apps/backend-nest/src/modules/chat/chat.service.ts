@@ -78,7 +78,7 @@ export class ChatService {
       orderBy: { user: { username: 'asc' } },
       select: {
         role: true,
-        user: { select: { id: true, username: true, avatarUrl: true } },
+        user: { select: { id: true, username: true, avatarUrl: true, bio: true } },
       },
     });
     return { members: members.map(({ role, user }) => ({ ...user, role })) };

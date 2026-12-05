@@ -55,3 +55,21 @@
         @apply bg-page text-text font-sans;
     }
 }
+
+@layer components {
+    @media (hover: hover) and (pointer: fine) {
+        .member-actions-trigger {
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .group\/member:hover .member-actions-trigger,
+        .group\/member:focus-within .member-actions-trigger,
+        .member-actions-trigger[aria-expanded="true"] {
+            visibility: visible;
+            opacity: 1;
+            pointer-events: auto;
+        }
+    }
+}
