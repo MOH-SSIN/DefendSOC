@@ -598,10 +598,12 @@ export class UsersService {
         //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
         try
         {
-            await this.emailService.sendEmail(
+            await this.emailService.sendCodeEmail(
                 dto.newEmail,
                 'Verify your new email address',
-                `Your verification code is ${otpCode} It expires in 2 minutes.`,
+                'You asked to change the email address of your DefendSOC account. Use the code below to confirm this new address.',
+                otpCode,
+                2,
             )
         }
         catch (error) 
