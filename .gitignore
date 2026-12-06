@@ -39,11 +39,6 @@ packages/database-nest/generated/client-nestjs/
 packages/database-nest/node_modules/
 packages/database-nest/.env
 
-# Ignore the generated Prisma client to prevent massive Git diffs
-packages/database-fast/generated/client-fastapi/
-packages/database-fast/node_modules/
-packages/database-fast/.env
-
 # Ignore compiled NestJS and React outputs
 apps/backend-nest/dist/
 apps/frontend/dist/

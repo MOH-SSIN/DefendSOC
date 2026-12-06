@@ -24,6 +24,15 @@ export function setSessionExpiredHandler(handler: (() => void) | null)
     onSessionExpired = handler;
 }
 
+export const WORKSPACE_ACCESS_REVOKED = "WORKSPACE_ACCESS_REVOKED";
+
+let onWorkspaceAccessRevoked: (() => void) | null = null;
+
+export function setWorkspaceAccessRevokedHandler(handler: (() => void) | null)
+{
+    onWorkspaceAccessRevoked = handler;
+}
+
 export async function apiFetch<T>(
 	url: string,
 	options: RequestInit = {}
@@ -47,7 +56,8 @@ export async function apiFetch<T>(
 
 if (!response.ok)
 {
-    const errorData = await response.json().catch(() => null);
+    const raw = await response.json().catch(() => null);
+    const errorData = raw?.detail && typeof raw.detail === "object" ? raw.detail : raw;
     const message = errorData?.message;
 
     if(
@@ -55,6 +65,12 @@ if (!response.ok)
         !url.includes("/auth/login")
     )
         onSessionExpired?.();
+
+    if (errorData?.code === WORKSPACE_ACCESS_REVOKED && onWorkspaceAccessRevoked)
+    {
+        onWorkspaceAccessRevoked();
+        return new Promise<T>(() => {});
+    }
 
     throw new ApiError(
         Array.isArray(message)

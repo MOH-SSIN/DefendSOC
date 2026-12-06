@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useWorkspace } from "@/hooks/useWorkspace";
 
@@ -30,33 +30,27 @@ function InvitationsPage() {
 	const [count, setCount] = useState(0);
 
 	const [isLoading, setIsLoading] = useState(true);
-	const [error, setError] = useState("");
+	const [loadFailed, setLoadFailed] = useState(false);
 
 	const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
 
-	const hasLoaded = useRef(false);
-
 	const loadInvitations = useCallback(async () => {
 		try {
-			setError("");
+			setLoadFailed(false);
 
 			const response: GetWorkspaceInvitationsResponse =
 				await getWorkspaceInvitations(workspace.id);
 
 			setInvitations(response.invitations);
 			setCount(response.count);
-			hasLoaded.current = true;
 		} catch (error) {
-			const message =
+			setLoadFailed(true);
+			showToast.error(
 				error instanceof Error
 					? error.message
-					: "Failed to load invitations.";
-
-			if (hasLoaded.current) {
-				showToast.error(message);
-			} else {
-				setError(message);
-			}
+					: "Failed to load invitations.",
+				"workspace-invitations-load"
+			);
 		} finally {
 			setIsLoading(false);
 		}
@@ -146,11 +140,7 @@ return (
             <p className="text-sm text-text-muted">
                 Loading invitations...
             </p>
-        ) : error ? (
-            <p className="text-sm text-danger-text">
-                {error}
-            </p>
-        ) : invitations.length === 0 ? (
+        ) : loadFailed ? null : invitations.length === 0 ? (
             <div className="mx-auto max-w-[1040px] rounded-2xl border-2 border-dashed border-[#3a4a8c] px-5 py-[60px] text-center text-text-muted">
                 <h2 className="mb-1 text-lg font-bold text-text">
                     No pending invitations

@@ -9,7 +9,6 @@ type ChangeableRole = Exclude<WorkspaceRole, "OWNER">;
 interface ChangeRoleModalProps {
     member: WorkspaceMember | null;
     loading: boolean;
-    error: string;
     onClose: () => void;
     onConfirm: (newRole: ChangeableRole) => void;
 }
@@ -17,7 +16,6 @@ interface ChangeRoleModalProps {
 function ChangeRoleModal({
     member,
     loading,
-    error,
     onClose,
     onConfirm,
 }: ChangeRoleModalProps) {
@@ -86,12 +84,6 @@ function ChangeRoleModal({
                         <option value="ANALYST">Analyst</option>
                     </select>
                 </div>
-
-                {error && (
-                    <p className="mt-4 text-sm text-danger-text">
-                        {error}
-                    </p>
-                )}
 
                 <div className="mt-6 flex justify-end gap-3">
                     <Button
