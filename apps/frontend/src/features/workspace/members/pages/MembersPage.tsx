@@ -27,11 +27,10 @@ function MembersPage() {
 
 	const [members, setMembers] = useState<WorkspaceMember[]>([]);
 	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState("");
+	const [loadFailed, setLoadFailed] = useState(false);
 
 	const [selectedMember, setSelectedMember] = useState<WorkspaceMember | null>(null);
     const [actionLoading, setActionLoading] = useState(false);
-    const [actionError, setActionError] = useState("");
 
     const [searchQuery, setSearchQuery] = useState("");
 
@@ -50,16 +49,18 @@ function MembersPage() {
 		async function fetchMembers() {
 			try {
 				setLoading(true);
-				setError("");
+				setLoadFailed(false);
 
 				const response = await getWorkspaceMembers(workspace.id);
 
 				setMembers(response.members);
 			} catch (error) {
-				setError(
+				setLoadFailed(true);
+				showToast.error(
 					error instanceof Error
 						? error.message
-						: "Failed to fetch workspace members."
+						: "Failed to fetch workspace members.",
+					"workspace-members-load"
 				);
 			} finally {
 				setLoading(false);
@@ -77,12 +78,13 @@ function MembersPage() {
 			try {
 				const response = await getWorkspaceMembers(workspace.id);
 				setMembers(response.members);
-				setError("");
+				setLoadFailed(false);
 			} catch (error) {
 				showToast.error(
 					error instanceof Error
 						? error.message
-						: "Failed to refresh workspace members."
+						: "Failed to refresh workspace members.",
+					"workspace-members-load"
 				);
 			}
 		};
@@ -115,7 +117,6 @@ function MembersPage() {
 
         try {
             setActionLoading(true);
-            setActionError("");
 
             const newStatus =
                 member.status === "ACTIVE" ? "DISABLED" : "ACTIVE";
@@ -152,7 +153,6 @@ function MembersPage() {
     }
 
     function handleDelete(member: WorkspaceMember) {
-        setActionError("");
         setSelectedMember(member);
     }
 
@@ -163,7 +163,6 @@ function MembersPage() {
 
         try {
             setActionLoading(true);
-            setActionError("");
 
             await removeWorkspaceMember(
                 workspace.id,
@@ -214,7 +213,6 @@ function MembersPage() {
     };
 
     function handleChangeRole(member: WorkspaceMember) {
-        setActionError("");
         setSelectedRoleMember(member);
     }
 
@@ -225,7 +223,6 @@ function MembersPage() {
 
         try {
             setActionLoading(true);
-            setActionError("");
 
             const response = await updateWorkspaceMember(
                 workspace.id,
@@ -245,7 +242,7 @@ function MembersPage() {
 
             setSelectedRoleMember(null);
         } catch (error) {
-            setActionError(
+            showToast.error(
                 error instanceof Error
                     ? error.message
                     : "Failed to update member role."
@@ -258,7 +255,6 @@ function MembersPage() {
     function handleCancelRoleChange() {
         if (!actionLoading) {
             setSelectedRoleMember(null);
-            setActionError("");
         }
     }
 
@@ -290,11 +286,7 @@ function MembersPage() {
 				<p className="text-sm text-text-muted">
 					Loading members...
 				</p>
-			) : error ? (
-				<p className="text-sm text-danger-text">
-					{error}
-				</p>
-			) : (
+			) : loadFailed ? null : (
 				<MembersTable
 					members={filteredMembers}
 					showRole={showRole}
@@ -320,7 +312,6 @@ function MembersPage() {
                 <ChangeRoleModal
                     member={selectedRoleMember}
                     loading={actionLoading}
-                    error={actionError}
                     onClose={handleCancelRoleChange}
                     onConfirm={handleConfirmRoleChange}
                 />

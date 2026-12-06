@@ -40,14 +40,20 @@ export class ChatService {
   private async requireActiveWorkspaceMember(
     workspaceId: string,
     userId: string,
-    forbiddenMessage = 'You must be an active member of this workspace.',
+    forbiddenMessage?: string,
   ) {
     const member = await this.prisma.workspaceMember.findUnique({
       where: { userId_workspaceId: { userId, workspaceId } },
       select: { status: true, role: true },
     });
     if (member?.status !== WorkspaceMemberStatus.ACTIVE) {
-      throw new ForbiddenException(forbiddenMessage);
+      // Default case = the caller lost access -> tagged so the frontend can redirect.
+      throw new ForbiddenException(
+        forbiddenMessage ?? {
+          message: 'You must be an active member of this workspace.',
+          code: 'WORKSPACE_ACCESS_REVOKED',
+        },
+      );
     }
     return member;
   }

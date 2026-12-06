@@ -2,8 +2,10 @@ import { Outlet, useMatch } from "react-router-dom";
 
 import WorkspaceSidebar from "@/features/workspace/components/WorkspaceSidebar";
 import WorkspaceTopbar from "@/features/workspace/components/WorkspaceTopbar";
+import { useWorkspaceAccessGuard } from "@/hooks/useWorkspaceAccessGuard";
 
 export default function WorkspaceLayout() {
+	useWorkspaceAccessGuard();
 	const isChat = useMatch("/workspaces/:workspaceSlug/soc-chat") !== null;
 
 	return (

@@ -8,6 +8,7 @@ import type {
 } from "../types/workspace-invitations.types";
 
 import UserAvatar from "@/components/ui/UserAvatar";
+import { showToast } from "@/components/ui/toast";
 
 type WorkspaceRole = "OWNER" | "SOC_ADMIN";
 
@@ -37,7 +38,6 @@ function InviteMemberModal({
     const [searchError, setSearchError] = useState("");
 
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [submitError, setSubmitError] = useState("");
 
     const showRoleSelector = workspaceRole === "OWNER";
 
@@ -69,11 +69,12 @@ function InviteMemberModal({
                 }
             } catch (error) {
                 if (!ignore) {
-                    setSearchError(
+                    const message =
                         error instanceof Error
                             ? error.message
-                            : "Failed to search users."
-                    );
+                            : "Failed to search users.";
+                    setSearchError(message);
+                    showToast.error(message, "invite-search");
                 }
             } finally {
                 if (!ignore) {
@@ -100,7 +101,6 @@ function InviteMemberModal({
             setHasSearched(false);
             setSearchError("");
             setIsSubmitting(false);
-            setSubmitError("");
         }
     }, [isOpen]);
 
@@ -113,13 +113,11 @@ function InviteMemberModal({
         setSearchQuery("");
         setSuggestions([]);
         setSearchError("");
-        setSubmitError("");
     }
 
     function handleRemoveUser() {
         setSelectedUser(null);
         setSearchQuery("");
-        setSubmitError("");
     }
 
     async function handleSubmit() {
@@ -128,7 +126,6 @@ function InviteMemberModal({
         }
 
         setIsSubmitting(true);
-        setSubmitError("");
 
         try {
             await onSendInvitation({
@@ -139,10 +136,11 @@ function InviteMemberModal({
 
             onClose();
         } catch (error) {
-            setSubmitError(
+            showToast.error(
                 error instanceof Error
                     ? error.message
-                    : "Failed to send invitation."
+                    : "Failed to send invitation.",
+                "invite-send"
             );
         } finally {
             setIsSubmitting(false);
@@ -310,12 +308,6 @@ function InviteMemberModal({
                             {/* Search messages */}
                             {!isSearching && searchQuery.trim().length >= 2 && (
                                 <>
-                                    {searchError && (
-                                        <p className="mt-2 text-xs text-danger-text">
-                                            {searchError}
-                                        </p>
-                                    )}
-
                                     {!searchError &&
                                         hasSearched &&
                                         suggestions.length === 0 && (
@@ -424,13 +416,6 @@ function InviteMemberModal({
                         {message.length}/255
                     </p>
                 </div>
-
-                {/* Submission error */}
-                {submitError && (
-                    <p className="mb-4 text-sm text-danger-text">
-                        {submitError}
-                    </p>
-                )}
 
                 {/* Footer */}
                 <div className="flex justify-end gap-3">

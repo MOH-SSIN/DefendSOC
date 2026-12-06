@@ -100,8 +100,7 @@ DefendSOC/
 │   ├── wazuh-manager/                  # Containerized Threat Detection Engine
 │   └── nginx/                          # Gateway Configuration & SSL Certificates
 ├── packages/
-│   ├── database-nest/                  # Prisma Schema for database-nest
-│   └── database-fast/                  # Shared Schema definitions for database-fastapi
+│   └── database-nest/                  # Prisma Schema for database-nest
 ├── docker-compose.yml                  # Unified Production Stack Orchestrator
 ├── Makefile                            # Single-command dev ops execution (`make up`)
 └── package.json                        # Monorepo root (pnpm workspace)

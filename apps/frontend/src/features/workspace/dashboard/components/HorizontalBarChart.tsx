@@ -31,7 +31,7 @@ export default function HorizontalBarChart({ types, total }: AlertsByTypeCardPro
                 >
                     <XAxis
                         type="number"
-                        tick={{ fill: "#6b73a8", fontSize: 12 }}
+                        tick={{ fill: "var(--color-text-faint)", fontSize: 12 }}
                         axisLine={false}
                         tickLine={false}
                     />
@@ -39,18 +39,18 @@ export default function HorizontalBarChart({ types, total }: AlertsByTypeCardPro
                         type="category"
                         dataKey="name"
                         width={130}
-                        tick={{ fill: "#d5d9f5", fontSize: 13 }}
+                        tick={{ fill: "var(--color-text-secondary)", fontSize: 13 }}
                         axisLine={false}
                         tickLine={false}
                     />
                     <Tooltip
                         cursor={{ fill: "rgba(255,255,255,0.04)" }}
                         contentStyle={{
-                            background: "#111336",
+                            background: "var(--color-input-alt)",
                             border: "1px solid rgba(255,255,255,0.1)",
                             borderRadius: 10,
                             fontSize: 13,
-                            color: "#d5d9f5",
+                            color: "var(--color-text-secondary)",
                         }}
                         formatter={(value) => [fmt(Number(value)), "Alerts"]}
                     />
@@ -82,15 +82,15 @@ export default function HorizontalBarChart({ types, total }: AlertsByTypeCardPro
                     >
                         <i
                             className="size-3 rounded-[4px]"
-                            style={{ background: t.count ? t.color : "#2a2f5c" }}
+                            style={{ background: t.count ? t.color : "var(--color-chart-empty)" }}
                         />
-                        <span className={`font-medium ${t.count ? "text-[#d5d9f5]" : "text-faint"}`}>
+                        <span className={`font-medium ${t.count ? "text-text-secondary" : "text-faint"}`}>
                             {t.name}
                         </span>
                         <span className={`font-bold tabular-nums ${t.count ? "" : "text-faint"}`}>
                             {fmt(t.count)}
                         </span>
-                        <span className="text-right text-[13px] text-[#8d93b8] tabular-nums">
+                        <span className="text-right text-[13px] text-text-hint tabular-nums">
                             {percent(t.count, total)}%
                         </span>
                     </li>

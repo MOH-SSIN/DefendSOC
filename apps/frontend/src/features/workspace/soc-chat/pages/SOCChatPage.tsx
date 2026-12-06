@@ -1,14 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { ChevronDown, Hash, Loader2, Users } from 'lucide-react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import Button from '@/components/ui/Button';
 import { showToast } from '@/components/ui/toast';
 import { dmService } from '@/features/global/dm/services/friends-dms.service';
 import { useAuth } from '@/hooks/useAuth';
 import { useSocket } from '@/hooks/useSocket';
 import { useWorkspace } from '@/hooks/useWorkspace';
-import { ApiError } from '@/lib/api';
 import ChannelList from '../components/ChannelList';
 import WorkspaceConversation from '../components/WorkspaceConversation';
 import WorkspaceMemberList from '../components/WorkspaceMemberList';
@@ -18,7 +17,6 @@ function SOCChatPage() {
   const { id: workspaceId, name } = useWorkspace();
   const { user } = useAuth();
   const { socket, isConnected, onlineUsers, checkOnlineUsers } = useSocket();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedChannelId, setSelectedChannelId] = useState<string>();
   const [membersOpen, setMembersOpen] = useState(false);
@@ -56,22 +54,14 @@ function SOCChatPage() {
     function onMembershipChange(event: Event) {
       const update = (event as CustomEvent<{
         workspaceId: string;
-        targetUserId: string;
-        action: string;
-        member?: { status?: string };
       }>).detail;
       if (update?.workspaceId !== workspaceId) return;
-      if (update.targetUserId === user?.id && (update.action === 'removed' || update.member?.status === 'DISABLED')) {
-        showToast.error('You no longer have access to this workspace.', `workspace-access-${workspaceId}`);
-        void navigate('/workspaces', { replace: true });
-        return;
-      }
       void refetchMembers();
     }
 
     window.addEventListener('defendsoc:workspace-members-updated', onMembershipChange);
     return () => window.removeEventListener('defendsoc:workspace-members-updated', onMembershipChange);
-  }, [workspaceId, user?.id, navigate, refetchMembers]);
+  }, [workspaceId, refetchMembers]);
 
   useEffect(() => {
     const onConnect = () => { void refetchMembers(); };
@@ -86,16 +76,11 @@ function SOCChatPage() {
   const { error: channelsError, errorUpdatedAt: channelsErrorAt } = channelsQuery;
   const { error: membersError, errorUpdatedAt: membersErrorAt } = membersQuery;
   const { error: dmError, errorUpdatedAt: dmErrorAt } = dmQuery;
-  const accessDenied = [channelsError, membersError].some((error) => error instanceof ApiError && error.status === 403);
   useEffect(() => {
-    if (accessDenied) {
-      showToast.error('You no longer have access to this workspace.', `workspace-access-${workspaceId}`);
-      return;
-    }
     if (channelsError) showToast.error(channelsError.message, `workspace-channels-${workspaceId}`);
     if (membersError) showToast.error(membersError.message, `workspace-chat-members-${workspaceId}`);
     if (dmError) showToast.error(dmError.message, `workspace-chat-dm-${workspaceId}`);
-  }, [accessDenied, channelsError, channelsErrorAt, membersError, membersErrorAt, dmError, dmErrorAt, workspaceId]);
+  }, [channelsError, channelsErrorAt, membersError, membersErrorAt, dmError, dmErrorAt, workspaceId]);
 
   useEffect(() => {
     if (!wantsDm || !membersQuery.isSuccess || member) return;
@@ -107,8 +92,6 @@ function SOCChatPage() {
       return params;
     }, { replace: true });
   }, [wantsDm, membersQuery.isSuccess, member, setSearchParams, workspaceId]);
-
-  if (accessDenied) return <Navigate to="/workspaces" replace />;
 
   function selectConversation(channelId?: string, teammateId?: string) {
     if (channelId) setSelectedChannelId(channelId);

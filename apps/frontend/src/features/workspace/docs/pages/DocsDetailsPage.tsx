@@ -67,13 +67,13 @@ const COMMON_SERVICES: string[][] = [
   ['Your own app', 'path to your log file', 'json (one object per line) or syslog'],
 ]
 
-const Code = ({ children }: { children: ReactNode }) => <code className="rounded bg-white/6 px-1.5 py-0.5 font-mono text-[.86em] text-[#cfe0ff]">{children}</code>
+const Code = ({ children }: { children: ReactNode }) => <code className="rounded bg-white/6 px-1.5 py-0.5 font-mono text-[.86em] text-primary-pale">{children}</code>
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section id={id} className="mb-10">
       <h2 className="mb-3 text-2xl font-bold tracking-tight">{title}</h2>
-      <div className="grid max-w-[820px] gap-3.5 text-[#c4c9ec]">{children}</div>
+      <div className="grid max-w-[820px] gap-3.5 text-text-soft">{children}</div>
     </section>
   )
 }
@@ -81,10 +81,10 @@ function Section({ id, title, children }: { id: string; title: string; children:
 export default function Docs() {
   const { slug } = useWorkspace();
   const base = `/workspaces/${slug}`
-  const link = 'text-[#8fb4ff] hover:underline'
+  const link = 'text-primary-light hover:underline'
   return (
     <div className="max-w-[900px]">
-      <div className="text-[13px] text-faint"><Link to={base} className="hover:text-[#cfe0ff]">Dashboard</Link> / Docs</div>
+      <div className="text-[13px] text-faint"><Link to={base} className="hover:text-primary-pale">Dashboard</Link> / Docs</div>
       <h1 className="mb-2 mt-1.5 text-4xl font-extrabold tracking-tight">Set up the DefendSOC agent</h1>
       <p className="mb-9 max-w-[720px] text-muted">
         The script installs a Wazuh agent and points it at our collector. Then you choose which log files it watches.
@@ -130,7 +130,7 @@ export default function Docs() {
         <p>You should see the agent connect to the server, then one <b>Analyzing file</b> line per <Code>localfile</Code>. Events then appear on the Logs page.</p>
       </Section>
 
-      <Note icon="alert" className="border-[#ff7b8866] bg-[#ff4d5e14] text-[#e6cfd3]">
+      <Note icon="alert" className="border-danger-text/40 bg-danger/[0.08] text-[#e6cfd3]">
         <b className="text-[#ffd5d9]">One auth_token = one machine.</b> Each script contains a token that belongs to a single machine, so do not run the same script on multiple machines. Two machines sharing a token get mixed up and their logs can be dropped or attributed to the wrong host. Treat the token like a password.
       </Note>
     </div>

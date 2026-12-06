@@ -74,21 +74,21 @@ export class WorkspacesService {
         }
 
         try {
-            // const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
-            //     method: 'DELETE',
-            //     headers: {
-            //         'Content-Type': 'application/json',
-            //         'authorization': 'Bearer ' + internalSecret,
-            //     },
-            //     body: JSON.stringify({
-            //         authToken: authToken,
-            //     }),
-            // });
+            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'authorization': 'Bearer ' + internalSecret,
+                },
+                body: JSON.stringify({
+                    authToken: authToken,
+                }),
+            });
 
-            // if (!response.ok) {
-            //     const errorBody = await response.text();
-            //     throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`);
-            // }
+            if (!response.ok) {
+                const errorBody = await response.text();
+                throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`);
+            }
         } catch (error) {
             throw new InternalServerErrorException('Failed to clean up workspace ingestion data.');
         }
@@ -114,7 +114,7 @@ export class WorkspacesService {
 
         
         try {
-            // await this.sendTokenToFastApi(authToken);
+            await this.sendTokenToFastApi(authToken);
 
             const result = await this.prisma.$transaction(async (tx) => {
     
