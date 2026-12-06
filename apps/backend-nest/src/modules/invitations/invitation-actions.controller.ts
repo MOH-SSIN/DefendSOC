@@ -2,9 +2,10 @@ import { Controller, HttpCode, HttpStatus, Param, Post, UseGuards, ParseUUIDPipe
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { InvitationsService } from './invitations.service.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 @Controller('invitations')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, ThrottlerGuard)
 export class InvitationActionsController {
     constructor (private readonly invitationService: InvitationsService) {}
 

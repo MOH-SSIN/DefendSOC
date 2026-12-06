@@ -7,13 +7,16 @@ import { Roles } from '../../common/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { WorkspaceRolesGuard } from '../../common/guards/workspace-roles.guard.js';
 import type { Response } from 'express';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
 @Controller('workspaces')
-@UseGuards(JwtAuthGuard)
+// JwtAuthGuard first so req.user exists for the per-user tracker (app.module)
+@UseGuards(JwtAuthGuard, ThrottlerGuard)
 export class WorkspacesController {
     constructor (private readonly workspacesService: WorkspacesService) {}
 
     @Post()
+    @Throttle({ default: { limit: 5, ttl: 60_000 } })
     @HttpCode(HttpStatus.CREATED)
     async create(
         @CurrentUser('userId') userId: string,
@@ -59,6 +62,7 @@ export class WorkspacesController {
     }
 
     @Get(':id/download-script')
+    @Throttle({ default: { limit: 5, ttl: 60_000 } })
     @UseGuards(WorkspaceRolesGuard)
     @Roles('OWNER')
     @HttpCode(HttpStatus.OK)
