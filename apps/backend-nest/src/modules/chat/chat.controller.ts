@@ -1,16 +1,26 @@
 import {
+  Body,
   Controller,
   DefaultValuePipe,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseIntPipe,
   ParseUUIDPipe,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { Roles } from '../../common/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
+import { WorkspaceRolesGuard } from '../../common/guards/workspace-roles.guard.js';
 import { ChatService } from './chat.service.js';
+import {
+  CreateWorkspaceChannelDto,
+  MarkChannelReadDto,
+} from './dto/chat.dto.js';
 
 @Controller('chat')
 @UseGuards(JwtAuthGuard)
@@ -25,12 +35,35 @@ export class ChatController {
     return this.chatService.getWorkspaceChannels(workspaceId, userId);
   }
 
+  @Post('workspaces/:workspaceId/channels')
+  @UseGuards(WorkspaceRolesGuard)
+  @Roles('OWNER', 'SOC_ADMIN')
+  @HttpCode(HttpStatus.CREATED)
+  async createWorkspaceChannel(
+    @CurrentUser('userId') userId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Body() dto: CreateWorkspaceChannelDto,
+  ) {
+    const channel = await this.chatService.createWorkspaceChannel(
+      workspaceId,
+      userId,
+      dto.name,
+    );
+    return { success: true, channel };
+  }
+
   @Get('workspaces/:workspaceId/members')
   async getWorkspaceChatMembers(
     @CurrentUser('userId') userId: string,
     @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
   ) {
     return this.chatService.getWorkspaceChatMembers(workspaceId, userId);
+  }
+
+  @Get('friend-dm-previews')
+  async getFriendDmPreviews(@CurrentUser('userId') userId: string) {
+    const previews = await this.chatService.getFriendDmPreviews(userId);
+    return { success: true, data: { previews } };
   }
 
   /**
@@ -88,5 +121,15 @@ export class ChatController {
       success: true,
       data: messages,
     };
+  }
+
+  @Post('channels/:channelId/read')
+  @HttpCode(HttpStatus.OK)
+  async markChannelRead(
+    @CurrentUser('userId') userId: string,
+    @Param('channelId', ParseUUIDPipe) channelId: string,
+    @Body() dto: MarkChannelReadDto,
+  ) {
+    return this.chatService.markChannelRead(userId, channelId, dto.messageId);
   }
 }

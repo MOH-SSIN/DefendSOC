@@ -11,6 +11,8 @@ export const WS_EVENTS = {
   // Server -> Client
   NEW_MESSAGE: 'new_message',
   MESSAGE_SENT: 'message.sent',
+  CHANNEL_CREATED: 'channel.created',
+  CHANNEL_READ: 'channel.read',
   DM_INCOMING: 'dm.incoming',
   TYPING_INDICATOR: 'typing_indicator',
   PRESENCE_UPDATE: 'presence.update',
@@ -33,6 +35,7 @@ export const INTERNAL_EVENTS = {
   FRIENDSHIP_CHANGED: 'friendship.changed',
   FRIENDSHIP_REMOVED: 'friendship.removed',
   CHANNEL_CREATED: 'channel.created',
+  CHANNEL_READ: 'channel.read',
   WORKSPACE_MEMBER_CHANGED: 'workspace-member.changed',
   WORKSPACE_INVITATION_CHANGED: 'workspace-invitation.changed',
 } as const;

@@ -26,6 +26,7 @@ interface FriendsSidebarProps {
   onlineUsers: Set<string>;
   selectedFriendId: string | null;
   unreadCountsByFriendId: Record<string, number>;
+  lastMessagePreviewsByFriendId: Record<string, string>;
   isLoading: boolean;
   onRetryLoad?: () => void;
   onSelectFriend: (friend: OperatorProfile) => void;
@@ -43,6 +44,7 @@ export function FriendsSidebar({
   onlineUsers,
   selectedFriendId,
   unreadCountsByFriendId,
+  lastMessagePreviewsByFriendId,
   isLoading,
   onRetryLoad,
   onSelectFriend,
@@ -197,6 +199,7 @@ export function FriendsSidebar({
                 isOnline={onlineUsers.has(friend.id)}
                 isSelected={selectedFriendId === friend.id}
                 unreadCount={unreadCountsByFriendId[friend.id] ?? 0}
+                lastMessagePreview={lastMessagePreviewsByFriendId[friend.id] ?? ''}
                 onSelect={() => onSelectFriend(friend)}
                 onRemove={
                   friendshipId

@@ -66,10 +66,28 @@
 
         .group\/member:hover .member-actions-trigger,
         .group\/member:focus-within .member-actions-trigger,
+        .group\/member[data-selected="true"] .member-actions-trigger,
         .member-actions-trigger[aria-expanded="true"] {
             visibility: visible;
             opacity: 1;
             pointer-events: auto;
+        }
+
+        .group\/member:hover .member-unread-count,
+        .group\/member:focus-within .member-unread-count,
+        .group\/member[data-selected="true"] .member-unread-count,
+        .group\/member[data-menu-open="true"] .member-unread-count {
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+        }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+        .member-unread-count {
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
         }
     }
 }

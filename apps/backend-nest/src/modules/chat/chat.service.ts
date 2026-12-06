@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -54,17 +55,214 @@ export class ChatService {
 
   async getWorkspaceChannels(workspaceId: string, userId: string) {
     await this.requireActiveWorkspaceMember(workspaceId, userId);
-    const channels = await this.prisma.channel.findMany({
-      where: {
-        workspaceId,
-        type: ChannelType.PUBLIC,
-        isPrivate: false,
-        members: { some: { userId, isBanned: false } },
-      },
-      orderBy: [{ name: 'asc' }, { id: 'asc' }],
-      select: { id: true, name: true },
+    const [channels, unreadCounts] = await Promise.all([
+      this.prisma.channel.findMany({
+        where: {
+          workspaceId,
+          type: ChannelType.PUBLIC,
+          isPrivate: false,
+          members: { some: { userId, isBanned: false } },
+        },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        select: { id: true, name: true },
+      }),
+      this.getWorkspaceChannelUnreadCounts(workspaceId, userId),
+    ]);
+
+    return {
+      channels: channels.map((channel) => ({
+        ...channel,
+        unreadCount: unreadCounts.get(channel.id) ?? 0,
+      })),
+    };
+  }
+
+  private async getWorkspaceChannelUnreadCounts(
+    workspaceId: string,
+    userId: string,
+  ): Promise<Map<string, number>> {
+    const rows = await this.prisma.$queryRaw<
+      Array<{ channelId: string; unreadCount: number }>
+    >`
+      SELECT cm."channel_id" AS "channelId", COUNT(m."id")::int AS "unreadCount"
+      FROM "channel_members" cm
+      JOIN "channels" c ON c."id" = cm."channel_id"
+      LEFT JOIN "messages" m
+        ON m."channel_id" = cm."channel_id"
+        AND m."sender_id" <> ${userId}
+        AND (
+          m."created_at" > cm."last_read_at"
+          OR (
+            m."created_at" = cm."last_read_at"
+            AND (
+              cm."last_read_message_id" IS NULL
+              OR m."id" > cm."last_read_message_id"
+            )
+          )
+        )
+      WHERE cm."user_id" = ${userId}
+        AND cm."is_banned" = false
+        AND c."workspace_id" = ${workspaceId}
+        AND c."type" = 'PUBLIC'
+        AND c."is_private" = false
+      GROUP BY cm."channel_id"
+    `;
+
+    return new Map(rows.map(({ channelId, unreadCount }) => [channelId, unreadCount]));
+  }
+
+  async markChannelRead(userId: string, channelId: string, messageId: string) {
+    const { channel } = await this.verifyChannelMembership(userId, channelId);
+    if (
+      !channel.workspaceId ||
+      channel.type !== ChannelType.PUBLIC ||
+      channel.isPrivate
+    ) {
+      throw new BadRequestException('Read cursors are only available for public workspace channels.');
+    }
+
+    const readThroughMessage = await this.prisma.message.findFirst({
+      where: { id: messageId, channelId },
+      select: { id: true, createdAt: true },
     });
-    return { channels };
+    if (!readThroughMessage) throw new NotFoundException('Channel message not found.');
+
+    // A delayed request from another tab must never move this member's cursor back.
+    await this.prisma.channelMember.updateMany({
+      where: {
+        channelId,
+        userId,
+        isBanned: false,
+        OR: [
+          { lastReadAt: { lt: readThroughMessage.createdAt } },
+          {
+            lastReadAt: readThroughMessage.createdAt,
+            OR: [
+              { lastReadMessageId: null },
+              { lastReadMessageId: { lt: readThroughMessage.id } },
+            ],
+          },
+        ],
+      },
+      data: {
+        lastReadAt: readThroughMessage.createdAt,
+        lastReadMessageId: readThroughMessage.id,
+      },
+    });
+
+    const unreadCount =
+      (await this.getWorkspaceChannelUnreadCounts(channel.workspaceId, userId))
+        .get(channelId) ?? 0;
+    this.eventEmitter.emit(INTERNAL_EVENTS.CHANNEL_READ, {
+      userId,
+      workspaceId: channel.workspaceId,
+      channelId,
+      unreadCount,
+    });
+
+    return { success: true, channelId, unreadCount };
+  }
+
+  async createWorkspaceChannel(
+    workspaceId: string,
+    userId: string,
+    rawName: string,
+  ) {
+    const name = rawName.trim().toLowerCase();
+    const result = await this.prisma.$transaction(async (tx) => {
+      const lockKey = `workspace-channel:${workspaceId}:${name}`;
+      // Prisma cannot deserialize PostgreSQL's void return value. Project the
+      // lock call to a boolean while still acquiring it in this transaction.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0)) IS NULL AS locked`;
+
+      const creator = await tx.workspaceMember.findUnique({
+        where: { userId_workspaceId: { userId, workspaceId } },
+        select: { status: true, role: true, user: { select: { username: true } } },
+      });
+      if (creator?.status !== WorkspaceMemberStatus.ACTIVE) {
+        throw new ForbiddenException('You must be an active workspace member.');
+      }
+      if (
+        creator.role !== WorkspaceRole.OWNER &&
+        creator.role !== WorkspaceRole.SOC_ADMIN
+      ) {
+        throw new ForbiddenException(
+          'Only the workspace owner or a SOC Admin can create channels.',
+        );
+      }
+
+      const workspace = await tx.workspace.findUnique({
+        where: { id: workspaceId },
+        select: { name: true },
+      });
+      if (!workspace) throw new NotFoundException('Workspace not found.');
+
+      const existing = await tx.channel.findFirst({
+        where: {
+          workspaceId,
+          type: ChannelType.PUBLIC,
+          isPrivate: false,
+          name: { equals: name, mode: 'insensitive' },
+        },
+        select: { id: true },
+      });
+      if (existing) {
+        throw new ConflictException(`The #${name} channel already exists.`);
+      }
+
+      const activeMembers = await tx.workspaceMember.findMany({
+        where: { workspaceId, status: WorkspaceMemberStatus.ACTIVE },
+        select: { userId: true },
+      });
+      const channel = await tx.channel.create({
+        data: {
+          workspaceId,
+          name,
+          type: ChannelType.PUBLIC,
+          isPrivate: false,
+          members: {
+            create: activeMembers.map(({ userId: memberId }) => ({
+              userId: memberId,
+            })),
+          },
+        },
+        select: { id: true, name: true, workspaceId: true },
+      });
+
+      return {
+        channel,
+        workspaceName: workspace.name,
+        memberIds: activeMembers.map(({ userId: memberId }) => memberId),
+        recipientIds: activeMembers
+          .filter(({ userId: memberId }) => memberId !== userId)
+          .map(({ userId: memberId }) => memberId),
+        creatorUsername: creator.user.username,
+      };
+    });
+
+    // Keep the existing channel-created bridge for socket room joins; workspaceId
+    // is optional so global DM channel creation keeps its current behavior.
+    this.eventEmitter.emit(INTERNAL_EVENTS.CHANNEL_CREATED, {
+      workspaceId,
+      channelId: result.channel.id,
+      memberIds: result.memberIds,
+    });
+
+    for (const targetUserId of result.recipientIds) {
+      this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_DISPATCH, {
+        targetUserId,
+        notification: {
+          type: NotificationType.WORKSPACE_CHANNEL_CREATED,
+          title: `New channel created: #${result.channel.name}`,
+          message: `${result.creatorUsername} created #${result.channel.name} in ${result.workspaceName}.`,
+          workspaceId,
+          senderId: userId,
+          referenceId: result.channel.id,
+        },
+      });
+    }
+
+    return result.channel;
   }
 
   async getWorkspaceChatMembers(workspaceId: string, userId: string) {
@@ -84,6 +282,90 @@ export class ChatService {
     return { members: members.map(({ role, user }) => ({ ...user, role })) };
   }
 
+  async getFriendDmPreviews(userId: string) {
+    const friendships = await this.prisma.friendship.findMany({
+      where: {
+        status: FriendshipStatus.ACCEPTED,
+        OR: [{ senderId: userId }, { receiverId: userId }],
+      },
+      select: { senderId: true, receiverId: true },
+    });
+    const friendIds = friendships.map(({ senderId, receiverId }) =>
+      senderId === userId ? receiverId : senderId,
+    );
+
+    if (friendIds.length === 0) return [];
+
+    type FriendDmPreview = {
+      friendId: string;
+      channelId: string | null;
+      lastMessage: {
+        senderId: string;
+        content: string;
+        createdAt: string;
+      } | null;
+    };
+    const previews = new Map<string, FriendDmPreview>();
+    for (const friendId of friendIds) {
+      previews.set(friendId, {
+        friendId,
+        channelId: null,
+        lastMessage: null,
+      });
+    }
+
+    const channels = await this.prisma.channel.findMany({
+      where: {
+        type: ChannelType.DIRECT,
+        workspaceId: null,
+        AND: [
+          { members: { some: { userId } } },
+          { members: { some: { userId: { in: friendIds } } } },
+        ],
+      },
+      select: {
+        id: true,
+        members: {
+          where: { userId: { in: friendIds } },
+          select: { userId: true },
+        },
+        messages: {
+          take: 1,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: { senderId: true, content: true, createdAt: true },
+        },
+      },
+    });
+
+    for (const channel of channels) {
+      const message = channel.messages[0];
+      for (const { userId: friendId } of channel.members) {
+        const current = previews.get(friendId);
+        if (!current) continue;
+
+        const currentTime = current.lastMessage
+          ? Date.parse(current.lastMessage.createdAt)
+          : -1;
+        const messageTime = message ? message.createdAt.getTime() : -1;
+        if (current.channelId && messageTime <= currentTime) continue;
+
+        previews.set(friendId, {
+          friendId,
+          channelId: channel.id,
+          lastMessage: message
+            ? {
+                senderId: message.senderId,
+                content: message.content,
+                createdAt: message.createdAt.toISOString(),
+              }
+            : null,
+        });
+      }
+    }
+
+    return [...previews.values()];
+  }
+
   async verifyChannelMembership(userId: string, channelId: string) {
     const membership = await this.prisma.channelMember.findUnique({
       where: {
@@ -95,6 +377,7 @@ export class ChatService {
             id: true,
             type: true,
             workspaceId: true,
+            isPrivate: true,
             members: {
               select: { userId: true },
             },

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
   Building2,
+  Hash,
   Loader2,
   MessageSquare,
   ShieldAlert,
@@ -14,16 +15,14 @@ import { getWorkspaces } from '@/features/global/workspaces/services/workspace.s
 import type { Workspace } from '@/features/global/workspaces/types/workspace.types';
 import { notificationService } from '../services/notification.service';
 import type { AppNotification } from '../types/notification.types';
-import { extractSenderUsernameFromNotification } from '../utils/groupNotifications';
-
-function relativeTime(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(
-    Math.round((date.getTime() - Date.now()) / 60_000),
-    'minute',
-  );
-}
+import { useNotificationWorkspaceNames } from '../hooks/useNotificationWorkspaceNames';
+import { useNotificationClock } from '../hooks/useNotificationClock';
+import {
+  extractSenderUsernameFromNotification,
+  groupNotifications,
+  type GroupedNotification,
+} from '../utils/groupNotifications';
+import { formatNotificationTime } from '../utils/formatNotificationTime';
 
 function getSenderName(notification: AppNotification): string | null {
   if (notification.sender?.username) return notification.sender.username;
@@ -68,6 +67,15 @@ async function routeForNotification(notification: AppNotification): Promise<stri
       : '';
 
   if (notification.type === 'FRIEND_REQUEST') return '/friends-dms?tab=pending';
+  if (notification.type === 'WORKSPACE_CHANNEL_CREATED') {
+    const workspace = await findWorkspace(notification);
+    if (!workspace) return '/workspaces';
+    const params = new URLSearchParams();
+    if (notification.referenceId) params.set('channelId', notification.referenceId);
+    const path = `/workspaces/${encodeURIComponent(workspace.slug)}/soc-chat`;
+    const query = params.toString();
+    return query ? `${path}?${query}` : path;
+  }
   if (notification.type === 'FRIEND_ACCEPTED') {
     const params = new URLSearchParams();
     if (senderId) params.set('friendId', senderId);
@@ -107,22 +115,26 @@ async function routeForNotification(notification: AppNotification): Promise<stri
 function NotificationIcon({ type }: { type: AppNotification['type'] }) {
   const Icon = type === 'SOC_ALERT'
     ? ShieldAlert
-    : type === 'CHAT_MENTION'
-      ? MessageSquare
-      : type.startsWith('WORKSPACE_')
-        ? Building2
-        : type.startsWith('FRIEND_')
-          ? UserRoundPlus
-          : Bell;
+    : type === 'WORKSPACE_CHANNEL_CREATED'
+      ? Hash
+      : type === 'CHAT_MENTION'
+        ? MessageSquare
+        : type.startsWith('WORKSPACE_')
+          ? Building2
+          : type.startsWith('FRIEND_')
+            ? UserRoundPlus
+            : Bell;
   return <Icon className="size-4" />;
 }
 
-function NotificationFeedPage() {
+function NotificationFeedPage({ onNavigate }: { onNavigate?: () => void }) {
   const navigate = useNavigate();
   const { markNotificationAsRead } = useSocket();
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const workspaceNamesById = useNotificationWorkspaceNames();
+  const now = useNotificationClock();
 
   const loadNotifications = useCallback(async () => {
     setIsLoading(true);
@@ -146,85 +158,130 @@ function NotificationFeedPage() {
     return () => window.removeEventListener('defendsoc:notifications-updated', refresh);
   }, [loadNotifications]);
 
-  const handleOpen = async (notification: AppNotification) => {
-    if (!notification.isRead) {
-      const marked = await markNotificationAsRead(notification.id);
-      if (marked) {
-        setNotifications((current) => current.map((item) =>
-          item.id === notification.id ? { ...item, isRead: true } : item,
-        ));
+  const groupedNotifications = useMemo(
+    () => groupNotifications(notifications),
+    [notifications],
+  );
+
+  const handleOpen = async (notification: GroupedNotification) => {
+    const unreadNotificationIds = new Set(
+      notifications.filter((item) => !item.isRead).map((item) => item.id),
+    );
+    const unreadIds = notification.groupedIds.filter((id) => unreadNotificationIds.has(id));
+
+    if (unreadIds.length > 0) {
+      const results = await Promise.all(unreadIds.map(async (id) => ({
+        id,
+        marked: await markNotificationAsRead(id),
+      })));
+      const markedIds = new Set(results.filter(({ marked }) => marked).map(({ id }) => id));
+
+      if (markedIds.size > 0) {
+        setNotifications((current) => current.map((item) => (
+          markedIds.has(item.id) ? { ...item, isRead: true } : item
+        )));
       }
     }
 
     const path = await routeForNotification(notification);
     navigate(path);
+    onNavigate?.();
   };
 
   return (
-    <section className="mx-auto w-full max-w-4xl space-y-5">
-      <header className="flex items-center gap-3 border-b border-border pb-4">
-        <div className="flex size-10 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
-          <Bell className="size-5" />
+    <section className="mx-auto w-full max-w-[1040px] space-y-6">
+      <header className="flex items-center gap-3.5">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/[0.08] text-primary">
+          <Bell className="size-5" aria-hidden="true" />
         </div>
-        <div>
-          <h1 className="text-xl font-semibold text-text">All Notifications</h1>
-          <p className="text-sm text-text-muted">Read and unread notifications from your account</p>
+        <div className="min-w-0">
+          <h1 className="font-bold leading-[1.2] tracking-[-0.02em] text-text sm:text-[26px]">
+            All Notifications
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-[12px] text-text-muted">
+            Messages are grouped by sender and conversation; other notifications stay separate.
+          </p>
         </div>
       </header>
 
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
-        {isLoading ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-sm text-text-muted">
-            <Loader2 className="size-4 animate-spin" /> Loading notifications…
-          </div>
-        ) : error ? (
-          <div className="space-y-3 py-12 text-center">
-            <p className="text-sm text-danger-text">{error}</p>
-            <Button variant="secondary" onClick={() => void loadNotifications()}>Try again</Button>
-          </div>
-        ) : notifications.length === 0 ? (
-          <p className="py-16 text-center text-sm text-text-muted">No notifications yet.</p>
-        ) : (
-          <ul aria-label="All notifications" className="divide-y divide-border">
-            {notifications.map((notification) => {
-              const unread = !notification.isRead;
-              return (
-                <li key={notification.id}>
-                  <button
-                    type="button"
-                    onClick={() => void handleOpen(notification)}
-                    className={`flex w-full items-start gap-3 border-l-[3px] px-4 py-4 text-left transition-colors ${
-                      unread
-                        ? 'border-l-primary bg-primary/[0.09] hover:bg-primary/[0.14]'
-                        : 'border-l-transparent bg-transparent opacity-65 hover:bg-white/[0.03] hover:opacity-90'
-                    }`}
-                  >
-                    <span className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border ${
-                      unread ? 'border-primary/30 bg-primary/10 text-primary' : 'border-border bg-page text-text-muted'
-                    }`}>
-                      <NotificationIcon type={notification.type} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                        <span className={`text-sm font-semibold ${unread ? 'text-text' : 'text-text-muted'}`}>
-                          {notification.title || notification.type.replaceAll('_', ' ')}
-                        </span>
-                        <time dateTime={notification.createdAt} className="text-xs text-text-muted">
-                          {relativeTime(notification.createdAt)}
+      {isLoading ? (
+        <div role="status" className="flex min-h-40 items-center justify-center gap-2 rounded-2xl border border-border bg-card text-sm text-text-muted">
+          <Loader2 className="size-4 animate-spin text-primary" aria-hidden="true" />
+          Loading notifications…
+        </div>
+      ) : error ? (
+        <div className="space-y-3 rounded-2xl border border-danger/20 bg-card px-5 py-12 text-center">
+          <p className="text-sm text-danger-text">{error}</p>
+          <Button variant="secondary" onClick={() => void loadNotifications()}>Try again</Button>
+        </div>
+      ) : notifications.length === 0 ? (
+        <div className="rounded-2xl border-2 border-dashed border-border bg-card/40 px-5 py-16 text-center text-text-muted">
+          <Bell className="mx-auto mb-3 size-6 text-text-muted/70" aria-hidden="true" />
+          <h2 className="mb-1 text-base font-semibold text-text">You’re all caught up</h2>
+          <p className="text-sm">New messages and workspace updates will appear here.</p>
+        </div>
+      ) : (
+        <ul aria-label="All notifications" className="grid gap-2.5">
+          {groupedNotifications.map((notification) => {
+            const unread = notification.unreadCount > 0;
+            const senderName = getSenderName(notification);
+            const conversationLabel = notification.workspaceId
+              ? workspaceNamesById[notification.workspaceId] ?? 'Workspace chat'
+              : 'Friends & DMs';
+            const heading = notification.type === 'CHAT_MENTION'
+              ? `${senderName ? `Direct message from ${senderName}` : 'Direct message'} · ${conversationLabel}`
+              : notification.title || notification.type.replaceAll('_', ' ');
+            return (
+              <li key={notification.id}>
+                <button
+                  type="button"
+                  onClick={() => void handleOpen(notification)}
+                  className={`group flex w-full items-start gap-3.5 rounded-xl border border-l-[3px] px-3.5 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:items-center sm:px-4 ${
+                    unread
+                      ? 'border-primary/20 border-l-primary bg-primary/[0.06] hover:bg-primary/[0.1]'
+                      : 'border-border border-l-transparent bg-card/65 hover:bg-card'
+                  }`}
+                >
+                  <span className={`mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl border sm:mt-0 ${
+                    unread ? 'border-primary/25 bg-primary/[0.08] text-primary' : 'border-border bg-page/70 text-text-muted'
+                  }`}>
+                    <NotificationIcon type={notification.type} />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span className={`min-w-0 flex-1 truncate text-sm ${unread ? 'font-semibold text-text' : 'font-medium text-text-muted'}`}>
+                        {heading}
+                      </span>
+                      <span className="ml-auto inline-flex shrink-0 items-center gap-2">
+                        <time
+                          dateTime={notification.createdAt}
+                          title={formatNotificationTime(notification.createdAt, now)}
+                          className="inline-flex min-h-6 min-w-[4.5rem] items-center justify-center whitespace-nowrap rounded-md border border-border bg-page/70 px-2 text-[10px] tabular-nums text-text-muted"
+                        >
+                          {formatNotificationTime(notification.createdAt, now)}
                         </time>
-                      </span>
-                      <span className={`mt-1 block whitespace-pre-wrap break-words text-sm leading-relaxed ${unread ? 'text-text' : 'text-text-muted'}`}>
-                        {notification.message}
+                        {notification.type === 'CHAT_MENTION' && notification.count > 1 && (
+                          <span
+                            aria-label={unread
+                              ? `${notification.count} ${notification.count === 1 ? 'message' : 'messages'} in this conversation, ${notification.unreadCount} unread`
+                              : `${notification.count} ${notification.count === 1 ? 'message' : 'messages'} in this conversation`}
+                            className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-primary/25 bg-primary/[0.08] px-1.5 font-mono text-[10px] leading-none font-semibold tabular-nums text-primary"
+                          >
+                            {notification.count > 99 ? '99+' : notification.count}
+                          </span>
+                        )}
                       </span>
                     </span>
-                    {unread && <span aria-label="Unread" className="mt-2 size-2 shrink-0 rounded-full bg-primary shadow-[0_0_9px_currentColor]" />}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+                    <span className="line-clamp-1 text-xs leading-5 font-normal text-text-muted">
+                      {notification.message}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

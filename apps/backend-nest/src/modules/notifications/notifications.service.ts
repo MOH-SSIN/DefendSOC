@@ -32,6 +32,7 @@ export class NotificationsService {
         type: payload.notification.type,
         title: payload.notification.title,
         message: payload.notification.message,
+        referenceId: payload.notification.referenceId ?? null,
         isRead: false,
       },
     });

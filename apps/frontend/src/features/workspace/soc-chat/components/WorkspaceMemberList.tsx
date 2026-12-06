@@ -13,9 +13,16 @@ import { useAuth } from '@/hooks/useAuth';
 import WorkspaceRoleBadge from '@/features/workspace/components/WorkspaceRoleBadge';
 import type { WorkspaceChatMember } from '../types/chat.types';
 
+const roleMarkers: Record<WorkspaceChatMember['role'], { label: string; ringClass: string }> = {
+  OWNER: { label: 'Owner', ringClass: 'ring-role-owner' },
+  SOC_ADMIN: { label: 'SOC Admin', ringClass: 'ring-role-admin' },
+  ANALYST: { label: 'Analyst', ringClass: 'ring-role-analyst' },
+};
+
 export default function WorkspaceMemberList({
   members,
   selectedId,
+  unreadCountsByMemberId,
   onlineUsers,
   presenceAvailable,
   isLoading,
@@ -26,6 +33,7 @@ export default function WorkspaceMemberList({
 }: {
   members: WorkspaceChatMember[];
   selectedId?: string;
+  unreadCountsByMemberId: Record<string, number>;
   onlineUsers: Set<string>;
   presenceAvailable: boolean;
   isLoading: boolean;
@@ -174,9 +182,9 @@ export default function WorkspaceMemberList({
 
   return (
     <section aria-label="Workspace members" className="flex min-h-0 flex-1 flex-col px-3 pb-3">
-      <div className="flex items-center justify-between px-1 pb-3">
-        <h2 className="text-base font-semibold tracking-tight text-text">Members</h2>
-        <span className={`text-xs font-medium tabular-nums ${presenceAvailable ? 'text-success' : 'text-text-faint'}`} aria-label={presenceAvailable ? `${onlineCount} members online` : 'Presence unavailable'}>
+      <div className="flex items-center justify-between px-2 pb-2">
+        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Members</h2>
+        <span className={`text-[11px] font-medium tabular-nums ${presenceAvailable ? 'text-emerald-400' : 'text-slate-500'}`} aria-label={presenceAvailable ? `${onlineCount} members online` : 'Presence unavailable'}>
           {presenceAvailable ? `${onlineCount} online` : 'Presence unavailable'}
         </span>
       </div>
@@ -186,7 +194,8 @@ export default function WorkspaceMemberList({
           value={search}
           onChange={setSearch}
           placeholder="Find a teammate"
-          className="mb-3 shrink-0 rounded-xl"
+          compact
+          className="mb-2 shrink-0"
         />
       )}
 
@@ -207,10 +216,12 @@ export default function WorkspaceMemberList({
         </p>
       )}
 
-      <ul className="min-h-0 space-y-1.5 overflow-y-auto overscroll-contain p-1">
+      <ul className="min-h-0 space-y-0.5 overflow-y-auto overscroll-contain px-1 py-1">
         {visibleMembers.map((member) => {
           const online = presenceAvailable && onlineUsers.has(member.id);
+          const roleMarker = roleMarkers[member.role];
           const selected = selectedId === member.id;
+          const unreadCount = selected ? 0 : unreadCountsByMemberId[member.id] ?? 0;
           const acceptedFriend = friendshipQuery.data?.friends.find((entry) => entry.friend.id === member.id);
           const pendingRequest = friendshipQuery.data?.requests.find((item) => (
             item.senderId === member.id || item.receiverId === member.id
@@ -225,11 +236,16 @@ export default function WorkspaceMemberList({
           const menuId = `workspace-member-actions-${member.id}`;
 
           return (
-            <li key={member.id} className="group/member rounded-xl">
-              <div className={`flex min-h-[68px] min-w-0 items-center gap-2 rounded-xl border px-2.5 py-2 transition-colors ${
+            <li
+              key={member.id}
+              data-selected={selected}
+              data-menu-open={openMenuUserId === member.id}
+              className="group/member rounded-xl"
+            >
+              <div className={`flex h-10 min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 transition-colors ${
                 selected
-                  ? 'border-border/70 bg-white/[0.075]'
-                  : 'border-transparent hover:border-border/50 hover:bg-white/[0.04]'
+                  ? 'bg-cyan-500/[0.12]'
+                  : 'hover:bg-white/[0.04]'
               }`}>
                 <button
                   type="button"
@@ -239,24 +255,22 @@ export default function WorkspaceMemberList({
                     setMenuPosition(null);
                     onSelect(member.id);
                   }}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
                 >
-                  <span className="relative shrink-0 rounded-full">
-                    <UserAvatar operator={member} size="md" />
+                  <span
+                    title={`${roleMarker.label} role`}
+                    className={`relative shrink-0 rounded-full ring-2 ${roleMarker.ringClass}`}
+                  >
+                    <UserAvatar operator={member} size="xs" />
                     <span
                       role="img"
                       aria-label={online ? 'Online' : 'Offline'}
                       title={online ? 'Online' : 'Offline'}
-                      className={`absolute right-0 bottom-0 size-3 rounded-full border-2 border-sidebar ${online ? 'bg-success' : 'bg-text-faint'}`}
+                      className={`absolute right-0 bottom-0 size-2.5 rounded-full ring-2 ring-[#0B1120] ${online ? 'bg-emerald-400' : 'bg-slate-600'}`}
                     />
                   </span>
-                  <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
-                    <span className={`w-full truncate text-sm font-semibold ${selected ? 'text-text' : 'text-text-muted'}`} title={member.username}>
-                      {member.username}
-                    </span>
-                    <span className={`text-[11px] font-medium ${member.role === 'OWNER' ? 'text-role-owner' : member.role === 'SOC_ADMIN' ? 'text-role-admin' : 'text-role-analyst'}`}>
-                      {member.role === 'SOC_ADMIN' ? 'SOC Admin' : member.role === 'OWNER' ? 'Owner' : 'Analyst'}
-                    </span>
+                  <span className="min-w-[10ch] flex-1 truncate text-[13px] font-medium text-slate-200" title={member.username}>
+                    {member.username}
                   </span>
                 </button>
 
@@ -265,8 +279,18 @@ export default function WorkspaceMemberList({
                     if (node) actionWrapperRefs.current.set(member.id, node);
                     else actionWrapperRefs.current.delete(member.id);
                   }}
-                  className="relative shrink-0"
+                  className="relative ml-auto size-7 shrink-0"
                 >
+                  {unreadCount > 0 && (
+                    <span
+                      className="member-unread-count absolute top-1/2 left-1/2 inline-flex h-5 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md border border-cyan-500/25 bg-cyan-500/10 px-1 font-mono text-[10px] font-semibold tabular-nums text-cyan-300 transition-opacity"
+                      aria-label={`${unreadCount} unread messages`}
+                      title={`${unreadCount} unread messages`}
+                    >
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+
                   <button
                     type="button"
                     aria-label={`Actions for ${member.username}`}
@@ -274,7 +298,7 @@ export default function WorkspaceMemberList({
                     aria-haspopup="menu"
                     aria-controls={menuId}
                     onClick={() => toggleMemberMenu(member.id, isCurrentUser)}
-                    className={`member-actions-trigger grid size-8 place-items-center rounded-lg text-text-muted transition hover:bg-primary/10 hover:text-primary-text focus-visible:outline-2 focus-visible:outline-primary ${openMenuUserId === member.id ? 'bg-primary/10 text-primary-text' : ''}`}
+                    className={`member-actions-trigger absolute inset-0 grid size-7 place-items-center rounded-lg text-text-muted transition hover:bg-white/[0.06] hover:text-slate-200 focus-visible:outline-2 focus-visible:outline-cyan-400 ${openMenuUserId === member.id ? 'bg-white/[0.06] text-slate-100' : ''}`}
                   >
                     <MoreHorizontal size={17} aria-hidden="true" />
                   </button>

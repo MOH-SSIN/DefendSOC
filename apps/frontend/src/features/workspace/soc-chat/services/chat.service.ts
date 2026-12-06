@@ -10,6 +10,28 @@ export function getWorkspaceChannels(workspaceId: string, signal: AbortSignal) {
   );
 }
 
+export async function createWorkspaceChannel(workspaceId: string, name: string) {
+  const response = await apiFetch<{
+    success: boolean;
+    channel: WorkspaceChannel;
+  }>(`/api/v1/chat/workspaces/${workspaceId}/channels`, {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  });
+  return response.channel;
+}
+
+export function markWorkspaceChannelRead(channelId: string, messageId: string) {
+  return apiFetch<{
+    success: boolean;
+    channelId: string;
+    unreadCount: number;
+  }>(`/api/v1/chat/channels/${channelId}/read`, {
+    method: 'POST',
+    body: JSON.stringify({ messageId }),
+  });
+}
+
 export function getWorkspaceChatMembers(workspaceId: string, signal: AbortSignal) {
   return apiFetch<{ members: WorkspaceChatMember[] }>(
     `/api/v1/chat/workspaces/${workspaceId}/members`,

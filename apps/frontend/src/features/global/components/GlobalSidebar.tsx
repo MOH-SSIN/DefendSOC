@@ -8,6 +8,7 @@ import {
 	Bell,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { RefObject } from "react";
 
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,11 +29,6 @@ const navigationItems = [
 		label: "Friends & DMs",
 		path: "/friends-dms",
 		icon: MessageSquare,
-	},
-	{
-		label: "All Notifications",
-		path: "/all-notifications",
-		icon: Bell,
 	},
 	{
 		label: "Invitations",
@@ -56,7 +52,15 @@ const activeClasses =
 const inactiveClasses =
 	"text-text-muted hover:bg-white/[0.04] hover:text-text";
 
-export default function GlobalSidebar() {
+export default function GlobalSidebar({
+	onOpenNotifications,
+	isNotificationsOpen,
+	notificationTriggerRef,
+}: {
+	onOpenNotifications: () => void;
+	isNotificationsOpen: boolean;
+	notificationTriggerRef: RefObject<HTMLButtonElement | null>;
+}) {
 	const navigate = useNavigate();
 	const { logout } = useAuth();
 	const { notifications, unreadCount } = useSocket();
@@ -95,7 +99,7 @@ export default function GlobalSidebar() {
 	};
 
 	return (
-		<aside className="
+		<aside inert={isNotificationsOpen} className="
             relative flex h-screen w-62.5 shrink-0 flex-col overflow-hidden
             bg-sidebar border-r border-border px-[14px] py-[22px]
             max-[860px]:w-[72px] max-[860px]:px-[10px]
@@ -128,14 +132,11 @@ export default function GlobalSidebar() {
 								{item.label}
 							</span>
 							{((item.path === "/friends-dms" && unreadMessageSenders > 0) ||
-								(item.path === "/invitations" && pendingInvitationCount > 0) ||
-								(item.path === "/all-notifications" && unreadCount > 0)) && (
+								(item.path === "/invitations" && pendingInvitationCount > 0)) && (
 								<span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white max-[860px]:absolute max-[860px]:top-1 max-[860px]:right-1">
 									{item.path === "/friends-dms"
 										? unreadMessageSenders
-										: item.path === "/invitations"
-											? pendingInvitationCount
-											: unreadCount}
+										: pendingInvitationCount}
 								</span>
 							)}
 						</NavLink>
@@ -153,6 +154,25 @@ export default function GlobalSidebar() {
 					<UserRoundCog size={20} className="shrink-0" />
 					<span className="max-[860px]:hidden">Account</span>
 				</NavLink>
+
+				<button
+					id="all-notifications-trigger"
+					ref={notificationTriggerRef}
+					type="button"
+					onClick={onOpenNotifications}
+					aria-haspopup="dialog"
+					aria-expanded={isNotificationsOpen}
+					aria-label={`All Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
+					className={`${linkBaseClasses} ${isNotificationsOpen ? activeClasses : inactiveClasses}`}
+				>
+					<Bell size={20} className="shrink-0" aria-hidden="true" />
+					<span className="max-[860px]:hidden">All Notifications</span>
+					{unreadCount > 0 && (
+						<span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white max-[860px]:absolute max-[860px]:top-1 max-[860px]:right-1">
+							{unreadCount}
+						</span>
+					)}
+				</button>
 
 				<button
 					type="button"

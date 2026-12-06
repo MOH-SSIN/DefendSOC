@@ -8,6 +8,7 @@ interface FriendItemProps {
   isOnline: boolean;
   isSelected: boolean;
   unreadCount?: number;
+  lastMessagePreview: string;
   onSelect: () => void;
   onRemove?: (friendshipId: string) => void;
 }
@@ -18,15 +19,16 @@ export function FriendItem({
   isOnline,
   isSelected,
   unreadCount = 0,
+  lastMessagePreview,
   onSelect,
   onRemove,
 }: FriendItemProps) {
   const displayName =
     friend.username.charAt(0).toUpperCase() + friend.username.slice(1);
-  const subtitle =
-    friend.bio?.trim() || friend.email?.trim() || 'Direct encrypted channel';
+  const subtitle = lastMessagePreview || 'No messages yet';
 
-  const showUnreadBadge = !isSelected && unreadCount > 0;
+  const showUnreadBadge = unreadCount > 0;
+  const canRemoveFriend = Boolean(onRemove && friendshipId);
 
   return (
     <div
@@ -62,6 +64,7 @@ export function FriendItem({
             {displayName}
           </p>
           <p
+            title={subtitle}
             className={`mt-0.5 truncate text-xs ${showUnreadBadge ? 'font-medium text-cyan-300' : 'text-slate-400'
               }`}
           >
@@ -70,33 +73,27 @@ export function FriendItem({
         </div>
       </div>
 
-      {/* Right: Unread Message Badge / Online Status / Hover Remove */}
-      <div className="flex shrink-0 items-center gap-2">
+      {/* Right: unread message count or remove action */}
+      <div className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center">
         {showUnreadBadge && (
           <span
             aria-label={`${unreadCount} unread messages`}
-            className="inline-flex min-w-[1.35rem] items-center justify-center rounded-full border border-cyan-500/40 bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold text-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.25)]"
+            className="inline-flex h-5 min-w-6 items-center justify-center rounded-md border border-cyan-500/30 bg-cyan-500/10 px-1.5 font-mono text-[10px] leading-none font-semibold text-cyan-300 group-hover:hidden group-focus-within:hidden"
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
 
-        <span
-          className={`text-[11px] font-medium ${isOnline ? 'text-emerald-400' : 'text-slate-500'
-            } ${onRemove && friendshipId ? 'group-hover:hidden' : ''}`}
-        >
-          {isOnline ? 'Online' : 'Offline'}
-        </span>
-
-        {onRemove && friendshipId && (
+        {canRemoveFriend && (
           <button
             type="button"
             title="Remove friend"
+            aria-label={`Remove ${friend.username} from friends`}
             onClick={(e) => {
               e.stopPropagation();
-              onRemove(friendshipId);
+              if (friendshipId) onRemove?.(friendshipId);
             }}
-            className="hidden h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-400 group-hover:inline-flex"
+            className={`h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-rose-400 ${showUnreadBadge ? 'hidden group-hover:inline-flex group-focus-within:inline-flex' : 'inline-flex'}`}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

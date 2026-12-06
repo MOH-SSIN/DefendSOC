@@ -4,6 +4,7 @@ import {
   Bell,
   Building2,
   Check,
+  Hash,
   Loader2,
   MessageSquare,
   ShieldAlert,
@@ -19,6 +20,7 @@ import {
   extractSenderUsernameFromNotification,
   type GroupedNotification,
 } from '../utils/groupNotifications';
+import { formatNotificationTime } from '../utils/formatNotificationTime';
 import {
   acceptInvitation,
   rejectInvitation,
@@ -26,22 +28,10 @@ import {
 
 interface NotificationItemProps {
   notification: GroupedNotification;
+  workspaceNamesById: Record<string, string>;
+  now: number;
   onMarkAsRead: MarkNotificationAsRead;
   onClose?: () => void;
-}
-
-function formatRelativeTime(isoDate: string): string {
-  const timestamp = new Date(isoDate).getTime();
-  if (Number.isNaN(timestamp)) return 'Just now';
-
-  const diffSeconds = Math.max(1, Math.floor((Date.now() - timestamp) / 1000));
-  if (diffSeconds < 60) return 'Just now';
-  const diffMinutes = Math.floor(diffSeconds / 60);
-  if (diffMinutes < 60) return `${diffMinutes}m ago`;
-  const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
-  const diffDays = Math.floor(diffHours / 24);
-  return `${diffDays}d ago`;
 }
 
 function getCategoryStyle(type: NotificationType) {
@@ -62,6 +52,13 @@ function getCategoryStyle(type: NotificationType) {
         badgeBg: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
         accentBorder: 'border-l-amber-500',
         label: 'WORKSPACE',
+      };
+    case 'WORKSPACE_CHANNEL_CREATED':
+      return {
+        icon: Hash,
+        badgeBg: 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400',
+        accentBorder: 'border-l-cyan-500',
+        label: 'CHANNEL',
       };
     case 'FRIEND_REQUEST':
     case 'FRIEND_ACCEPTED':
@@ -135,6 +132,8 @@ async function getWorkspaceDirectMessagePath(notification: GroupedNotification):
 
 export function NotificationItem({
   notification,
+  workspaceNamesById,
+  now,
   onMarkAsRead,
   onClose,
 }: NotificationItemProps) {
@@ -147,7 +146,17 @@ export function NotificationItem({
   const isProcessing = activeAction !== null || isMarkingRead;
   const style = getCategoryStyle(notification.type);
   const Icon = style.icon;
+  const conversationLabel = notification.type !== 'CHAT_MENTION'
+    ? null
+    : notification.workspaceId
+      ? workspaceNamesById[notification.workspaceId] ?? 'Workspace chat'
+      : 'Friends & DMs';
+  const senderName = extractSenderUsernameFromNotification(notification);
+  const messageTitle = senderName
+    ? `Direct message from ${senderName}`
+    : notification.title || style.label;
   const messageCount = notification.count ?? 1;
+  const isUnread = notification.unreadCount > 0;
   const targetIds =
     notification.groupedIds?.length > 0
       ? notification.groupedIds
@@ -239,22 +248,6 @@ export function NotificationItem({
     }
   };
 
-  const handleQuickMarkAsRead = async (e: MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    if (isProcessing) return;
-
-    setIsMarkingRead(true);
-
-    try {
-      const { marked, total } = await markGroupAsRead();
-      if (marked === total) showToast.success('Notification marked as read.');
-      else if (marked === 0) showToast.error('Could not mark this notification as read.');
-      else showToast.error('Some notifications in this group could not be marked as read.');
-    } finally {
-      setIsMarkingRead(false);
-    }
-  };
-
   const handleRowClick = async () => {
     if (isProcessing) return;
 
@@ -283,6 +276,16 @@ export function NotificationItem({
 
     if (notification.type === 'WORKSPACE_INVITE') {
       navigate('/invitations');
+      onClose?.();
+      return;
+    }
+
+    if (notification.type === 'WORKSPACE_CHANNEL_CREATED') {
+      const path = await getNotificationWorkspacePath(notification.workspaceId, 'soc-chat');
+      const params = new URLSearchParams();
+      if (notification.referenceId) params.set('channelId', notification.referenceId);
+      const query = params.toString();
+      navigate(query ? `${path}?${query}` : path);
       onClose?.();
       return;
     }
@@ -339,7 +342,10 @@ export function NotificationItem({
       tabIndex={0}
       onClick={() => void handleRowClick()}
       onKeyDown={handleKeyDown}
-      className={`group relative flex cursor-pointer items-start gap-3 border-b border-slate-800/80 border-l-2 ${style.accentBorder} bg-[#0B1120]/90 px-4 py-3.5 transition-colors hover:bg-[#131C31]`}
+      className={`relative flex cursor-pointer items-start gap-3 border-b border-slate-800/80 border-l-2 px-4 py-3.5 transition-colors hover:bg-[#131C31] ${isUnread
+        ? `${style.accentBorder} bg-[#11182D]`
+        : 'border-l-transparent bg-[#0B1120]/70 opacity-70'
+      }`}
     >
       {/* Category Icon */}
       <div
@@ -350,27 +356,52 @@ export function NotificationItem({
 
       {/* Content */}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-mono text-[10px] font-semibold tracking-wider text-cyan-400/90 uppercase">
-              {notification.title || style.label}
-            </span>
+        <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <span className="min-w-0 truncate font-mono text-[10px] font-semibold tracking-wider text-cyan-400/90 uppercase">
+            {notification.type === 'CHAT_MENTION' ? messageTitle : notification.title || style.label}
+          </span>
 
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <time
+              dateTime={notification.createdAt}
+              title={formatNotificationTime(notification.createdAt, now)}
+              className="inline-flex min-w-[4.5rem] items-center justify-center whitespace-nowrap rounded-full border border-slate-700/70 bg-slate-900/60 px-2 py-1 text-[10px] text-slate-400"
+            >
+              {formatNotificationTime(notification.createdAt, now)}
+            </time>
             {notification.type === 'CHAT_MENTION' && messageCount > 1 && (
-              <span className="inline-flex shrink-0 items-center justify-center rounded-full border border-cyan-500/40 bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold text-cyan-300">
+              <span
+                aria-label={isUnread
+                  ? `${messageCount} ${messageCount === 1 ? 'message' : 'messages'} in this conversation, ${notification.unreadCount} unread`
+                  : `${messageCount} ${messageCount === 1 ? 'message' : 'messages'} in this conversation`}
+                className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-primary/15 px-1.5 font-mono text-[10px] leading-none font-semibold text-primary ring-1 ring-inset ring-primary/30"
+              >
                 {messageCount > 99 ? '99+' : messageCount}
               </span>
             )}
           </div>
-
-          <span className="shrink-0 text-[11px] text-slate-500">
-            {formatRelativeTime(notification.createdAt)}
-          </span>
         </div>
 
-        <p className="mt-1 line-clamp-2 text-xs leading-relaxed break-words text-slate-200">
-          {notification.message}
-        </p>
+        {conversationLabel ? (
+          <div className="mt-1 flex min-w-0 items-center gap-1.5">
+            <span
+              title={conversationLabel}
+              className="max-w-28 shrink-0 truncate rounded-full border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-cyan-300"
+            >
+              {conversationLabel}
+            </span>
+            <p
+              title={notification.message}
+              className="min-w-0 flex-1 truncate text-[11px] leading-relaxed font-normal text-slate-400"
+            >
+              {notification.message}
+            </p>
+          </div>
+        ) : (
+          <p className="mt-1 line-clamp-1 text-[11px] leading-relaxed font-normal break-words text-slate-400">
+            {notification.message}
+          </p>
+        )}
 
         {/* Inline Action Buttons for Incoming Friend Requests */}
         {canRespondFriendRequest && (
@@ -435,20 +466,7 @@ export function NotificationItem({
             </button>
           </div>
         )}
-
       </div>
-
-      {/* Quick Dismiss / Mark Read Dot */}
-      <button
-        type="button"
-        title="Mark as read"
-        aria-label="Mark as read"
-        disabled={isProcessing}
-        onClick={(e) => void handleQuickMarkAsRead(e)}
-        className="mt-1 shrink-0 rounded p-1 text-slate-500 opacity-0 transition hover:bg-slate-800 hover:text-cyan-400 focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-50"
-      >
-        <span className="block h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
-      </button>
     </div>
   );
 }

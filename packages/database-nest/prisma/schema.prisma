@@ -44,6 +44,7 @@ enum NotificationType {
   WORKSPACE_INVITE_RESPONSE
   WORKSPACE_MEMBER_UPDATED
   WORKSPACE_MEMBER_REMOVED
+  WORKSPACE_CHANNEL_CREATED
 
   FRIEND_REQUEST
   FRIEND_ACCEPTED
@@ -237,18 +238,21 @@ model Channel {
 }
 
 model ChannelMember {
-  id        String   @id @default(uuid())
-  channelId String   @map("channel_id")
-  userId    String   @map("user_id")
-  joinedAt  DateTime @default(now()) @map("joined_at")
-  isMuted   Boolean  @default(false) @map("is_muted")
-  isBanned  Boolean  @default(false) @map("is_banned")
+  id                String   @id @default(uuid())
+  channelId         String   @map("channel_id")
+  userId            String   @map("user_id")
+  joinedAt          DateTime @default(now()) @map("joined_at")
+  lastReadAt        DateTime @default(now()) @map("last_read_at")
+  lastReadMessageId String?  @map("last_read_message_id")
+  isMuted           Boolean  @default(false) @map("is_muted")
+  isBanned          Boolean  @default(false) @map("is_banned")
 
   channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   // A user can only join a specific channel once
   @@unique([channelId, userId])
+  @@index([userId, channelId, isBanned])
   @@map("channel_members")
 }
 
@@ -263,6 +267,7 @@ model Message {
   channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
   sender  User    @relation(fields: [senderId], references: [id], onDelete: Cascade)
 
+  @@index([channelId, createdAt, id])
   @@map("messages")
 }
 
@@ -271,6 +276,7 @@ model Notification {
   userId      String           @map("user_id")
   workspaceId String?          @map("workspace_id")
   invitationId String?          @map("invitation_id")
+  referenceId  String?          @map("reference_id")
   type        NotificationType
   title       String
   message     String           @db.Text
