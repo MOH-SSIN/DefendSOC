@@ -28,7 +28,9 @@ export default function LandingFooter()
                         {/* Social Links */}
                         <div className="flex gap-3">
                             <a
-                                href="#"
+                                href="https://www.linkedin.com/school/1337-coding-school/?originalSubdomain=ma"
+                                target="_blank"
+                                rel="noopener noreferrer"
                                 aria-label="LinkedIn"
                                 className="grid h-[26px] w-[26px] place-items-center rounded-[5px] border border-[#1d3a8a] text-xs text-[#4f8df7] hover:text-white"
                             >
@@ -36,7 +38,9 @@ export default function LandingFooter()
                             </a>
 
                             <a
-                                href="#"
+                                href="https://x.com/1337FIL"
+                                target="_blank"
+                                rel="noopener noreferrer"
                                 aria-label="X"
                                 className="grid h-[26px] w-[26px] place-items-center rounded-[5px] border border-[#1d3a8a] text-xs text-[#4f8df7] hover:text-white"
                             >
@@ -44,7 +48,9 @@ export default function LandingFooter()
                             </a>
 
                             <a
-                                href="#"
+                                href="https://github.com/bchafi/DefendSOC"
+                                target="_blank"
+                                rel="noopener noreferrer"
                                 aria-label="GitHub"
                                 className="grid h-[26px] w-[26px] place-items-center rounded-[5px] border border-[#1d3a8a] text-xs text-[#4f8df7] hover:text-white"
                             >
@@ -52,7 +58,7 @@ export default function LandingFooter()
                             </a>
 
                             <a
-                                href="#"
+                                href="mailto:contact@1337.ma"
                                 aria-label="Email"
                                 className="grid h-[26px] w-[26px] place-items-center rounded-[5px] border border-[#1d3a8a] text-xs text-[#4f8df7] hover:text-white"
                             >
