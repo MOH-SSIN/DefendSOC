@@ -15,7 +15,7 @@ export default function StatCard({ label, value, hint, icon, color }: StatCardPr
     const shown = useCountUp(value, true);
     const LucideIcon = iconMap[icon];
     return (
-        <div style={{ color }} className="surface relative flex flex-col gap-1.5 overflow-hidden py-5 pl-[26px] pr-[22px] transition hover:-translate-y-0.5 hover:border-[#6d8cff44]">
+        <div style={{ color }} className="surface relative flex flex-col gap-1.5 overflow-hidden py-5 pl-[26px] pr-[22px] transition hover:-translate-y-0.5 hover:border-primary-border/25">
             <span className="absolute inset-y-0 left-0 w-1 bg-linear-to-b from-(--c) to-transparent" />
             <div className="flex items-center justify-between">
                 <span className="text-[11.5px] font-semibold uppercase tracking-[.14em] text-faint">{label}</span>
@@ -24,7 +24,7 @@ export default function StatCard({ label, value, hint, icon, color }: StatCardPr
                 </span>
             </div>
             <div className="text-[38px] font-bold leading-[1.1] tracking-tight tabular-nums">{fmt(shown)}</div>
-            <div className="text-[13px] text-[#8d93b8]">{hint}</div>
+            <div className="text-[13px] text-text-hint">{hint}</div>
         </div>
     );
 }

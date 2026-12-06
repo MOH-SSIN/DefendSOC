@@ -29,7 +29,7 @@ app.add_middleware(
 
 @app.get("/api/v1/workspace/health")
 def health_check():
-    return {"status": "ok", "service": "logs | alerts", "version": "0.1.0"}
+    return {"status": "ok", "service": "SIEM"}
 
 
 app.include_router(workspace_router.router)

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, Loader2, X } from "lucide-react";
 
 import type { PendingInvitation } from "../types/invitation.types";
+import { showToast } from "@/components/ui/toast";
 import { acceptInvitation, rejectInvitation } from "../services/invitation.service";
 
 interface MyInvitationCardProps {
@@ -30,7 +31,6 @@ const labelClasses =
 
 function MyInvitationCard({ invitation, onResolved }: MyInvitationCardProps) {
     const [activeAction, setActiveAction] = useState<"accept" | "reject" | null>(null);
-    const [error, setError] = useState<string | null>(null);
 
     const isProcessing = activeAction !== null;
 
@@ -38,7 +38,6 @@ function MyInvitationCard({ invitation, onResolved }: MyInvitationCardProps) {
         if (isProcessing) return;
 
         setActiveAction(action);
-        setError(null);
 
         try {
             if (action === "accept") {
@@ -49,7 +48,7 @@ function MyInvitationCard({ invitation, onResolved }: MyInvitationCardProps) {
 
             onResolved(invitation.id, action);
         } catch (err) {
-            setError(
+            showToast.error(
                 err instanceof Error ? err.message : "Unable to respond to invitation"
             );
             setActiveAction(null);
@@ -172,11 +171,6 @@ function MyInvitationCard({ invitation, onResolved }: MyInvitationCardProps) {
                 </div>
             )}
 
-            {error && (
-                <p className="text-[12.5px] text-danger-text sm:col-span-2 lg:col-span-4">
-                    {error}
-                </p>
-            )}
         </article>
     );
 }

@@ -12,16 +12,18 @@ function MyInvitationsPage() {
 
     const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState("");
+    const [loadFailed, setLoadFailed] = useState(false);
 
     const loadInvitations = useCallback(async () => {
         try {
-            setError("");
+            setLoadFailed(false);
             const response = await getMyPendingInvitations();
             setInvitations(response.invitations);
         } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Failed to load invitations."
+            setLoadFailed(true);
+            showToast.error(
+                err instanceof Error ? err.message : "Failed to load invitations.",
+                "my-invitations-load"
             );
         } finally {
             setIsLoading(false);
@@ -75,9 +77,7 @@ function MyInvitationsPage() {
 
             {isLoading ? (
                 <p className="text-sm text-text-muted">Loading invitations...</p>
-            ) : error ? (
-                <p className="text-sm text-danger-text">{error}</p>
-            ) : invitations.length === 0 ? (
+            ) : loadFailed ? null : invitations.length === 0 ? (
                 <div className="mx-auto max-w-[1040px] rounded-2xl border-2 border-dashed border-[#3a4a8c] px-5 py-[60px] text-center text-text-muted">
                     <h2 className="mb-1 text-lg font-bold text-text">
                         No pending invitations
