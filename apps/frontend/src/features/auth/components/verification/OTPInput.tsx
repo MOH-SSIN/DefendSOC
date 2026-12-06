@@ -100,7 +100,7 @@ function OTPInput(
                     }
                     onPaste={handlePaste}
                     aria-label={`Verification digit ${index + 1}`}
-                    className="h-12 w-11 rounded-lg border border-gray-700 bg-gray-900 text-center text-xl font-semibold text-text outline-none transition-colors focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="h-12 w-11 min-w-0 rounded-lg border border-gray-700 bg-gray-900 text-center text-xl font-semibold text-text outline-none transition-colors focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
                 />
             ))}
         </div>
