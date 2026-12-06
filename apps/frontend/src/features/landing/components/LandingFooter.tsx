@@ -79,11 +79,6 @@ export default function LandingFooter()
                                 </a>
                             </li>
                             <li>
-                                <a href="#help" className="hover:text-white">
-                                    How we help
-                                </a>
-                            </li>
-                            <li>
                                 <a href="#how" className="hover:text-white">
                                     How it works
                                 </a>
