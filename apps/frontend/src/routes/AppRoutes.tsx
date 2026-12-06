@@ -14,6 +14,8 @@ import RoleGuard from "@/routes/RoleGuard";
 
 // Landing
 import LandingPage from '@/features/landing/pages/LandingPage';
+import PrivacyPolicyPage from '@/features/landing/pages/PrivacyPolicyPage';
+import TermsOfServicePage from '@/features/landing/pages/TermsOfServicePage';
 
 // Authentication
 import LoginPage from '@/features/auth/pages/LoginPage';
@@ -46,6 +48,8 @@ function AppRoutes() {
 			{/* Public landing page */}
 			<Route element={<LandingLayout />}>
 				<Route path="/" element={<LandingPage />} />
+				<Route path="/privacy" element={<PrivacyPolicyPage />} />
+				<Route path="/terms" element={<TermsOfServicePage />} />
 			</Route>
 
 			{/* Authentication pages */}

@@ -18,17 +18,13 @@ export default function LandingNavbar()
                 </a>
 
                 {/* Navigation */}
-                <nav className="hidden items-center gap-[46px] text-[15px] text-[#9aa0c3] min-[861px]:flex">
+                <nav className="hidden items-center gap-[50px] text-[15px] text-[#9aa0c3] min-[861px]:flex">
                     <a href="#solutions" className="transition-colors hover:text-white">
                         Solutions
                     </a>
 
                     <a href="#why" className="transition-colors hover:text-white">
                         Why us
-                    </a>
-
-                    <a href="#help" className="transition-colors hover:text-white">
-                        How we help
                     </a>
 
                     <a href="#how" className="transition-colors hover:text-white">
@@ -47,7 +43,7 @@ export default function LandingNavbar()
 
                     <Link
                         to="/signup"
-                        className="rounded-[7px] bg-primary px-[26px] py-[13px] text-[15px] font-semibold text-text transition-colors hover:bg-primary-hover"
+                        className="rounded-[7px] border border-[#ffffff14] bg-[#06061a] px-[26px] py-[13px] text-[15px] font-semibold text-white transition-colors hover:bg-[#111833]"
                     >
                         Start free
                     </Link>

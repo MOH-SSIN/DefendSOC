@@ -86,6 +86,28 @@ export default function SignupPage()
 
                 <SignupForm onSignupSuccess={handleSignupSuccess} />
 
+                <p className="text-center text-xs text-text-muted">
+                    By creating an account you agree to our{" "}
+                    <Link
+                        to="/terms"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline"
+                    >
+                        Terms of Service
+                    </Link>{" "}
+                    and{" "}
+                    <Link
+                        to="/privacy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline"
+                    >
+                        Privacy Policy
+                    </Link>
+                    .
+                </p>
+
                 <p className="text-center text-sm text-text-muted">
                     Already have an account?{" "}
                     <Link
