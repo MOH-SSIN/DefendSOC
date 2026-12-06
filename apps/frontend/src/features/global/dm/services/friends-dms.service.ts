@@ -2,6 +2,7 @@ import { apiFetch } from '@/lib/api';
 import type {
   ChatMessage,
   DmSessionPayload,
+  FriendDmPreview,
   FriendEntry,
   FriendshipRecord,
   OperatorProfile,
@@ -62,6 +63,14 @@ export const dmService = {
         return { friendshipId: row.id, friend };
       })
       .filter((entry): entry is FriendEntry => entry !== null);
+  },
+
+  async getFriendDmPreviews(): Promise<FriendDmPreview[]> {
+    const raw = await apiFetch<
+      ApiEnvelope<{ previews: FriendDmPreview[] }> | { previews: FriendDmPreview[] }
+    >(`${CHAT_API}/friend-dm-previews`, { method: 'GET' });
+    const payload = unwrapData(raw);
+    return Array.isArray(payload?.previews) ? payload.previews : [];
   },
 
   // ================= PENDING REQUESTS =================

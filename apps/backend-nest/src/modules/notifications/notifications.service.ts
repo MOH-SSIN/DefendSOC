@@ -32,6 +32,7 @@ export class NotificationsService {
         type: payload.notification.type,
         title: payload.notification.title,
         message: payload.notification.message,
+        referenceId: payload.notification.referenceId ?? null,
         isRead: false,
       },
     });
@@ -54,6 +55,13 @@ export class NotificationsService {
       where: { userId, isRead: false },
       orderBy: { createdAt: 'desc' },
       take: 50,
+    });
+  }
+
+  async getAllNotifications(userId: string) {
+    return this.prisma.notification.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
   }
 

@@ -304,11 +304,33 @@ export class ChatGateway
   }
 
   @OnEvent(INTERNAL_EVENTS.CHANNEL_CREATED)
-  handleChannelCreated(payload: { channelId: string; memberIds: string[] }) {
+  handleChannelCreated(payload: {
+    channelId: string;
+    memberIds: string[];
+    workspaceId?: string;
+  }) {
     const channelRoom = `channel_${payload.channelId}`;
     for (const memberId of payload.memberIds) {
       this.server.in(`user_${memberId}`).socketsJoin(channelRoom);
     }
+    if (payload.workspaceId) {
+      this.server
+        .to(`workspace_${payload.workspaceId}`)
+        .emit(WS_EVENTS.CHANNEL_CREATED, {
+          channelId: payload.channelId,
+          workspaceId: payload.workspaceId,
+        });
+    }
+  }
+
+  @OnEvent(INTERNAL_EVENTS.CHANNEL_READ)
+  handleChannelRead(payload: {
+    userId: string;
+    workspaceId: string;
+    channelId: string;
+    unreadCount: number;
+  }) {
+    this.server.to(`user_${payload.userId}`).emit(WS_EVENTS.CHANNEL_READ, payload);
   }
 
   // =========================================================================

@@ -56,6 +56,12 @@ export interface DmSessionPayload {
   messages: ChatMessage[];
 }
 
+export interface FriendDmPreview {
+  friendId: string;
+  channelId: string | null;
+  lastMessage: Pick<ChatMessage, 'senderId' | 'content' | 'createdAt'> | null;
+}
+
 export interface TypingIndicatorPayload {
   channelId: string;
   userId: string;
