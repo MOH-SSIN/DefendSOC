@@ -107,7 +107,9 @@ function SOCChatPage() {
       if (event.workspaceId === workspaceId) void channelsQuery.refetch();
     };
     socket.on('channel.created', onChannelCreated);
-    return () => socket.off('channel.created', onChannelCreated);
+    return () => {
+      socket.off('channel.created', onChannelCreated);
+    };
   }, [socket, workspaceId, channelsQuery.refetch]);
 
   const updateChannelUnreadCount = useCallback((channelId: string, unreadCount: number) => {

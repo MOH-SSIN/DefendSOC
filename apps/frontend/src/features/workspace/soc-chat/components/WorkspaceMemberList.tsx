@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Clock3, Loader2, MessageSquare, MoreHorizontal, UserRound, UserRoundMinus, UserRoundPlus, X } from 'lucide-react';
+import { Check, Clock3, Loader2, MessageSquare, MoreHorizontal, UserRound, UserRoundMinus, UserRoundPlus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Button from '@/components/ui/Button';
 import SearchBar from '@/components/ui/SearchBar';
@@ -10,7 +10,7 @@ import { showToast } from '@/components/ui/toast';
 import { dmService } from '@/features/global/dm/services/friends-dms.service';
 import type { FriendEntry, FriendshipRecord } from '@/features/global/dm/types/friends-dms.types';
 import { useAuth } from '@/hooks/useAuth';
-import WorkspaceRoleBadge from '@/features/workspace/components/WorkspaceRoleBadge';
+import WorkspaceMemberProfileDrawer from './WorkspaceMemberProfileDrawer';
 import type { WorkspaceChatMember } from '../types/chat.types';
 
 const roleMarkers: Record<WorkspaceChatMember['role'], { label: string; ringClass: string }> = {
@@ -49,6 +49,7 @@ export default function WorkspaceMemberList({
   const [profileMember, setProfileMember] = useState<WorkspaceChatMember>();
   const [pendingActionId, setPendingActionId] = useState<string>();
   const menuRef = useRef<HTMLDivElement>(null);
+  const profileTriggerRef = useRef<HTMLButtonElement | null>(null);
   const actionWrapperRefs = useRef(new Map<string, HTMLDivElement>());
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -104,6 +105,14 @@ export default function WorkspaceMemberList({
     };
   }, [openMenuUserId, profileMember]);
 
+  useEffect(() => {
+    if (profileMember || !profileTriggerRef.current) return;
+    const trigger = profileTriggerRef.current;
+    profileTriggerRef.current = null;
+    const frame = window.requestAnimationFrame(() => trigger.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [profileMember]);
+
   const visibleMembers = members
     .filter(({ username }) => username.toLowerCase().includes(term))
     .sort((a, b) => {
@@ -112,6 +121,21 @@ export default function WorkspaceMemberList({
       return onlineDifference || a.username.localeCompare(b.username);
     });
   const onlineCount = members.filter(({ id }) => presenceAvailable && onlineUsers.has(id)).length;
+
+  const profileFriend = profileMember
+    ? friendshipQuery.data?.friends.find((entry) => entry.friend.id === profileMember.id)
+    : undefined;
+  const profileRequest = profileMember
+    ? friendshipQuery.data?.requests.find((item) => (
+      item.senderId === profileMember.id || item.receiverId === profileMember.id
+    ))
+    : undefined;
+  const profileRequestIncoming = profileRequest?.senderId === profileMember?.id;
+  const profileFriendActionLabel = profileFriend
+    ? 'Remove friend'
+    : profileRequest
+      ? profileRequestIncoming ? 'Accept friend request' : 'Cancel friend request'
+      : 'Add friend';
 
   async function handleFriendAction(member: WorkspaceChatMember) {
     if (!user?.id || pendingActionId) return;
@@ -146,6 +170,15 @@ export default function WorkspaceMemberList({
     } finally {
       setPendingActionId(undefined);
     }
+  }
+
+  function openMemberProfile(member: WorkspaceChatMember) {
+    profileTriggerRef.current = actionWrapperRefs.current
+      .get(member.id)
+      ?.querySelector<HTMLButtonElement>('button') ?? null;
+    setOpenMenuUserId(null);
+    setMenuPosition(null);
+    setProfileMember(member);
   }
 
   function toggleMemberMenu(memberId: string, isCurrentUser: boolean) {
@@ -316,11 +349,7 @@ export default function WorkspaceMemberList({
                       <button
                         type="button"
                         role="menuitem"
-                        onClick={() => {
-                          setOpenMenuUserId(null);
-                          setMenuPosition(null);
-                          setProfileMember(member);
-                        }}
+                        onClick={() => openMemberProfile(member)}
                         className="flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-left text-xs font-medium text-text-muted transition hover:bg-white/[0.05] hover:text-text focus-visible:outline-2 focus-visible:outline-primary"
                       >
                         <UserRound size={14} aria-hidden="true" />
@@ -378,33 +407,22 @@ export default function WorkspaceMemberList({
       </ul>
 
       {profileMember && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-page/75 p-4 backdrop-blur-sm"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setProfileMember(undefined);
+        <WorkspaceMemberProfileDrawer
+          member={profileMember}
+          isOnline={presenceAvailable && onlineUsers.has(profileMember.id)}
+          presenceAvailable={presenceAvailable}
+          isSelf={profileMember.id === user?.id}
+          isFriend={Boolean(profileFriend)}
+          friendActionLabel={profileFriendActionLabel}
+          friendActionPending={pendingActionId === profileMember.id}
+          friendActionDisabled={friendshipQuery.isPending || friendshipQuery.isError || pendingActionId === profileMember.id}
+          onClose={() => setProfileMember(undefined)}
+          onFriendAction={() => void handleFriendAction(profileMember)}
+          onSendMessage={() => {
+            navigate(`/friends-dms?friendId=${encodeURIComponent(profileMember.id)}`);
+            setProfileMember(undefined);
           }}
-        >
-          <section role="dialog" aria-modal="true" aria-labelledby="workspace-member-profile-title" className="w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-card shadow-2xl shadow-black/50">
-            <header className="flex items-center justify-between border-b border-border px-5 py-4">
-              <h2 id="workspace-member-profile-title" className="text-base font-semibold text-text">Member profile</h2>
-              <button type="button" onClick={() => setProfileMember(undefined)} className="grid size-8 place-items-center rounded-lg text-text-muted transition hover:bg-white/[0.05] hover:text-text focus-visible:outline-2 focus-visible:outline-primary" aria-label="Close profile">
-                <X size={16} aria-hidden="true" />
-              </button>
-            </header>
-            <div className="flex flex-col items-center px-6 py-7 text-center">
-              <UserAvatar operator={profileMember} size="md" />
-              <h3 className="mt-3 text-lg font-semibold text-text">{profileMember.username}</h3>
-              <div className="mt-2"><WorkspaceRoleBadge role={profileMember.role} /></div>
-              <p className="mt-4 max-w-xs text-sm leading-relaxed text-text-muted">
-                {profileMember.bio?.trim() || 'No profile bio added.'}
-              </p>
-              <p className={`mt-4 flex items-center gap-2 text-sm ${presenceAvailable && onlineUsers.has(profileMember.id) ? 'text-success' : 'text-text-muted'}`}>
-                <span className={`size-2 rounded-full ${presenceAvailable && onlineUsers.has(profileMember.id) ? 'bg-success' : 'bg-text-faint'}`} aria-hidden="true" />
-                {presenceAvailable && onlineUsers.has(profileMember.id) ? 'Online' : 'Offline'}
-              </p>
-            </div>
-          </section>
-        </div>
+        />
       )}
     </section>
   );
