@@ -2,6 +2,7 @@ import type { AppNotification } from '../types/notification.types';
 
 export interface GroupedNotification extends AppNotification {
   count: number;
+  unreadCount: number;
   groupedIds: string[];
 }
 
@@ -55,7 +56,7 @@ function getMessageGroupKey(notification: AppNotification): string | null {
   // The username is available in both stored notifications and live payloads.
   const senderUsername = extractSenderUsernameFromNotification(notification);
   if (senderUsername) {
-    const usernameKey = notification.workspaceId ? senderUsername : senderUsername.toLowerCase();
+    const usernameKey = senderUsername.trim().toLowerCase();
     return `dm-user:${scope}:${usernameKey}`;
   }
 
@@ -85,6 +86,7 @@ export function groupNotifications(
       result.push({
         ...item,
         count: 1,
+        unreadCount: item.isRead ? 0 : 1,
         groupedIds: [item.id],
       });
       continue;
@@ -96,6 +98,7 @@ export function groupNotifications(
       result.push({
         ...item,
         count: 1,
+        unreadCount: item.isRead ? 0 : 1,
         groupedIds: [item.id],
       });
     } else {
@@ -105,10 +108,13 @@ export function groupNotifications(
         new Date(existing.createdAt).getTime();
 
       const latest = isItemNewer ? item : existing;
+      const unreadCount = existing.unreadCount + (item.isRead ? 0 : 1);
 
       result[existingIndex] = {
         ...latest,
         count: existing.count + 1,
+        unreadCount,
+        isRead: unreadCount === 0,
         groupedIds: [...existing.groupedIds, item.id],
       };
     }

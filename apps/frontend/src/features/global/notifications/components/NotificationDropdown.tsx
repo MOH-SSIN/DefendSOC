@@ -5,6 +5,8 @@ import type { AppNotification } from '../types/notification.types';
 import { groupNotifications } from '../utils/groupNotifications';
 import { NotificationItem } from './NotificationItem';
 import { markAllWithFeedback, type MarkNotificationAsRead } from '../utils/markNotificationsAsRead';
+import { useNotificationWorkspaceNames } from '../hooks/useNotificationWorkspaceNames';
+import { useNotificationClock } from '../hooks/useNotificationClock';
 
 interface NotificationDropdownProps {
   notifications: AppNotification[];
@@ -19,6 +21,8 @@ export function NotificationDropdown({
 }: NotificationDropdownProps) {
   const navigate = useNavigate();
   const [isClearingAll, setIsClearingAll] = useState(false);
+  const workspaceNamesById = useNotificationWorkspaceNames();
+  const now = useNotificationClock();
 
   const groupedNotifications = useMemo(
     () => groupNotifications(notifications),
@@ -80,6 +84,8 @@ export function NotificationDropdown({
             <NotificationItem
               key={item.id}
               notification={item}
+              workspaceNamesById={workspaceNamesById}
+              now={now}
               onMarkAsRead={onMarkAsRead}
               onClose={onClose}
             />

@@ -4,9 +4,10 @@ import type { WorkspaceRole } from '@/features/global/workspaces/types/workspace
 export interface WorkspaceChannel {
   id: string;
   name: string | null;
+  unreadCount?: number;
 }
 
-export type WorkspaceChatMember = Pick<OperatorProfile, 'id' | 'username' | 'avatarUrl'> & {
+export type WorkspaceChatMember = Pick<OperatorProfile, 'id' | 'username' | 'avatarUrl' | 'bio'> & {
   role: WorkspaceRole;
 };
 

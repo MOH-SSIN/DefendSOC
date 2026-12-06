@@ -289,3 +289,12 @@ Before submission, the team should complete and record:
 - Implementation evidence: files linked in sections 5–6 and the root README's Resources section.
 
 The subject's AI-use statements are assignment requirements for the team. They are included here as reference material and are not operational instructions for editing this repository.
+
+
+| Data | Where it’s stored |
+|---|---|
+| Main app data handled by NestJS, such as users, workspaces, invitations, and chat | `pg_data_nest`, mounted in Postgres at `/var/lib/postgresql/data` |
+| Data shared by FastAPI and the correlation service | `defendsoc_sec_data`, also mounted at `/var/lib/postgresql/data` |
+| Wazuh alert and archive logs | `wazuh_alerts_volume` and `wazuh_archives_volume` |
+| NestJS file uploads | `defendsoc_uploads_nest` |
+| Wazuh input files | The project folder `./data/wazuh/input` on your computer |

@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Hash, Loader2, LockKeyhole } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
-import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
-import TypingIndicator from '@/components/ui/TypingIndicator';
-import UserAvatar from '@/components/ui/UserAvatar';
 import { showToast } from '@/components/ui/toast';
+import UserAvatar from '@/components/ui/UserAvatar';
 import WorkspaceRoleBadge from '@/features/workspace/components/WorkspaceRoleBadge';
 import { useSocket } from '@/hooks/useSocket';
 import { ApiError } from '@/lib/api';
@@ -23,10 +21,16 @@ export default function WorkspaceConversation({
   channel,
   userId,
   member,
+  workspaceName,
+  onlineUsers,
+  onReadThrough,
 }: {
   channel: WorkspaceChannel;
   userId: string | undefined;
   member?: WorkspaceChatMember;
+  workspaceName?: string;
+  onlineUsers: Set<string>;
+  onReadThrough?: (channelId: string, messageId: string) => Promise<void>;
 }) {
   const { socket, isConnected } = useSocket();
   const [joinedSocketId, setJoinedSocketId] = useState<string>();
@@ -38,9 +42,73 @@ export default function WorkspaceConversation({
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
   const ownTypingTimer = useRef<number | undefined>(undefined);
   const lastTypingSignal = useRef(0);
+  const readTimer = useRef<number | undefined>(undefined);
+  const pendingReadMessageId = useRef<string | undefined>(undefined);
+  const lastRequestedReadMessageId = useRef<string | undefined>(undefined);
+  const readRequestInFlight = useRef(false);
+  const pendingReadWaiters = useRef<Array<{
+    resolve: () => void;
+    reject: (error: unknown) => void;
+  }>>([]);
   const { id: channelId, name } = channel;
   const recipientLabel = member?.username ?? `#${name ?? 'channel'}`;
+  const workspaceLabel = workspaceName?.trim() || 'this workspace';
+  const conversationTitle = member
+    ? `Private conversation with ${recipientLabel}`
+    : `Workspace conversation in #${name ?? 'channel'}`;
+  const conversationDescription = member
+    ? `This direct message is shared only between you and ${recipientLabel}.`
+    : `Messages in this channel are shared with active members of ${workspaceLabel}.`;
+  const channelLabel = member
+    ? `PRIVATE DM · ${workspaceName?.trim() || 'WORKSPACE'}`
+    : `CHANNEL · #${name ?? 'channel'}`;
   const ready = Boolean(isConnected && socket?.id && socket.id === joinedSocketId);
+
+  const flushReadThrough = useCallback(async () => {
+    if (readRequestInFlight.current || !pendingReadMessageId.current || !onReadThrough) return;
+
+    const messageId = pendingReadMessageId.current;
+    pendingReadMessageId.current = undefined;
+    const waiters = pendingReadWaiters.current.splice(0);
+    readRequestInFlight.current = true;
+    try {
+      await onReadThrough(channelId, messageId);
+      lastRequestedReadMessageId.current = messageId;
+      waiters.forEach(({ resolve }) => resolve());
+    } catch (error) {
+      waiters.forEach(({ reject }) => reject(error));
+    } finally {
+      readRequestInFlight.current = false;
+      if (pendingReadMessageId.current && readTimer.current === undefined) {
+        readTimer.current = window.setTimeout(() => {
+          readTimer.current = undefined;
+          void flushReadThrough();
+        }, 0);
+      }
+    }
+  }, [channelId, onReadThrough]);
+
+  const handleReadThrough = useCallback((messageId: string): Promise<void> => {
+    if (
+      member ||
+      !ready ||
+      !onReadThrough ||
+      lastRequestedReadMessageId.current === messageId
+    ) {
+      return Promise.resolve();
+    }
+
+    pendingReadMessageId.current = messageId;
+    const request = new Promise<void>((resolve, reject) => {
+      pendingReadWaiters.current.push({ resolve, reject });
+    });
+    if (readTimer.current !== undefined) window.clearTimeout(readTimer.current);
+    readTimer.current = window.setTimeout(() => {
+      readTimer.current = undefined;
+      void flushReadThrough();
+    }, 120);
+    return request;
+  }, [flushReadThrough, member, onReadThrough, ready]);
   const {
     data, error, errorUpdatedAt, isPending, isFetchNextPageError, isFetching, isFetchingNextPage,
     hasNextPage, fetchNextPage, refetch,
@@ -115,6 +183,13 @@ export default function WorkspaceConversation({
 
     return () => {
       cancelled = true;
+      if (readTimer.current !== undefined) {
+        window.clearTimeout(readTimer.current);
+        readTimer.current = undefined;
+      }
+      pendingReadWaiters.current.splice(0).forEach(({ reject }) => {
+        reject(new Error('Conversation closed before read status was saved.'));
+      });
       socket.off('message.sent', onMessage);
       socket.off('typing_indicator', onTyping);
       socket.off('disconnect', onDisconnect);
@@ -192,34 +267,60 @@ export default function WorkspaceConversation({
 
   return (
     <section aria-label={member ? `Direct message with ${recipientLabel}` : recipientLabel} className="flex min-h-0 min-w-0 flex-col overflow-hidden bg-page">
-      <header className="flex shrink-0 items-center gap-3 border-b border-border bg-linear-to-r from-card to-sidebar px-3 py-3 sm:px-5 sm:py-4">
-        {member ? (
-          <span className="shrink-0" aria-hidden="true"><UserAvatar operator={member} size="md" /></span>
-        ) : (
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary-text">
-            <Hash size={20} aria-hidden="true" />
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h2 className="max-w-full truncate font-semibold tracking-tight text-text" title={recipientLabel}>{recipientLabel}</h2>
-            {member && <WorkspaceRoleBadge role={member.role} />}
-          </div>
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.06] bg-[#080c14] px-4 py-3.5 sm:px-7">
+        <div className="flex min-w-0 items-center gap-3">
           {member ? (
-            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-text-muted">
-              <LockKeyhole size={12} aria-hidden="true" />
-              Private workspace DM
-            </p>
+            <span className="relative shrink-0 rounded-2xl ring-2 ring-[#080c14]">
+              <UserAvatar operator={member} size="md" shape="rounded" />
+              <span
+                role="img"
+                title={onlineUsers.has(member.id) ? 'Online' : 'Offline'}
+                aria-label={onlineUsers.has(member.id) ? 'Online' : 'Offline'}
+                className={`absolute right-0 bottom-0 size-3 rounded-full ring-2 ring-[#080c14] ${onlineUsers.has(member.id) ? 'bg-emerald-400' : 'bg-slate-600'}`}
+              />
+            </span>
           ) : (
-            <p className="text-xs text-text-muted">Public workspace channel</p>
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-blue-500/20 bg-blue-500/[0.08] text-blue-300">
+              <Hash size={20} aria-hidden="true" />
+            </span>
           )}
+          <div className="min-w-0">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <h2 className="max-w-full truncate text-sm font-medium tracking-tight text-slate-100 sm:text-base" title={recipientLabel}>
+                {recipientLabel}
+              </h2>
+              {member && (
+                <WorkspaceRoleBadge
+                  role={member.role}
+                  className="rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                />
+              )}
+            </div>
+            <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-500">
+              {member ? (
+                <>
+                  <LockKeyhole size={12} aria-hidden="true" />
+                  Private workspace DM
+                </>
+              ) : (
+                <>
+                  Public channel{workspaceName ? ` · ${workspaceName}` : ''}
+                </>
+              )}
+            </p>
+          </div>
         </div>
-        <Badge role="status" tone={ready ? 'success' : 'neutral'} className="shrink-0 px-2.5 py-1">
-          <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+        <span
+          role="status"
+          className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-medium ${ready
+            ? 'border-emerald-400/15 bg-emerald-400/[0.06] text-emerald-300'
+            : 'border-white/[0.08] bg-white/[0.03] text-slate-400'
+            }`}
+        >
+          <span className={`size-1.5 rounded-full ${ready ? 'bg-emerald-400' : 'bg-slate-500'}`} aria-hidden="true" />
           {connectionLabel}
-        </Badge>
+        </span>
       </header>
-
       {isPending && (
         <div role="status" className="flex min-h-0 flex-1 items-center justify-center gap-2 overflow-hidden px-4 text-sm text-text-muted">
           <Loader2 size={16} className="text-primary motion-safe:animate-spin" aria-hidden="true" />
@@ -230,9 +331,14 @@ export default function WorkspaceConversation({
         <ChatMessages
           messages={messages}
           currentUserId={userId}
+          onlineUsers={onlineUsers}
+          conversationTitle={conversationTitle}
+          conversationDescription={conversationDescription}
+          channelLabel={channelLabel}
           hasEarlier={Boolean(hasNextPage)}
           loadingEarlier={isFetchingNextPage}
           onLoadEarlier={() => { if (!isFetching) void fetchNextPage(); }}
+          onReadThrough={!member && ready ? handleReadThrough : undefined}
         />
       )}
       {(error || (joinFailed && isConnected)) && (
@@ -257,8 +363,22 @@ export default function WorkspaceConversation({
         </div>
       )}
       {!data && !isPending && <div className="flex-1" aria-hidden="true" />}
-      <div className="flex h-8 shrink-0 items-center overflow-hidden px-4 sm:px-6">
-        <TypingIndicator label={isTyping ? typingLabel : null} />
+      <div
+        role="status"
+        className={isTyping
+          ? 'flex min-h-9 shrink-0 items-center gap-3 overflow-hidden px-6 sm:px-10'
+          : 'sr-only'}
+      >
+        {isTyping && (
+          <>
+            <span className="truncate text-xs text-slate-500">{typingLabel}</span>
+            <span className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
+              <span className="size-1.5 rounded-full bg-cyan-400 motion-safe:animate-bounce [animation-delay:-0.2s]" />
+              <span className="size-1.5 rounded-full bg-cyan-400/80 motion-safe:animate-bounce [animation-delay:-0.1s]" />
+              <span className="size-1.5 rounded-full bg-cyan-400/60 motion-safe:animate-bounce" />
+            </span>
+          </>
+        )}
       </div>
       <MessageInput
         recipientLabel={recipientLabel}
