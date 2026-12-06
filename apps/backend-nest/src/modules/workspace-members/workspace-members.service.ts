@@ -283,7 +283,15 @@ export class WorkspaceMembersService {
             }
 
             if (hasChanges) {
-                await this.evictMembershipFromFastApi(targetUserId);
+                const wasDisabled =
+                    targetMember.status !== 'DISABLED' &&
+                    updatedMember.status === 'DISABLED';
+                const roleChanged = targetMember.role !== updatedMember.role;
+
+                if (wasDisabled || roleChanged) {
+                    await this.evictMembershipFromFastApi(targetUserId);
+                }
+
                 this.eventEmitter.emit(INTERNAL_EVENTS.WORKSPACE_MEMBER_CHANGED, {
                     workspaceId,
                     targetUserId,
