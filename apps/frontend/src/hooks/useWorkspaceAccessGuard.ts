@@ -11,29 +11,38 @@ export function useWorkspaceAccessGuard() {
     const { user } = useAuth();
     const workspace = useWorkspace();
     const workspaceId = workspace?.id;
+    const currentRole = workspace?.members[0]?.role;
 
     useEffect(() => {
         if (!workspaceId) return;
         let left = false;
 
-        const leave = () => {
+        const leave = (message = 'You no longer have access to this workspace.') => {
             if (left) return;
             left = true;
-            showToast.error('You no longer have access to this workspace.', `workspace-access-${workspaceId}`);
+            showToast.error(message, `workspace-access-${workspaceId}`);
             void navigate('/workspaces', { replace: true });
         };
 
-        setWorkspaceAccessRevokedHandler(leave);
+        setWorkspaceAccessRevokedHandler(() => leave());
 
         const onMembershipChange = (event: Event) => {
             const update = (event as CustomEvent<{
                 workspaceId: string;
                 targetUserId: string;
                 action: string;
-                member?: { status?: string };
+                member?: { status?: string; role?: string };
             }>).detail;
             if (update?.workspaceId !== workspaceId || update.targetUserId !== user?.id) return;
-            if (update.action === 'removed' || update.member?.status === 'DISABLED') leave();
+
+            if (update.action === 'removed' || update.member?.status === 'DISABLED') {
+                leave();
+                return;
+            }
+
+            if (update.member?.role && update.member.role !== currentRole) {
+                leave('Your role in this workspace has changed. Please open it again.');
+            }
         };
         window.addEventListener('defendsoc:workspace-members-updated', onMembershipChange);
 
@@ -41,5 +50,5 @@ export function useWorkspaceAccessGuard() {
             window.removeEventListener('defendsoc:workspace-members-updated', onMembershipChange);
             setWorkspaceAccessRevokedHandler(null);
         };
-    }, [workspaceId, user?.id, navigate]);
+    }, [workspaceId, currentRole, user?.id, navigate]);
 }

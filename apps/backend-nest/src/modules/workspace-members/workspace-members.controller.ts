@@ -7,9 +7,10 @@ import { UpdateMemberDto } from './dto/update-member.dto.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { CurrentMember } from '../../common/decorators/workspace-member.decorator.js'
 import { WorkspaceRole } from 'database-nest';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 @Controller('workspaces/:workspaceId/members')
-@UseGuards(JwtAuthGuard, WorkspaceRolesGuard)
+@UseGuards(JwtAuthGuard, ThrottlerGuard, WorkspaceRolesGuard)
 export class WorkspaceMembersController {
     constructor (private readonly workspaceMembersService: WorkspaceMembersService) {}
 
