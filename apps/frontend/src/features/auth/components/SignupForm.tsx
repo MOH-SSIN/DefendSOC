@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 
 import FormField from "./common/FormField";
+import { showToast } from "@/components/ui/toast";
 import { signup } from "../services/auth.service";
 
 interface SignupFormProps
@@ -17,17 +18,14 @@ function SignupForm({ onSignupSuccess } : SignupFormProps)
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
 
-    const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) =>
         {
             event.preventDefault();
-            setError("");
-
             if (password !== confirmPassword)
             {
-                setError("Passwords do not match");
+                showToast.error("Passwords do not match");
                 return ;
             }
 
@@ -50,11 +48,11 @@ function SignupForm({ onSignupSuccess } : SignupFormProps)
             }
             catch(error)
             {
-                setError(
+                showToast.error(
                     error instanceof Error
-                    ? error.message 
+                    ? error.message
                     : "Something went wrong. Please try again !"
-                )
+                );
             }
             finally
             {
@@ -119,17 +117,6 @@ function SignupForm({ onSignupSuccess } : SignupFormProps)
                     showPasswordToggle
                     disabled={isLoading}
                 />
-
-                {
-                    error && (
-                        <p
-                            role="alert"
-                            className="rounded-lg border border-danger/30
-                                bg-danger/10 p-3 text-sm text-danger-text"
-                        >
-                            {error}
-                        </p>
-                )}
 
                 <button
                     type="submit"
