@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 import FormField from "./common/FormField";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,7 +29,8 @@ function LoginForm(
 {
     const { login } = useAuth();
 
-    const [email, setEmail] = useState("");
+    const location = useLocation();
+    const [email, setEmail] = useState<string>(location.state?.email ?? "");
     const [password, setPassword] = useState("");
 
     const [isLoading, setIsLoading] = useState(false);
@@ -112,6 +114,16 @@ function LoginForm(
             >
                 {isLoading ? "Signing in..." : "Sign in"}
             </button>
+
+            <div className="flex justify-end">
+                <Link
+                    to="/forgot-password"
+                    state={{ email }}
+                    className="text-sm font-medium text-primary hover:underline"
+                >
+                    Forgot password?
+                </Link>
+            </div>
 
         </form>
     );

@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 interface ForgotPasswordFormProps
 {
@@ -13,7 +14,8 @@ function ForgotPasswordForm(
         isLoading
     } : ForgotPasswordFormProps)
 {
-    const [email, setEmail] = useState("");
+    const location = useLocation();
+    const [email, setEmail] = useState<string>(location.state?.email ?? "");
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) =>
         {
@@ -42,6 +44,7 @@ function ForgotPasswordForm(
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email"
                     required
+                    maxLength={254}
                     className="w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-3 text-text outline-none focus:border-blue-500"
                 />
             </div>
@@ -53,6 +56,17 @@ function ForgotPasswordForm(
             >
                 {isLoading ? "Sending..." : "Continue"}
             </button>
+
+            <p className="mt-2 text-center text-sm text-text-muted">
+                Remember your password?{" "}
+                <Link
+                    to="/login"
+                    state={{ email }}
+                    className="font-medium text-primary hover:underline"
+                >
+                    Back to Login
+                </Link>
+            </p>
         </form>
     );
 }
