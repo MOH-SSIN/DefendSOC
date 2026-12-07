@@ -1,11 +1,11 @@
 
 import { useEffect, useState } from "react";
+import { showToast } from "@/components/ui/toast";
 
 interface ResendOTPProps
 {
 	onResend: () => Promise<void>;
 	onResendSuccess?: () => void;
-	onError: (message: string) => void;
 	disabled?: boolean;
 }
 
@@ -13,7 +13,6 @@ export default function ResendOTP(
 	{
 		onResend,
 		onResendSuccess,
-		onError,
 		disabled = false,
 	}: ResendOTPProps)
 {
@@ -37,7 +36,6 @@ export default function ResendOTP(
 			if (countdown > 0 || disabled || isLoading) return;
 
 			setIsLoading(true);
-			onError("");
 
 			try
 			{
@@ -48,7 +46,7 @@ export default function ResendOTP(
 			}
 			catch (err)
 			{
-				onError(
+				showToast.error(
 					err instanceof Error
 					? err.message
 					: "Unable to resend the code. Please try again."
