@@ -340,6 +340,12 @@ export class AuthService
             throw new BadRequestException('Invalid or expired code.');
         }
 
+        // newPassword = oldPassword ?
+        if (user.passwordHash && await bcrypt.compare(dto.newPassword, user.passwordHash))
+        {
+            throw new BadRequestException('New password must be different from the old one.');
+        }
+
         //Enregistrer new password
         const passwordHash = await bcrypt.hash(dto.newPassword, 10);
 
