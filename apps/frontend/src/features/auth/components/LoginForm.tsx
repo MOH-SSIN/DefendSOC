@@ -10,6 +10,7 @@ import type
     LoginCredentials,
     LoginResponse,
 } from "../types/auth.types";
+import { showToast } from "@/components/ui/toast";
 
 
 interface LoginFormProps
@@ -30,14 +31,12 @@ function LoginForm(
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
 
-    const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
 
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) =>
     {
         event.preventDefault();
-        setError("");
 
         setIsLoading(true);
 
@@ -61,7 +60,7 @@ function LoginForm(
                 onEmailNotVerified(email.trim().toLowerCase());
                 return ;
             }
-            setError(
+            showToast.error(
                 error instanceof Error
                     ? error.message
                     : "Something went wrong. Please try again!"
@@ -102,16 +101,6 @@ function LoginForm(
                 showPasswordToggle
                 disabled={isLoading}
             />
-
-            {error && (
-                <p
-                    role="alert"
-                    className="rounded-lg border border-danger/30
-                        bg-danger/10 p-3 text-sm text-danger-text"
-                >
-                    {error}
-                </p>
-            )}
 
             <button
                 type="submit"

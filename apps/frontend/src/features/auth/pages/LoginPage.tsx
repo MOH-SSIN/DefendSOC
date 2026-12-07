@@ -25,7 +25,6 @@ export default function LoginPage()
     const [email, setEmail] = useState("");
     const [isVerified, setIsVerified] = useState(false);
 
-    const [autoSendError, setAutoSendError] = useState("");
 
     //2fa
     const { verifyTwoFactor } = useAuth();
@@ -87,7 +86,6 @@ export default function LoginPage()
         try
         {
             await resendOTP(userEmail);
-            setAutoSendError("");
         }
         catch (error)
         {
@@ -97,13 +95,9 @@ export default function LoginPage()
 
             // resend limit reached: no modal, only a message
             if (error instanceof ApiError && error.status === 429)
-            {
                 setIsModalOpen(false);
-                showToast.error(message);
-                return;
-            }
 
-            setAutoSendError(message);
+            showToast.error(message);
         }
     };
 
@@ -121,7 +115,6 @@ export default function LoginPage()
     // Renvoyer le code OTP
     const handleResend = async () => {
         await resendOTP(email);
-        setAutoSendError("");
     };
 
     return (
@@ -200,7 +193,6 @@ export default function LoginPage()
             onClose={() => setIsModalOpen(false)}
             onVerify={handleVerify}
             onResend={handleResend}
-            autoSendError={autoSendError}
         />
 
         <TwoFactorModal
