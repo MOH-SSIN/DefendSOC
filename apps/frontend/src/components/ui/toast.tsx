@@ -12,7 +12,4 @@ export const showToast = {
 
     error: (message: string, id?: string) =>
         toast.error(message, { ...toastOptions, id }),
-
-    loading: (message: string) =>
-        toast.loading(message, toastOptions),
 };
