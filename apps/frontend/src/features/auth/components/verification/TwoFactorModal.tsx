@@ -103,9 +103,7 @@ export default function TwoFactorModal({
 
                     <OTPInput
                         value={code}
-                        onChange={(value) => {
-                            setCode(value);
-                        }}
+                        onChange={setCode}
                         disabled={isLoading}
                     />
 

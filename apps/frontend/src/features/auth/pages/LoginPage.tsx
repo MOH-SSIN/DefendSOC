@@ -25,7 +25,6 @@ export default function LoginPage()
     const [email, setEmail] = useState("");
     const [isVerified, setIsVerified] = useState(false);
 
-
     //2fa
     const { verifyTwoFactor } = useAuth();
     const [requiresTwoFactor, setRequiresTwoFactor] = useState(false);

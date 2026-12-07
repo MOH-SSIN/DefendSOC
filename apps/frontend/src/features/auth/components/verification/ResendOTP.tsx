@@ -2,6 +2,9 @@
 import { useEffect, useState } from "react";
 import { showToast } from "@/components/ui/toast";
 
+// (2 minutes) comme backend
+const RESEND_DELAY_SECONDS = 120;
+
 interface ResendOTPProps
 {
 	onResend: () => Promise<void>;
@@ -16,7 +19,7 @@ export default function ResendOTP(
 		disabled = false,
 	}: ResendOTPProps)
 {
-	const [countdown, setCountdown] = useState(60);
+	const [countdown, setCountdown] = useState(RESEND_DELAY_SECONDS);
 	const [isLoading, setIsLoading] = useState(false);
 
 	useEffect(() =>
@@ -41,7 +44,7 @@ export default function ResendOTP(
 			{
 				await onResend();
 
-				setCountdown(60);
+				setCountdown(RESEND_DELAY_SECONDS);
 				onResendSuccess?.();
 			}
 			catch (err)
