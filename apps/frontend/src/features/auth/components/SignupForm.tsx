@@ -118,6 +118,8 @@ function SignupForm({ onSignupSuccess } : SignupFormProps)
                     name="confirmPassword"
                     type="password"
                     value={confirmPassword}
+                    minLength={8}
+                    maxLength={64}
                     onChange={(event) => setConfirmPassword(event.target.value)}
                     placeholder="Confirm your password"
                     autoComplete="new-password"

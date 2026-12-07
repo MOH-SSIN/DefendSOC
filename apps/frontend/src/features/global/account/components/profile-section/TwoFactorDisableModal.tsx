@@ -143,13 +143,13 @@ export default function TwoFactorDisableModal({
                         />
                     </div>
 
-                    {/* Optional Password */}
+                    {/* Password */}
                     <div className="flex flex-col gap-2">
                         <label
                             htmlFor="disable-2fa-password"
                             className="text-sm font-medium text-text"
                         >
-                            Password (Optional)
+                            Password (not needed for Google accounts)
                         </label>
 
                         <input

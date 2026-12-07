@@ -145,6 +145,8 @@ export default function ProfileSection()
                                 id="username"
                                 type="text"
                                 value={username}
+                                required
+                                minLength={3}
                                 onChange={(event) => {
                                     setUsername(event.target.value);
                                 }}
