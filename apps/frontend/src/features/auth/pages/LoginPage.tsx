@@ -165,15 +165,6 @@ export default function LoginPage()
                     onEmailNotVerified={handleEmailNotVerified}
                 />
 
-                <div className="flex justify-end">
-                    <Link
-                        to="/forgot-password"
-                        className="text-sm font-medium text-primary hover:underline"
-                    >
-                        Forgot password?
-                    </Link>
-                </div>
-
                 <p className="text-center text-sm text-text-muted">
                     Don't have an account?{" "}
                     <Link

@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import FormField from "./common/FormField";
 import { showToast } from "@/components/ui/toast";
 import { signup } from "../services/auth.service";
+import { getPasswordError, getUsernameError } from "../validation";
 
 interface SignupFormProps
 {
@@ -23,6 +24,13 @@ function SignupForm({ onSignupSuccess } : SignupFormProps)
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) =>
         {
             event.preventDefault();
+            const formError = getUsernameError(username.trim()) ?? getPasswordError(password);
+            if (formError)
+            {
+                showToast.error(formError);
+                return ;
+            }
+
             if (password !== confirmPassword)
             {
                 showToast.error("Passwords do not match");

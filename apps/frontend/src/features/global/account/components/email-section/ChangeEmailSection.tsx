@@ -177,6 +177,7 @@ export default function ChangeEmailSection()
                         <input
                             id="new-email"
                             type="email"
+                            maxLength={254}
                             autoComplete="email"
                             value={newEmail}
                             onChange={(event) => setNewEmail(event.target.value)}

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/hooks/useAuth";
 import { showToast } from "@/components/ui/toast";
+import { getUsernameError } from "@/features/auth/validation";
 
 import { updateProfile } from "../../services/account.service";
 
@@ -41,21 +42,10 @@ export default function ProfileSection()
         const trimmedUsername = username.trim();
         const trimmedBio = bio.trim();
 
-        if (trimmedUsername.length < 3)
+        const usernameError = getUsernameError(trimmedUsername);
+        if (usernameError)
         {
-            showToast.error("Username must contain at least 3 characters.");
-            return;
-        }
-
-        if (trimmedUsername.length > 20)
-        {
-            showToast.error("Username cannot exceed 20 characters.");
-            return;
-        }
-
-        if (trimmedBio.length > 150)
-        {
-            showToast.error("Bio cannot exceed 150 characters.");
+            showToast.error(usernameError);
             return;
         }
 

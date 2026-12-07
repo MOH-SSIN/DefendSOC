@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 import { showToast } from "@/components/ui/toast";
+import { getPasswordError } from "@/features/auth/validation";
 
 import { changePassword } from "../../services/account.service";
 
@@ -24,6 +25,13 @@ export default function ChangePasswordSection()
         if (!oldPassword || !newPassword || !confirmPassword)
         {
             showToast.error("Please fill in all fields.");
+            return;
+        }
+
+        const passwordError = getPasswordError(newPassword);
+        if (passwordError)
+        {
+            showToast.error(passwordError);
             return;
         }
 
