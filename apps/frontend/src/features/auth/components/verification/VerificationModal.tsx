@@ -1,6 +1,5 @@
 
 import { useEffect, useState } from "react";
-import { ApiError } from "@/lib/api";
 
 import OTPInput from "./OTPInput";
 import ResendOTP from "./ResendOTP";
@@ -26,13 +25,11 @@ export default function VerificationModal(
 {
     const [code, setCode] = useState("");
     const [isLoading, setIsLoading] = useState(false);
-    const [isBlocked, setIsBlocked] = useState(false); // too many attempts (429)
 
     useEffect(() => {
         if (isOpen)
             {
                 setCode("");
-                setIsBlocked(false);
             }
         }, [isOpen, email]);
 
@@ -40,7 +37,7 @@ export default function VerificationModal(
         return null;
 
     const handleVerify = async () => {
-        if (isBlocked || isLoading)
+        if (isLoading)
             return;
 
         if (code.length !== 6)
@@ -57,9 +54,6 @@ export default function VerificationModal(
         } 
         catch (error)
         {
-            if (error instanceof ApiError && error.status === 429)
-                setIsBlocked(true);
-
             showToast.error(
                 error instanceof Error
                 ? error.message
@@ -138,7 +132,7 @@ export default function VerificationModal(
                         <button
                             type="button"
                             onClick={handleVerify}
-                            disabled={isLoading || isBlocked}
+                            disabled={isLoading}
                             className="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-text transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {isLoading ? "Verifying..." : "Verify"}

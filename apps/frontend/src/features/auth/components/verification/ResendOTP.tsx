@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { showToast } from "@/components/ui/toast";
+import { ApiError } from "@/lib/api";
 
 // (2 minutes) comme backend
 const RESEND_DELAY_SECONDS = 120;
@@ -21,6 +22,7 @@ export default function ResendOTP(
 {
 	const [countdown, setCountdown] = useState(RESEND_DELAY_SECONDS);
 	const [isLoading, setIsLoading] = useState(false);
+	const [isLimitReached, setIsLimitReached] = useState(false); // 429
 
 	useEffect(() =>
 		{
@@ -49,6 +51,9 @@ export default function ResendOTP(
 			}
 			catch (err)
 			{
+				if (err instanceof ApiError && err.status === 429)
+					setIsLimitReached(true);
+
 				showToast.error(
 					err instanceof Error
 					? err.message
@@ -61,7 +66,14 @@ export default function ResendOTP(
 			}
 		};
 
-return (
+		if (isLimitReached)
+				return (
+					<p className="text-center text-sm text-text-muted">
+						Resend limit reached. Try again later.
+					</p>
+				);
+
+	return (
 		<div className="flex flex-col items-center gap-2 text-center text-sm">
 			{countdown > 0 ?
 				(
