@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api";
 
 import OTPInput from "./OTPInput";
 import ResendOTP from "./ResendOTP";
+import { showToast } from "@/components/ui/toast";
 
 interface VerificationModalProps
 {
@@ -12,7 +13,6 @@ interface VerificationModalProps
     onClose: () => void;
     onVerify: (code: string) => Promise<void>;
     onResend: () => Promise<void>;
-    autoSendError?: string;
 }
 
 export default function VerificationModal(
@@ -22,12 +22,9 @@ export default function VerificationModal(
         onClose,
         onVerify,
         onResend,
-        autoSendError,
     }: VerificationModalProps) 
 {
     const [code, setCode] = useState("");
-    const [error, setError] = useState("");
-    const [resendMessage, setResendMessage] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [isBlocked, setIsBlocked] = useState(false); // too many attempts (429)
 
@@ -35,8 +32,6 @@ export default function VerificationModal(
         if (isOpen)
             {
                 setCode("");
-                setError("");
-                setResendMessage("");
                 setIsBlocked(false);
             }
         }, [isOpen, email]);
@@ -50,12 +45,10 @@ export default function VerificationModal(
 
         if (code.length !== 6)
         {
-            setError("Please enter the 6-digit code.");
+            showToast.error("Please enter the 6-digit code.");
             return;
         }
 
-        setError("");
-        setResendMessage("");
         setIsLoading(true);
 
         try
@@ -67,7 +60,7 @@ export default function VerificationModal(
             if (error instanceof ApiError && error.status === 429)
                 setIsBlocked(true);
 
-            setError(
+            showToast.error(
                 error instanceof Error
                 ? error.message
                 : "Verification failed. Please try again."
@@ -81,8 +74,7 @@ export default function VerificationModal(
 
     const handleResendSuccess = () => {
         setCode("");
-        setError("");
-        setResendMessage("A new verification code has been sent.");
+        showToast.success("A new verification code has been sent.");
     };
 
     return (
@@ -133,36 +125,13 @@ export default function VerificationModal(
 
                         <OTPInput
                             value={code}
-                            onChange={(value) => {
-                                setCode(value);
-                                if (!isBlocked)
-                                    setError("");
-                                setResendMessage("");
-                                }}
+                            onChange={setCode}
                             disabled={isLoading}
                         />
 
-                        {error && (
-                            <p role="alert" className="text-sm text-danger-text">
-                            {error}
-                            </p>
-                        )}
-
-                        {resendMessage && (
-                            <p role="status" className="text-sm text-success">
-                            {resendMessage}
-                            </p>
-                        )}
-
-                        {!error && autoSendError && (
-                            <p role="alert" className="text-sm text-danger-text">
-                                {autoSendError}
-                            </p>
-                        )}
                         <ResendOTP
                             onResend={onResend}
                             onResendSuccess={handleResendSuccess}
-                            onError={setError}
                             disabled={isLoading}
                         />
 

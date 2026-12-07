@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import OTPInput from "./OTPInput";
+import { showToast } from "@/components/ui/toast";
 
 interface TwoFactorModalProps
 {
@@ -16,14 +17,12 @@ export default function TwoFactorModal({
 }: TwoFactorModalProps)
 {
     const [code, setCode] = useState("");
-    const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
 
     // Réinitialiser le formulaire à chaque ouverture
     useEffect(() => {
         if (isOpen) {
             setCode("");
-            setError("");
         }
     }, [isOpen]);
 
@@ -34,11 +33,10 @@ export default function TwoFactorModal({
 
         if (code.length !== 6)
         {
-            setError("Please enter the 6-digit code.");
+            showToast.error("Please enter the 6-digit code.");
             return;
         }
 
-        setError("");
         setIsLoading(true);
 
         try
@@ -47,7 +45,7 @@ export default function TwoFactorModal({
         }
         catch (error)
         {
-            setError(
+            showToast.error(
                 error instanceof Error
                     ? error.message
                     : "Verification failed. Please try again."
@@ -107,16 +105,9 @@ export default function TwoFactorModal({
                         value={code}
                         onChange={(value) => {
                             setCode(value);
-                            setError("");
                         }}
                         disabled={isLoading}
                     />
-
-                    {error && (
-                        <p role="alert" className="text-sm text-danger-text">
-                            {error}
-                        </p>
-                    )}
 
                     <button
                         type="submit"
