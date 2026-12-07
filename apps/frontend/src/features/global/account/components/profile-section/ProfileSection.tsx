@@ -17,7 +17,6 @@ export default function ProfileSection()
     const [username, setUsername] = useState(user?.username ?? "");
     const [bio, setBio] = useState(user?.bio ?? "");
 
-    const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
 
     const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -44,23 +43,22 @@ export default function ProfileSection()
 
         if (trimmedUsername.length < 3)
         {
-            setError("Username must contain at least 3 characters.");
+            showToast.error("Username must contain at least 3 characters.");
             return;
         }
 
         if (trimmedUsername.length > 20)
         {
-            setError("Username cannot exceed 20 characters.");
+            showToast.error("Username cannot exceed 20 characters.");
             return;
         }
 
         if (trimmedBio.length > 150)
         {
-            setError("Bio cannot exceed 150 characters.");
+            showToast.error("Bio cannot exceed 150 characters.");
             return;
         }
 
-        setError("");
         setIsLoading(true);
 
         try
@@ -159,7 +157,6 @@ export default function ProfileSection()
                                 value={username}
                                 onChange={(event) => {
                                     setUsername(event.target.value);
-                                    setError("");
                                 }}
                                 maxLength={20}
                                 disabled={isLoading}
@@ -208,13 +205,6 @@ export default function ProfileSection()
 
                     </div>
                 </div>
-
-                {/* Error */}
-                {error && (
-                    <p role="alert" className="text-sm text-danger-text">
-                        {error}
-                    </p>
-                )}
 
                 {/* Save Profile */}
                 <div className="flex justify-end border-t border-border pt-[22px]">
