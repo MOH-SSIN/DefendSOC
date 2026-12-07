@@ -99,6 +99,7 @@ function LoginForm(
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Enter your password"
                 autoComplete="current-password"
+                maxLength={64}
                 required
                 showPasswordToggle
                 disabled={isLoading}

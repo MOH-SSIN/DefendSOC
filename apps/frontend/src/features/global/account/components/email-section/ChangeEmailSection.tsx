@@ -141,6 +141,7 @@ export default function ChangeEmailSection()
                                 type={showPassword ? "text" : "password"}
                                 autoComplete="current-password"
                                 value={currentPassword}
+                                maxLength={64}
                                 onChange={(event) =>
                                     setCurrentPassword(event.target.value)
                                 }

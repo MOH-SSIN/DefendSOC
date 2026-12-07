@@ -156,6 +156,7 @@ export default function TwoFactorDisableModal({
                             id="disable-2fa-password"
                             type="password"
                             autoComplete="current-password"
+                            maxLength={64}
                             value={password}
                             onChange={(event) => {
                                 setPassword(event.target.value);

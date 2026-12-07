@@ -94,6 +94,7 @@ return (
                     type={showOldPassword ? "text" : "password"}
                     autoComplete="current-password"
                     value={oldPassword}
+                    maxLength={64}
                     onChange={(event) => setOldPassword(event.target.value)}
                     placeholder="Enter your current password"
                     disabled={isLoading}
