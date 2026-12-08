@@ -1,5 +1,5 @@
 
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 
 import ForgotPasswordForm from "../components/ForgotPasswordForm";
@@ -58,16 +58,6 @@ function ForgotPasswordPage()
                 onSubmit={handleForgotPassword}
                 isLoading={isLoading}
                 />
-
-            <p className="text-center text-sm text-text-muted">
-                Remember your password?{" "}
-                <Link
-                    to="/login"
-                    className="font-medium text-primary hover:underline"
-                >
-                    Back to Login
-                </Link>
-            </p>
         </div>
     );
 }

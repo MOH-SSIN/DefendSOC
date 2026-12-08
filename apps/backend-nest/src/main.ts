@@ -38,6 +38,8 @@ async function bootstrap()
   // trust proxy for rate limiting
   app.set('trust proxy', 1);
 
+  app.disable('x-powered-by');
+
   // Use the same explicit origin allowlist for HTTP and Socket.IO.
   app.enableCors({
     origin: corsOriginCallback,

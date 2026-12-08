@@ -2,6 +2,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { disableTwoFactor } from "@/features/auth/services/auth.service";
+import { showToast } from "@/components/ui/toast";
 
 interface TwoFactorDisableModalProps
 {
@@ -33,14 +34,12 @@ export default function TwoFactorDisableModal({
     const [password, setPassword] = useState("");
 
     const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState("");
 
     // Reset fields when the modal opens
     useEffect(() => {
         if (isOpen) {
             setCode("");
             setPassword("");
-            setError("");
         }
     }, [isOpen]);
 
@@ -49,12 +48,11 @@ export default function TwoFactorDisableModal({
         event.preventDefault();
 
         if (!/^\d{6}$/.test(code)) {
-            setError("Please enter a valid 6-digit code.");
+            showToast.error("Please enter a valid 6-digit code.");
             return;
         }
 
         setIsLoading(true);
-        setError("");
 
         try
         {
@@ -70,7 +68,7 @@ export default function TwoFactorDisableModal({
         }
         catch (err)
         {
-            setError(
+            showToast.error(
                 err instanceof Error
                     ? err.message
                     : "Failed to disable two-factor authentication."
@@ -138,7 +136,6 @@ export default function TwoFactorDisableModal({
                                         .replace(/\D/g, "")
                                         .slice(0, 6)
                                 );
-                                setError("");
                             }}
                             placeholder="000000"
                             disabled={isLoading}
@@ -146,39 +143,29 @@ export default function TwoFactorDisableModal({
                         />
                     </div>
 
-                    {/* Optional Password */}
+                    {/* Password */}
                     <div className="flex flex-col gap-2">
                         <label
                             htmlFor="disable-2fa-password"
                             className="text-sm font-medium text-text"
                         >
-                            Password (Optional)
+                            Password (not needed for Google accounts)
                         </label>
 
                         <input
                             id="disable-2fa-password"
                             type="password"
                             autoComplete="current-password"
+                            maxLength={64}
                             value={password}
                             onChange={(event) => {
                                 setPassword(event.target.value);
-                                setError("");
                             }}
                             placeholder="Enter your password"
                             disabled={isLoading}
                             className={inputClass}
                         />
                     </div>
-
-                    {/* Error */}
-                    {error && (
-                        <p
-                            role="alert"
-                            className="text-sm text-danger-text"
-                        >
-                            {error}
-                        </p>
-                    )}
 
                     {/* Actions */}
                     <div className="flex justify-end gap-3 border-t border-border pt-5">

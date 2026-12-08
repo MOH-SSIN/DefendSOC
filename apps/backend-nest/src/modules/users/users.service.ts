@@ -516,6 +516,9 @@ export class UsersService {
         if (!isPasswordValid)
             throw new BadRequestException('Invalid old password');
 
+        if (data.newPassword === data.oldPassword)
+            throw new BadRequestException('New password must be different from the old one.');
+
 
         //kan validi lih  l'ancien Password avant d'exécuter mise a jour ok
         const saltRounds = 10;

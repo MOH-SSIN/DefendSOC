@@ -10,7 +10,6 @@ interface FormFieldProps extends Omit<
     label: string;
     value: string;
     onChange: ChangeEventHandler<HTMLInputElement>;
-    error?: string;
     showPasswordToggle?: boolean;
 }
 
@@ -22,7 +21,6 @@ export default function FormField(
         value,
         onChange,
         placeholder,
-        error,
         required = false,
         disabled = false,
         showPasswordToggle = false,
@@ -59,13 +57,7 @@ export default function FormField(
                     placeholder={placeholder}
                     required={required}
                     disabled={disabled}
-                    aria-invalid={!!error}
-                    aria-describedby={error ? `${name}-error` : undefined}
-                    className={`w-full rounded-lg border bg-gray-900 p-3 text-text placeholder-gray-400 outline-none transition-colors focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50 ${
-                        error
-                            ? "border-red-500"
-                            : "border-gray-700"
-                    } ${canTogglePassword ? "pr-11" : ""}`}
+                    className={`w-full rounded-lg border border-gray-700 bg-gray-900 p-3 text-text placeholder-gray-400 outline-none transition-colors focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50 ${canTogglePassword ? "pr-11" : ""}`}
                 />
 
                 {canTogglePassword && (
@@ -88,15 +80,6 @@ export default function FormField(
                     </button>
                 )}
             </div>
-
-            {error && (
-                <p
-                    className="text-sm text-danger-text"
-                    role="alert"
-                >
-                    {error}
-                </p>
-            )}
         </div>
     );
 }

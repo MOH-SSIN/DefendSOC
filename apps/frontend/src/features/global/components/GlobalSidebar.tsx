@@ -18,6 +18,7 @@ import {
 	isChatMessageNotification,
 	extractSenderUsernameFromNotification,
 } from "@/features/global/notifications/utils/groupNotifications";
+import { showToast } from "@/components/ui/toast";
 
 const navigationItems = [
 	{
@@ -94,8 +95,12 @@ export default function GlobalSidebar({
 	}, [notifications]);
 
 	const handleLogout = async () => {
-		await logout();
-		navigate("/login");
+		try {
+			await logout();
+			navigate("/login");
+		} catch {
+			showToast.error("Logout failed. Please try again.");
+		}
 	};
 
 	return (

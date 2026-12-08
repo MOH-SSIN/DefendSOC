@@ -1,11 +1,15 @@
 
 import { useEffect, useState } from "react";
+import { showToast } from "@/components/ui/toast";
+import { ApiError } from "@/lib/api";
+
+// (2 minutes) comme backend
+const RESEND_DELAY_SECONDS = 120;
 
 interface ResendOTPProps
 {
 	onResend: () => Promise<void>;
 	onResendSuccess?: () => void;
-	onError: (message: string) => void;
 	disabled?: boolean;
 }
 
@@ -13,12 +17,12 @@ export default function ResendOTP(
 	{
 		onResend,
 		onResendSuccess,
-		onError,
 		disabled = false,
 	}: ResendOTPProps)
 {
-	const [countdown, setCountdown] = useState(60);
+	const [countdown, setCountdown] = useState(RESEND_DELAY_SECONDS);
 	const [isLoading, setIsLoading] = useState(false);
+	const [isLimitReached, setIsLimitReached] = useState(false); // 429
 
 	useEffect(() =>
 		{
@@ -37,18 +41,20 @@ export default function ResendOTP(
 			if (countdown > 0 || disabled || isLoading) return;
 
 			setIsLoading(true);
-			onError("");
 
 			try
 			{
 				await onResend();
 
-				setCountdown(60);
+				setCountdown(RESEND_DELAY_SECONDS);
 				onResendSuccess?.();
 			}
 			catch (err)
 			{
-				onError(
+				if (err instanceof ApiError && err.status === 429)
+					setIsLimitReached(true);
+
+				showToast.error(
 					err instanceof Error
 					? err.message
 					: "Unable to resend the code. Please try again."
@@ -60,7 +66,14 @@ export default function ResendOTP(
 			}
 		};
 
-return (
+		if (isLimitReached)
+				return (
+					<p className="text-center text-sm text-text-muted">
+						Resend limit reached. Try again later.
+					</p>
+				);
+
+	return (
 		<div className="flex flex-col items-center gap-2 text-center text-sm">
 			{countdown > 0 ?
 				(

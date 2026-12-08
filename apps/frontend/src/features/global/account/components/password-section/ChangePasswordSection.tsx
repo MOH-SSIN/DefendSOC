@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 import { showToast } from "@/components/ui/toast";
+import { getPasswordError } from "@/features/auth/validation";
 
 import { changePassword } from "../../services/account.service";
 
@@ -21,9 +22,10 @@ export default function ChangePasswordSection()
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        if (!oldPassword || !newPassword || !confirmPassword)
+        const passwordError = getPasswordError(newPassword);
+        if (passwordError)
         {
-            showToast.error("Please fill in all fields.");
+            showToast.error(passwordError);
             return;
         }
 
@@ -86,6 +88,8 @@ return (
                     type={showOldPassword ? "text" : "password"}
                     autoComplete="current-password"
                     value={oldPassword}
+                    maxLength={64}
+                    required
                     onChange={(event) => setOldPassword(event.target.value)}
                     placeholder="Enter your current password"
                     disabled={isLoading}
@@ -125,6 +129,9 @@ return (
                     type={showNewPassword ? "text" : "password"}
                     autoComplete="new-password"
                     value={newPassword}
+                    required
+                    minLength={8}
+                    maxLength={64}
                     onChange={(event) => setNewPassword(event.target.value)}
                     placeholder="Enter your new password"
                     disabled={isLoading}
@@ -164,6 +171,9 @@ return (
                     type={showConfirmPassword ? "text" : "password"}
                     autoComplete="new-password"
                     value={confirmPassword}
+                    required
+                    minLength={8}
+                    maxLength={64}
                     onChange={(event) => setConfirmPassword(event.target.value)}
                     placeholder="Confirm your new password"
                     disabled={isLoading}

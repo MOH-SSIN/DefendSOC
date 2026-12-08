@@ -9,31 +9,16 @@ from sqlmodel import Session, func, select
 from common.db import get_session
 from common.models import Alert
 
-from ...dependencies import require_workspace_access, token_id_for
-from ...schema import WorkspaceCtx
+from ...dependencies import require_workspace_access, token_id_for, _like_escape
+from ...schema import WorkspaceCtx, StatusUpdate
+from ...config import SEVERITY_RANGES, VIEW_ROLES, WRITE_ROLES
 
 router = APIRouter()
 
 VALID_STATUS = {"new", "acknowledged", "investigating", "resolved", "false_positive"}
 
 # Wazuh rule levels bucketed into the severities the UI filter offers.
-SEVERITY_RANGES = {
-    "critical": (12, 15),
-    "high": (8, 11),
-    "medium": (4, 7),
-    "low": (0, 3),
-}
 
-VIEW_ROLES = ("SOC_ADMIN", "ANALYST")
-WRITE_ROLES = ("SOC_ADMIN",)
-
-
-def _like_escape(q: str) -> str:
-    return q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
-class StatusUpdate(BaseModel):
-    status: str
 
 
 # ---- list: tab (status) + search + severity + time, offset-paginated ------

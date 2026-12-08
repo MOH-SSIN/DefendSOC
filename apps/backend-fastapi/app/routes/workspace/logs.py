@@ -9,14 +9,11 @@ from sqlmodel import Session, func, select
 from common.db import get_session
 from common.models import Log
 
-from ...dependencies import require_workspace_access, token_id_for
+from ...dependencies import require_workspace_access, token_id_for, _like_escape
 from ...schema import WorkspaceCtx
+from ...config import  VIEW_ROLES
 
 router = APIRouter()
-
-
-def _like_escape(q: str) -> str:
-    return q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 @router.get("/logs")
@@ -30,7 +27,7 @@ def get_logs(
     ctx: WorkspaceCtx = Depends(require_workspace_access),
     session: Session = Depends(get_session),
 ):
-    if ctx.role not in ("SOC_ADMIN", "ANALYST"):
+    if ctx.role not in VIEW_ROLES:
         raise HTTPException(status_code=403, detail="Insufficient permissions")
 
     tid = token_id_for(session, ctx.auth_token)
@@ -81,7 +78,7 @@ def get_log_filters(
     ctx: WorkspaceCtx = Depends(require_workspace_access),
     session: Session = Depends(get_session),
 ):
-    if ctx.role not in ("SOC_ADMIN", "ANALYST"):
+    if ctx.role not in VIEW_ROLES:
         raise HTTPException(status_code=403, detail="Insufficient permissions")
 
     tid = token_id_for(session, ctx.auth_token)
