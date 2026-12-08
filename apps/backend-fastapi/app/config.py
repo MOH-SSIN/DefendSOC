@@ -10,4 +10,14 @@ CORS_ORIGINS = [
     origin.strip()
     for origin in os.environ.get("CORS_ORIGINS", "http://localhost:3173").split(",")
     if origin.strip()
-] 
+]
+
+SEVERITY_RANGES = {
+    "critical": (12, 15),
+    "high": (8, 11),
+    "medium": (4, 7),
+    "low": (0, 3),
+}
+
+VIEW_ROLES = ("SOC_ADMIN", "ANALYST")
+WRITE_ROLES = ("SOC_ADMIN",)
