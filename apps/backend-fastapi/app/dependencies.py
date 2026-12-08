@@ -99,3 +99,5 @@ def token_id_for(session: Session, auth_token: str) -> int:
         raise HTTPException(status_code=404, detail="Workspace not provisioned")
     return tid
 
+def _like_escape(q: str) -> str:
+    return q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
