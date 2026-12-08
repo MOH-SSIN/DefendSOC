@@ -5,6 +5,7 @@ import {
     enableTwoFactor,
     verifyTwoFactorSetup,
 } from "@/features/auth/services/auth.service";
+import { showToast } from "@/components/ui/toast";
 
 interface TwoFactorSetupModalProps {
     isOpen: boolean;
@@ -35,7 +36,6 @@ export default function TwoFactorSetupModal({
     const [backupCodes, setBackupCodes] = useState<string[]>([]);
 
     const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState("");
     const [isCopied, setIsCopied] = useState(false);
 
     const [step, setStep] = useState<"setup" | "backup">("setup");
@@ -48,7 +48,6 @@ export default function TwoFactorSetupModal({
 
         setStep("setup");
         setCode("");
-        setError("");
         setQrCode(null);
         setBackupCodes([]);
         setIsCopied(false);
@@ -62,7 +61,7 @@ export default function TwoFactorSetupModal({
             .catch((err) => {
                 if (cancelled) return;
 
-                setError(
+                showToast.error(
                     err instanceof Error
                         ? err.message
                         : "Failed to generate QR Code."
@@ -83,12 +82,11 @@ export default function TwoFactorSetupModal({
     const handleVerify = async () => {
         if (code.length !== 6)
         {
-            setError("Please enter a valid 6-digit code.");
+            showToast.error("Please enter a valid 6-digit code.");
             return;
         }
 
         setIsLoading(true);
-        setError("");
 
         try
         {
@@ -101,7 +99,7 @@ export default function TwoFactorSetupModal({
         }
         catch (err)
         {
-            setError(
+            showToast.error(
                 err instanceof Error
                     ? err.message
                     : "Invalid verification code."
@@ -115,14 +113,18 @@ export default function TwoFactorSetupModal({
 
     // Copy all backup codes
     const handleCopyCodes = async () => {
-        try {
+        try
+        {
             await navigator.clipboard.writeText(
                 backupCodes.join("\n")
             );
 
             setIsCopied(true);
-        } catch {
-            setError("Unable to copy codes. Please copy them manually.");
+            showToast.success("Backup codes copied.");
+        }
+        catch
+        {
+            showToast.error("Unable to copy codes. Please copy them manually.");
         }
     };
 
@@ -194,23 +196,12 @@ export default function TwoFactorSetupModal({
                                             .replace(/\D/g, "")
                                             .slice(0, 6)
                                     );
-                                    setError("");
                                 }}
                                 placeholder="000000"
                                 disabled={isLoading || !qrCode}
                                 className={`${inputClass} text-center text-lg tracking-[0.4em]`}
                             />
                         </div>
-
-                        {/* Error */}
-                        {error && (
-                            <p
-                                role="alert"
-                                className="w-full text-sm text-danger-text"
-                            >
-                                {error}
-                            </p>
-                        )}
 
                         {/* Verify Button */}
                         <button
@@ -254,12 +245,6 @@ export default function TwoFactorSetupModal({
                                 ? "Copied successfully!"
                                 : "Copy all backup codes"}
                         </button>
-
-                        {error && (
-                            <p role="alert" className="text-sm text-danger-text">
-                                {error}
-                            </p>
-                        )}
 
                         <p className="text-xs leading-relaxed text-warning">
                             Important: These codes are shown only once.

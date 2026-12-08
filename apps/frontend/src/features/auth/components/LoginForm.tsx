@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 import FormField from "./common/FormField";
 import { useAuth } from "@/hooks/useAuth";
@@ -10,6 +11,7 @@ import type
     LoginCredentials,
     LoginResponse,
 } from "../types/auth.types";
+import { showToast } from "@/components/ui/toast";
 
 
 interface LoginFormProps
@@ -27,17 +29,16 @@ function LoginForm(
 {
     const { login } = useAuth();
 
-    const [email, setEmail] = useState("");
+    const location = useLocation();
+    const [email, setEmail] = useState<string>(location.state?.email ?? "");
     const [password, setPassword] = useState("");
 
-    const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
 
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) =>
     {
         event.preventDefault();
-        setError("");
 
         setIsLoading(true);
 
@@ -61,7 +62,7 @@ function LoginForm(
                 onEmailNotVerified(email.trim().toLowerCase());
                 return ;
             }
-            setError(
+            showToast.error(
                 error instanceof Error
                     ? error.message
                     : "Something went wrong. Please try again!"
@@ -98,20 +99,11 @@ function LoginForm(
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Enter your password"
                 autoComplete="current-password"
+                maxLength={64}
                 required
                 showPasswordToggle
                 disabled={isLoading}
             />
-
-            {error && (
-                <p
-                    role="alert"
-                    className="rounded-lg border border-danger/30
-                        bg-danger/10 p-3 text-sm text-danger-text"
-                >
-                    {error}
-                </p>
-            )}
 
             <button
                 type="submit"
@@ -123,6 +115,16 @@ function LoginForm(
             >
                 {isLoading ? "Signing in..." : "Sign in"}
             </button>
+
+            <div className="flex justify-end">
+                <Link
+                    to="/forgot-password"
+                    state={{ email }}
+                    className="text-sm font-medium text-primary hover:underline"
+                >
+                    Forgot password?
+                </Link>
+            </div>
 
         </form>
     );

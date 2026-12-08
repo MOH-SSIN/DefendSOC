@@ -272,11 +272,9 @@ export class AuthService
     {
         const user = await this.usersService.findByEmail(dto.email);
 
-        const message = 'If an eligible account exists, a password reset code will be sent';
-
         if (!user || !user.isEmailVerified)
         {
-            return { message };
+            throw new NotFoundException('No verified account found with this email.');
         }
 
         const resetCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
@@ -308,7 +306,7 @@ export class AuthService
                 HttpStatus.SERVICE_UNAVAILABLE);
         }
 
-        return { message };
+        return { message: 'A password reset code has been sent to your email.' };
     }
 
     async resetPassword(dto : ResetPasswordDto)
@@ -340,6 +338,12 @@ export class AuthService
         if (!isCodeValide)
         {
             throw new BadRequestException('Invalid or expired code.');
+        }
+
+        // newPassword = oldPassword ?
+        if (user.passwordHash && await bcrypt.compare(dto.newPassword, user.passwordHash))
+        {
+            throw new BadRequestException('New password must be different from the old one.');
         }
 
         //Enregistrer new password

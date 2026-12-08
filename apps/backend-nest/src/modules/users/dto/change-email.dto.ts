@@ -15,5 +15,6 @@ export class ChangeEmailDto {
 
   @IsString({ message: 'Current password must be a string' })
   @IsNotEmpty({ message: 'Current password is required to change email' })
+  @MaxLength(64, { message: 'Current password cannot exceed 64 characters' })
   currentPassword: string;
 }

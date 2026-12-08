@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import FormField from "../components/common/FormField";
 import { resetPassword } from "../services/auth.service";
+import { getPasswordError } from "../validation";
 import { showToast } from "@/components/ui/toast";
 
 function ResetPasswordPage()
@@ -32,6 +33,13 @@ function ResetPasswordPage()
 				return;
 			}
 
+			const passwordError = getPasswordError(newPassword);
+			if (passwordError)
+			{
+				showToast.error(passwordError);
+				return;
+			}
+
 			if (newPassword !== confirmPassword)
 			{
 				showToast.error("Passwords do not match.");
@@ -50,7 +58,7 @@ function ResetPasswordPage()
 				});
 
 				showToast.success(response.message);
-				navigate("/login", { replace: true });
+				navigate("/login", { replace: true, state: { email } });
 			}
 			catch (error)
 			{
@@ -91,6 +99,7 @@ function ResetPasswordPage()
 					onChange={(e) => setEmail(e.target.value)}
 					placeholder="Enter your email"
 					required
+					maxLength={254}
 				/>
 
 					<FormField
@@ -157,6 +166,7 @@ function ResetPasswordPage()
 				Wrong email?{" "}
 			<Link
 				to="/forgot-password"
+				state={{ email }}
 				className="font-medium text-primary hover:underline"
 			>
 				Go back

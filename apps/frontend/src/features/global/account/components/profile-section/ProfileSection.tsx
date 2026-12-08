@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/hooks/useAuth";
 import { showToast } from "@/components/ui/toast";
+import { getUsernameError } from "@/features/auth/validation";
 
 import { updateProfile } from "../../services/account.service";
 
@@ -17,7 +18,6 @@ export default function ProfileSection()
     const [username, setUsername] = useState(user?.username ?? "");
     const [bio, setBio] = useState(user?.bio ?? "");
 
-    const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
 
     const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -42,25 +42,13 @@ export default function ProfileSection()
         const trimmedUsername = username.trim();
         const trimmedBio = bio.trim();
 
-        if (trimmedUsername.length < 3)
+        const usernameError = getUsernameError(trimmedUsername);
+        if (usernameError)
         {
-            setError("Username must contain at least 3 characters.");
+            showToast.error(usernameError);
             return;
         }
 
-        if (trimmedUsername.length > 20)
-        {
-            setError("Username cannot exceed 20 characters.");
-            return;
-        }
-
-        if (trimmedBio.length > 150)
-        {
-            setError("Bio cannot exceed 150 characters.");
-            return;
-        }
-
-        setError("");
         setIsLoading(true);
 
         try
@@ -157,9 +145,10 @@ export default function ProfileSection()
                                 id="username"
                                 type="text"
                                 value={username}
+                                required
+                                minLength={3}
                                 onChange={(event) => {
                                     setUsername(event.target.value);
-                                    setError("");
                                 }}
                                 maxLength={20}
                                 disabled={isLoading}
@@ -208,13 +197,6 @@ export default function ProfileSection()
 
                     </div>
                 </div>
-
-                {/* Error */}
-                {error && (
-                    <p role="alert" className="text-sm text-danger-text">
-                        {error}
-                    </p>
-                )}
 
                 {/* Save Profile */}
                 <div className="flex justify-end border-t border-border pt-[22px]">

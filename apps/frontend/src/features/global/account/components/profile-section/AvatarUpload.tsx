@@ -6,6 +6,7 @@ import {
 } from "react";
 
 import Avatar from "@/components/ui/Avatar";
+import { showToast } from "@/components/ui/toast";
 
 interface AvatarUploadProps
 {
@@ -19,8 +20,6 @@ function AvatarUpload({
 }: AvatarUploadProps)
 {
     const inputRef = useRef<HTMLInputElement>(null);
-
-    const [error, setError] = useState("");
 
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
@@ -43,21 +42,21 @@ function AvatarUpload({
 
         const allowedTypes = ["image/png", "image/jpeg"];
 
-        if (!allowedTypes.includes(file.type)) {
-            setError("Only PNG and JPG images are allowed.");
+        if (!allowedTypes.includes(file.type))
+        {
+            showToast.error("Only PNG and JPG images are allowed.");
             event.target.value = "";
             return;
         }
 
         const maxSize = 2 * 1024 * 1024;
 
-        if (file.size > maxSize) {
-            setError("Image size must not exceed 2 MB.");
+        if (file.size > maxSize)
+        {
+            showToast.error("Image size must not exceed 2 MB.");
             event.target.value = "";
             return;
         }
-
-        setError("");
 
         const temporaryUrl = URL.createObjectURL(file);
         setPreviewUrl(temporaryUrl);
@@ -127,12 +126,6 @@ function AvatarUpload({
                 PNG or JPG · Max 2 MB
             </p>
 
-            {/* Message d'erreur */}
-            {error && (
-                <p role="alert" className="text-center text-xs text-danger-text">
-                    {error}
-                </p>
-            )}
         </div>
     );
 }

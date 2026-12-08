@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { User } from "@/features/auth/types/auth.types";
 import { showToast } from "@/components/ui/toast";
-import { setSessionExpiredHandler } from "@/lib/api";
+import { SESSION_EXPIRED_MESSAGE, setSessionExpiredHandler } from "@/lib/api";
 
 import {
     login as loginService,
@@ -38,9 +38,7 @@ export function AuthProvider( {children }: AuthProviderProps)
 
 				setUser(null);
 
-				showToast.error(
-					"Your session has expired. Please log in again."
-				);
+				showToast.error(SESSION_EXPIRED_MESSAGE);
 			});
 
 			return () =>

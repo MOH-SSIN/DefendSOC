@@ -17,6 +17,8 @@ export class ApiError extends Error
     }
 }
 
+export const SESSION_EXPIRED_MESSAGE = "Your session has expired. Please log in again.";
+
 let onSessionExpired: (() => void) | null = null;
 
 export function setSessionExpiredHandler(handler: (() => void) | null)
@@ -60,10 +62,13 @@ export async function apiFetch<T>(
         const errorData = raw?.detail && typeof raw.detail === "object" ? raw.detail : raw;
         const message = errorData?.message;
 
-        if(
+        // expired session, but not /login 2fa/login 
+        const isSessionError =
             response.status === 401 &&
-            !url.includes("/auth/login")
-        )
+            !url.includes("/auth/login") &&
+            !url.includes("/auth/2fa/login");
+
+        if (isSessionError)
             onSessionExpired?.();
 
         if (errorData?.code === WORKSPACE_ACCESS_REVOKED && onWorkspaceAccessRevoked)
@@ -73,7 +78,9 @@ export async function apiFetch<T>(
         }
 
         throw new ApiError(
-            Array.isArray(message)
+            isSessionError
+                ? SESSION_EXPIRED_MESSAGE
+                : Array.isArray(message)
                 ? message.join(", ")
                 : typeof message === "string"
                     ? message
