@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useId, useState } from 'react';
 import {
   Clock,
   Loader2,
@@ -9,12 +9,14 @@ import {
   X,
 } from 'lucide-react';
 import { dmService } from '../services/friends-dms.service';
+import { USER_SEARCH_MIN_LENGTH, useUserSearch } from '../hooks/useUserSearch';
 import type { OperatorProfile } from '../types/friends-dms.types';
 import UserAvatar from '@/components/ui/UserAvatar';
 import { showToast } from '@/components/ui/toast';
 
 interface AddFriendModalProps {
-  isOpen: boolean;
+  initialQuery?: string;
+  initialUser?: OperatorProfile;
   currentUserId: string;
   existingFriendIds: Set<string>;
   pendingUserIds: Set<string>;
@@ -23,64 +25,29 @@ interface AddFriendModalProps {
 }
 
 export function AddFriendModal({
-  isOpen,
+  initialQuery = '',
+  initialUser,
   currentUserId,
   existingFriendIds,
   pendingUserIds,
   onClose,
   onRequestSent,
 }: AddFriendModalProps) {
-  const [query, setQuery] = useState('');
+  const titleId = useId();
+  const searchId = useId();
+  const [query, setQuery] = useState(initialQuery);
   const [inviteNote, setInviteNote] = useState('');
-  const [results, setResults] = useState<OperatorProfile[]>([]);
-  const [selectedUser, setSelectedUser] = useState<OperatorProfile | null>(null);
-  const [isSearching, setIsSearching] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<OperatorProfile | null>(initialUser ?? null);
   const [isSending, setIsSending] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) {
-      setQuery('');
-      setInviteNote('');
-      setResults([]);
-      setSelectedUser(null);
-      setIsSearching(false);
-      return;
-    }
-
-    const trimmed = query.trim();
-    if (!trimmed || selectedUser?.username === trimmed) {
-      setResults([]);
-      setIsSearching(false);
-      return;
-    }
-
-    let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      setIsSearching(true);
-      try {
-        const users = await dmService.searchUser(trimmed);
-        if (!cancelled) setResults(users.filter((u) => u.id !== currentUserId));
-      } catch (err) {
-        if (!cancelled) {
-          setResults([]);
-          showToast.error(err instanceof Error ? err.message : 'Failed to search operators.', 'friend-search');
-        }
-      } finally {
-        if (!cancelled) setIsSearching(false);
-      }
-    }, 300);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [query, isOpen, currentUserId, selectedUser]);
-
-  if (!isOpen) return null;
+  const { results, isSearching, error } = useUserSearch(selectedUser ? '' : query, currentUserId);
+  const canSendRequest = selectedUser
+    && !existingFriendIds.has(selectedUser.id)
+    && !pendingUserIds.has(selectedUser.id)
+    && !isSending;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedUser || isSending) return;
+    if (!selectedUser || !canSendRequest) return;
 
     setIsSending(true);
     try {
@@ -97,16 +64,25 @@ export function AddFriendModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl border border-cyan-500/30 bg-[#0B1120] p-5 shadow-2xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') onClose();
+        }}
+        className="w-full max-w-md rounded-2xl border border-cyan-500/30 bg-[#0B1120] p-5 shadow-2xl"
+      >
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <ShieldPlus className="h-4 w-4 text-cyan-400" />
-            <h3 className="text-sm font-semibold text-slate-100">
+            <h3 id={titleId} className="text-sm font-semibold text-slate-100">
               Add Operator to Roster
             </h3>
           </div>
           <button
             type="button"
+            aria-label="Close add friend"
             onClick={onClose}
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
           >
@@ -116,25 +92,31 @@ export function AddFriendModal({
 
         <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">
+            <label htmlFor={searchId} className="mb-1.5 block text-xs font-medium text-slate-300">
               Search Username or Email
             </label>
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <input
+                id={searchId}
                 type="text"
+                autoFocus
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
                   if (selectedUser) setSelectedUser(null);
                 }}
-                placeholder="Type operator handle..."
+                placeholder="Search users by email or username"
                 className="w-full rounded-xl border border-slate-800 bg-[#080C14] py-2.5 pr-9 pl-9 text-xs text-slate-100 placeholder-slate-500 focus:border-cyan-500/50 focus:outline-none"
               />
               {isSearching && (
                 <Loader2 className="absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 animate-spin text-cyan-400" />
               )}
             </div>
+
+            {!selectedUser && query.trim().length >= USER_SEARCH_MIN_LENGTH && !isSearching && results.length === 0 && (
+              <p role="status" className="mt-2 text-xs text-slate-400">{error?.message ?? 'No matching users.'}</p>
+            )}
 
             {results.length > 0 && !selectedUser && (
               <div className="mt-2 max-h-44 divide-y divide-slate-800/80 overflow-y-auto rounded-xl border border-slate-800 bg-[#080C14]">
@@ -151,7 +133,6 @@ export function AddFriendModal({
                       onClick={() => {
                         setSelectedUser(op);
                         setQuery(op.username);
-                        setResults([]);
                       }}
                       className="flex w-full items-center justify-between px-3 py-2.5 text-left text-xs transition hover:bg-[#131C31] disabled:cursor-not-allowed disabled:opacity-55"
                     >
@@ -245,7 +226,7 @@ export function AddFriendModal({
             </button>
             <button
               type="submit"
-              disabled={!selectedUser || isSending}
+              disabled={!canSendRequest}
               className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-50"
             >
               {isSending ? (

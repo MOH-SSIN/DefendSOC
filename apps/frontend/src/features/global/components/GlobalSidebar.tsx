@@ -63,7 +63,7 @@ export default function GlobalSidebar({
 }) {
 	const navigate = useNavigate();
 	const { logout } = useAuth();
-	const { notifications, unreadCount } = useSocket();
+	const { notifications, notificationBadgeCount } = useSocket();
 	const [pendingInvitationCount, setPendingInvitationCount] = useState(0);
 
 	const refreshPendingInvitations = useCallback(async () => {
@@ -162,14 +162,14 @@ export default function GlobalSidebar({
 					onClick={onOpenNotifications}
 					aria-haspopup="dialog"
 					aria-expanded={isNotificationsOpen}
-					aria-label={`All Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
+					aria-label={`All Notifications${notificationBadgeCount > 0 ? `, ${notificationBadgeCount} new` : ""}`}
 					className={`${linkBaseClasses} ${isNotificationsOpen ? activeClasses : inactiveClasses}`}
 				>
 					<Bell size={20} className="shrink-0" aria-hidden="true" />
 					<span className="max-[860px]:hidden">All Notifications</span>
-					{unreadCount > 0 && (
+					{notificationBadgeCount > 0 && (
 						<span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white max-[860px]:absolute max-[860px]:top-1 max-[860px]:right-1">
-							{unreadCount}
+								{notificationBadgeCount}
 						</span>
 					)}
 				</button>

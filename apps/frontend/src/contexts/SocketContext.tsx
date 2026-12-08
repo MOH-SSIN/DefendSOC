@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type SetStateAction,
 } from 'react';
 import type { Socket } from 'socket.io-client';
 import { acquireChatSocket, releaseChatSocket } from '@/lib/socket';
@@ -22,11 +23,44 @@ interface OnlineUsersListPayload {
   onlineIds?: string[];
 }
 
+type NotificationPanel = 'bell' | 'drawer';
+
+interface NotificationState {
+  notifications: AppNotification[];
+  acknowledgedBadgeIds: ReadonlySet<string>;
+  openPanel: NotificationPanel | null;
+}
+
+const initialNotificationState: NotificationState = {
+  notifications: [],
+  acknowledgedBadgeIds: new Set(),
+  openPanel: null,
+};
+
+function updateNotificationState(
+  state: NotificationState,
+  notifications: AppNotification[],
+  openPanel = state.openPanel,
+): NotificationState {
+  if (state.notifications === notifications && state.openPanel === openPanel) return state;
+
+  return {
+    notifications,
+    openPanel,
+    acknowledgedBadgeIds: openPanel
+      ? new Set([...state.acknowledgedBadgeIds, ...notifications.map(({ id }) => id)])
+      : state.acknowledgedBadgeIds,
+  };
+}
+
 export interface SocketContextValue {
   socket: Socket | null;
   isConnected: boolean;
   notifications: AppNotification[];
   unreadCount: number;
+  notificationBadgeCount: number;
+  openNotificationPanel: NotificationPanel | null;
+  setNotificationPanelOpen: (panel: NotificationPanel, isOpen: boolean) => void;
   onlineUsers: Set<string>;
   checkOnlineUsers: (userIds: string[]) => void;
   markNotificationAsRead: (id: string) => Promise<boolean>;
@@ -39,9 +73,23 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [notificationState, setNotificationState] = useState(initialNotificationState);
   const [onlineUsers, setOnlineUsers] = useState<Set<string>>(new Set());
   const pendingReads = useRef(new Map<string, Promise<boolean>>());
+
+  const setNotifications = useCallback((update: SetStateAction<AppNotification[]>) => {
+    setNotificationState((state) => updateNotificationState(
+      state,
+      typeof update === 'function' ? update(state.notifications) : update,
+    ));
+  }, []);
+
+  const setNotificationPanelOpen = useCallback((panel: NotificationPanel, isOpen: boolean) => {
+    setNotificationState((state) => {
+      if (!isOpen && state.openPanel !== panel) return state;
+      return updateNotificationState(state, state.notifications, isOpen ? panel : null);
+    });
+  }, []);
 
   const refreshNotifications = useCallback(async () => {
     if (!user?.id) return false;
@@ -59,7 +107,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       console.error('Failed to hydrate unread notifications:', err);
       return false;
     }
-  }, [user?.id]);
+  }, [user?.id, setNotifications]);
 
   const markNotificationAsRead = useCallback(
     async (id: string) => {
@@ -92,7 +140,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       pending.set(id, read);
       return read;
     },
-    [refreshNotifications],
+    [refreshNotifications, setNotifications],
   );
 
   useEffect(() => {
@@ -114,7 +162,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         handleNotificationDismissed,
       );
     };
-  }, []);
+  }, [setNotifications]);
 
   const checkOnlineUsers = useCallback(
     (userIds: string[]) => {
@@ -146,7 +194,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     if (!user?.id) {
       setSocket(null);
       setIsConnected(false);
-      setNotifications([]);
+      setNotificationState(initialNotificationState);
       setOnlineUsers(new Set());
       return;
     }
@@ -351,14 +399,19 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       activeSocket.off('dm.incoming', handleDmIncoming);
       releaseChatSocket(activeSocket, user.id);
     };
-  }, [user?.id, refreshNotifications]);
+  }, [user?.id, refreshNotifications, setNotifications]);
 
   const value = useMemo(
     () => ({
       socket,
       isConnected,
-      notifications,
-      unreadCount: notifications.length,
+      notifications: notificationState.notifications,
+      unreadCount: notificationState.notifications.length,
+      notificationBadgeCount: notificationState.notifications.filter(
+        ({ id }) => !notificationState.acknowledgedBadgeIds.has(id),
+      ).length,
+      openNotificationPanel: notificationState.openPanel,
+      setNotificationPanelOpen,
       onlineUsers,
       checkOnlineUsers,
       markNotificationAsRead,
@@ -367,7 +420,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     [
       socket,
       isConnected,
-      notifications,
+      notificationState,
+      setNotificationPanelOpen,
       onlineUsers,
       checkOnlineUsers,
       markNotificationAsRead,

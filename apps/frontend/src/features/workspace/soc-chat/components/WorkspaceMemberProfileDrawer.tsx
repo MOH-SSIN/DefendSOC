@@ -1,9 +1,10 @@
-import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Clock3, Loader2, MessageSquare, UserRoundMinus, UserRoundPlus, X } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import UserAvatar from '@/components/ui/UserAvatar';
 import WorkspaceRoleBadge from '@/features/workspace/components/WorkspaceRoleBadge';
+import { useWorkspace } from '@/hooks/useWorkspace';
 import type { WorkspaceChatMember } from '../types/chat.types';
 
 export default function WorkspaceMemberProfileDrawer({
@@ -31,6 +32,9 @@ export default function WorkspaceMemberProfileDrawer({
   onFriendAction: () => void;
   onSendMessage: () => void;
 }) {
+  const { name: workspaceName } = useWorkspace();
+  const titleId = useId();
+  const aboutId = useId();
   const dialogRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -45,6 +49,7 @@ export default function WorkspaceMemberProfileDrawer({
   function handleKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
     if (event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       onClose();
       return;
     }
@@ -74,123 +79,102 @@ export default function WorkspaceMemberProfileDrawer({
     }
   }
 
-  const statusLabel = !presenceAvailable
-    ? 'Presence unavailable'
-    : isOnline
-      ? 'Online'
-      : 'Offline';
+  const online = presenceAvailable && isOnline;
+  const statusLabel = presenceAvailable ? (online ? 'Online' : 'Offline') : 'Presence unavailable';
+  const bio = member.bio?.trim();
+  const canMessage = !isSelf && isFriend;
+  const isOutgoingRequest = friendActionLabel === 'Cancel friend request';
+  const FriendActionIcon = isFriend ? UserRoundMinus
+    : isOutgoingRequest ? Clock3
+      : friendActionLabel === 'Accept friend request' ? Check : UserRoundPlus;
 
-  return createPortal((
-    <div className="fixed inset-0 z-[70] flex justify-end">
-      <button
-        type="button"
-        aria-label={`Close ${member.username}'s profile`}
-        onClick={onClose}
-        className="absolute inset-0 cursor-default bg-[#050814]/60 backdrop-blur-[3px]"
-      />
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[70] flex justify-end bg-page/45 backdrop-blur-[1px] sm:items-start sm:p-3"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <section
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="workspace-member-profile-title"
+        aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={handleKeyDown}
-        className="relative flex h-full w-full max-w-[420px] flex-col border-l border-border bg-card shadow-2xl shadow-black/50 outline-none"
+        className="flex h-full max-h-full w-full flex-col overflow-hidden border-border bg-card shadow-2xl shadow-black/50 outline-none sm:h-auto sm:max-w-[400px] sm:rounded-2xl sm:border"
       >
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-border px-5">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-text-faint">Workspace member</p>
-            <h2 id="workspace-member-profile-title" className="text-sm font-semibold text-text">Profile</h2>
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-card-alt px-5 py-3.5 sm:px-6">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-text-secondary">Member profile</p>
+            <p className="mt-0.5 truncate text-xs text-text-muted" title={workspaceName}>{workspaceName}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="grid size-8 place-items-center rounded-lg text-text-muted transition hover:bg-white/[0.06] hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="grid size-9 shrink-0 place-items-center rounded-lg border border-border text-text-muted transition-colors hover:bg-white/5 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             aria-label="Close profile"
           >
             <X size={16} aria-hidden="true" />
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="border-b border-border bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.13),transparent_70%)] px-6 pb-6 pt-8">
-            <div className="relative inline-flex rounded-full ring-2 ring-primary/45 ring-offset-4 ring-offset-card">
-              <UserAvatar operator={member} size="lg" shape="rounded" />
-              <span
-                className={`absolute bottom-0 right-0 size-3.5 rounded-full border-2 border-card ${
-                  !presenceAvailable ? 'bg-slate-500' : isOnline ? 'bg-emerald-400' : 'bg-slate-600'
-                }`}
-                aria-hidden="true"
-              />
+        <div className="min-h-0 overflow-y-auto overscroll-contain">
+          <div className="bg-linear-to-b from-primary/8 to-transparent px-5 py-5 sm:px-6 sm:py-6">
+            <div className="flex items-center gap-4">
+              <div className="shrink-0 rounded-full ring-1 ring-primary/30" aria-hidden="true">
+                <UserAvatar operator={member} size="lg" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <h2 id={titleId} className="text-xl leading-tight font-semibold tracking-tight text-text [overflow-wrap:anywhere]">
+                    {member.username}
+                  </h2>
+                  {isSelf && <span className="text-xs text-text-muted">You</span>}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <WorkspaceRoleBadge role={member.role} />
+                  <span className={`inline-flex items-center gap-1.5 text-xs ${online ? 'text-success' : 'text-text-muted'}`}>
+                    <span className={`size-1.5 rounded-full ${online ? 'bg-success' : 'bg-text-faint'}`} aria-hidden="true" />
+                    {statusLabel}
+                  </span>
+                </div>
+              </div>
             </div>
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <h3 className="max-w-full truncate text-xl font-semibold tracking-tight text-text" title={member.username}>
-                {member.username}
-              </h3>
-            </div>
+
+            {!isSelf && (
+              <div className={`mt-5 grid gap-2.5 ${canMessage ? 'grid-cols-2' : ''}`}>
+                {canMessage && (
+                  <Button variant="primary" onClick={onSendMessage} className="min-h-10 min-w-0 px-2.5 text-xs sm:text-sm">
+                    <MessageSquare size={15} className="shrink-0" aria-hidden="true" />
+                    Message
+                  </Button>
+                )}
+                <Button
+                  variant={canMessage || isOutgoingRequest ? 'secondary' : 'primary'}
+                  disabled={friendActionDisabled}
+                  aria-busy={friendActionPending}
+                  onClick={onFriendAction}
+                  className={`min-h-10 min-w-0 px-2.5 text-xs sm:text-sm ${isFriend ? 'enabled:hover:text-danger-text' : ''}`}
+                >
+                  {friendActionPending
+                    ? <Loader2 size={15} className="shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+                    : <FriendActionIcon size={15} className="shrink-0" aria-hidden="true" />}
+                  {friendActionLabel}
+                </Button>
+              </div>
+            )}
           </div>
 
-          <div className="space-y-6 px-6 py-6">
-            <section aria-labelledby="member-about-heading">
-              <h4 id="member-about-heading" className="text-[10px] font-semibold uppercase tracking-[0.16em] text-text-faint">About</h4>
-              <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-text-muted">
-                {member.bio?.trim() || 'This member has not added a bio yet.'}
-              </p>
-            </section>
-
-            <section aria-labelledby="member-workspace-heading" className="rounded-xl border border-border bg-page/60 p-4">
-              <h4 id="member-workspace-heading" className="text-[10px] font-semibold uppercase tracking-[0.16em] text-text-faint">Workspace</h4>
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <span className="text-sm text-text-muted">Role</span>
-                <WorkspaceRoleBadge role={member.role} />
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <span className="text-sm text-text-muted">Status</span>
-                <span className="text-sm font-medium text-text">{statusLabel}</span>
-              </div>
-            </section>
-          </div>
+          <section aria-labelledby={aboutId} className="border-t border-border px-5 pt-4 pb-5 sm:px-6 sm:pb-6">
+            <h3 id={aboutId} className="text-sm font-semibold text-text-secondary">About</h3>
+            <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-wrap text-text-muted [overflow-wrap:anywhere]">
+              {bio || 'No bio yet.'}
+            </p>
+          </section>
         </div>
-
-        {!isSelf && (
-          <footer className="grid shrink-0 gap-2 border-t border-border bg-card px-5 py-4 sm:grid-cols-2">
-            <Button
-              variant="primary"
-              disabled={!isFriend}
-              onClick={onSendMessage}
-              title={isFriend ? 'Open your private conversation' : 'Add this member as a friend to start a private conversation'}
-              className="w-full"
-            >
-              <MessageSquare size={15} aria-hidden="true" />
-              Message
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={friendActionDisabled}
-              onClick={onFriendAction}
-              className="w-full"
-            >
-              {friendActionPending ? (
-                <Loader2 size={15} className="animate-spin" aria-hidden="true" />
-              ) : isFriend ? (
-                <UserRoundMinus size={15} aria-hidden="true" />
-              ) : friendActionLabel === 'Accept friend request' ? (
-                <Check size={15} aria-hidden="true" />
-              ) : friendActionLabel === 'Cancel friend request' ? (
-                <Clock3 size={15} aria-hidden="true" />
-              ) : (
-                <UserRoundPlus size={15} aria-hidden="true" />
-              )}
-              {friendActionLabel}
-            </Button>
-          </footer>
-        )}
-        {isSelf && (
-          <footer className="shrink-0 border-t border-border px-5 py-4 text-center text-xs text-text-faint">
-            This is your workspace profile.
-          </footer>
-        )}
       </section>
-    </div>
-  ), document.body);
+    </div>,
+    document.body,
+  );
 }

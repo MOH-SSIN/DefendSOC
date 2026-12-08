@@ -1,17 +1,24 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import GlobalSidebar from "@/features/global/components/GlobalSidebar";
 import GlobalTopbar from "@/features/global/components/GlobalTopbar";
 import NotificationFeedDrawer from "@/features/global/notifications/components/NotificationFeedDrawer";
+import { useSocket } from "@/hooks/useSocket";
 
 const FULL_VIEWPORT_ROUTES = ["/friends-dms", "/dm", "/soc-chat"];
 
 export default function GlobalLayout() {
 	const { pathname } = useLocation();
-	const [notificationsOpen, setNotificationsOpen] = useState(false);
+	const { openNotificationPanel, setNotificationPanelOpen } = useSocket();
+	const notificationsOpen = openNotificationPanel === "drawer";
 	const notificationTriggerRef = useRef<HTMLButtonElement>(null);
-	const closeNotifications = useCallback(() => setNotificationsOpen(false), []);
+	const closeNotifications = useCallback(
+		() => setNotificationPanelOpen("drawer", false),
+		[setNotificationPanelOpen],
+	);
+	useEffect(() => closeNotifications, [closeNotifications]);
+
 	const isFullViewport = FULL_VIEWPORT_ROUTES.some(
 		(route) => pathname === route || pathname.startsWith(`${route}/`),
 	);
@@ -24,7 +31,7 @@ export default function GlobalLayout() {
 			"
 		>
 			<GlobalSidebar
-				onOpenNotifications={() => setNotificationsOpen(true)}
+				onOpenNotifications={() => setNotificationPanelOpen("drawer", true)}
 				isNotificationsOpen={notificationsOpen}
 				notificationTriggerRef={notificationTriggerRef}
 			/>
