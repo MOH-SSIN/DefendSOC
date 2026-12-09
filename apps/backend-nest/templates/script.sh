@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 set -euo pipefail
 
 OSSEC_CONF="/var/ossec/etc/ossec.conf"

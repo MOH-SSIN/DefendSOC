@@ -7,14 +7,16 @@ import { CreateInvitationDto } from './dto/create-invitation.dto.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { CurrentMember } from '../../common/decorators/workspace-member.decorator.js'
 import { WorkspaceRole } from 'database-nest';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
 
 @Controller('workspaces/:workspaceId/invitations')
-@UseGuards(JwtAuthGuard, WorkspaceRolesGuard)
+@UseGuards(JwtAuthGuard, ThrottlerGuard, WorkspaceRolesGuard)
 export class WorkspaceInvitationsController {
     constructor (private readonly invitationService: InvitationsService) {}
 
     @Post()
+    @Throttle({ default: { limit: 10, ttl: 60_000 } })
     @Roles('OWNER', 'SOC_ADMIN')
     @HttpCode(HttpStatus.CREATED)
     async createInvitation(
@@ -56,6 +58,7 @@ export class WorkspaceInvitationsController {
     }
 
     @Get('search')
+    @Throttle({ default: { limit: 30, ttl: 60_000 } })
     @Roles('OWNER', 'SOC_ADMIN')
     async searchUsers(
         @Param('workspaceId', ParseUUIDPipe) workspaceId: string,

@@ -7,7 +7,13 @@ const roles: Record<WorkspaceRole, { label: string; tone: BadgeTone }> = {
   ANALYST: { label: 'Analyst', tone: 'analyst' },
 };
 
-export default function WorkspaceRoleBadge({ role }: { role: WorkspaceRole }) {
+export default function WorkspaceRoleBadge({
+  role,
+  className,
+}: {
+  role: WorkspaceRole;
+  className?: string;
+}) {
   const { label, tone } = roles[role];
-  return <Badge tone={tone}>{label}</Badge>;
+  return <Badge tone={tone} className={className}>{label}</Badge>;
 }

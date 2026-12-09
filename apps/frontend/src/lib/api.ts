@@ -17,6 +17,8 @@ export class ApiError extends Error
     }
 }
 
+export const SESSION_EXPIRED_MESSAGE = "Your session has expired. Please log in again.";
+
 let onSessionExpired: (() => void) | null = null;
 
 export function setSessionExpiredHandler(handler: (() => void) | null)
@@ -54,34 +56,39 @@ export async function apiFetch<T>(
 		credentials: "include",
 	});
 
-if (!response.ok)
-{
-    const raw = await response.json().catch(() => null);
-    const errorData = raw?.detail && typeof raw.detail === "object" ? raw.detail : raw;
-    const message = errorData?.message;
-
-    if(
-        response.status === 401 &&
-        !url.includes("/auth/login")
-    )
-        onSessionExpired?.();
-
-    if (errorData?.code === WORKSPACE_ACCESS_REVOKED && onWorkspaceAccessRevoked)
+    if (!response.ok)
     {
-        onWorkspaceAccessRevoked();
-        return new Promise<T>(() => {});
-    }
+        const raw = await response.json().catch(() => null);
+        const errorData = raw?.detail && typeof raw.detail === "object" ? raw.detail : raw;
+        const message = errorData?.message;
 
-    throw new ApiError(
-        Array.isArray(message)
-            ? message.join(", ")
-            : typeof message === "string"
-                ? message
-                : `Request failed: ${response.status}`,
-        errorData?.code,
-        response.status,
-    );
-}
+        // expired session, but not /login 2fa/login 
+        const isSessionError =
+            response.status === 401 &&
+            !url.includes("/auth/login") &&
+            !url.includes("/auth/2fa/login");
+
+        if (isSessionError)
+            onSessionExpired?.();
+
+        if (errorData?.code === WORKSPACE_ACCESS_REVOKED && onWorkspaceAccessRevoked)
+        {
+            onWorkspaceAccessRevoked();
+            return new Promise<T>(() => {});
+        }
+
+        throw new ApiError(
+            isSessionError
+                ? SESSION_EXPIRED_MESSAGE
+                : Array.isArray(message)
+                ? message.join(", ")
+                : typeof message === "string"
+                    ? message
+                    : `Request failed: ${response.status}`,
+            errorData?.code,
+            response.status,
+        );
+    }
 
 	if (response.status === 204)
 	{

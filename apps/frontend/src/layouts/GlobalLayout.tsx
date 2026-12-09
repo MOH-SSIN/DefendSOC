@@ -1,12 +1,17 @@
+import { useCallback, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import GlobalSidebar from "@/features/global/components/GlobalSidebar";
 import GlobalTopbar from "@/features/global/components/GlobalTopbar";
+import NotificationFeedDrawer from "@/features/global/notifications/components/NotificationFeedDrawer";
 
 const FULL_VIEWPORT_ROUTES = ["/friends-dms", "/dm", "/soc-chat"];
 
 export default function GlobalLayout() {
 	const { pathname } = useLocation();
+	const [notificationsOpen, setNotificationsOpen] = useState(false);
+	const notificationTriggerRef = useRef<HTMLButtonElement>(null);
+	const closeNotifications = useCallback(() => setNotificationsOpen(false), []);
 	const isFullViewport = FULL_VIEWPORT_ROUTES.some(
 		(route) => pathname === route || pathname.startsWith(`${route}/`),
 	);
@@ -18,7 +23,11 @@ export default function GlobalLayout() {
 				bg-page font-sans text-text
 			"
 		>
-			<GlobalSidebar />
+			<GlobalSidebar
+				onOpenNotifications={() => setNotificationsOpen(true)}
+				isNotificationsOpen={notificationsOpen}
+				notificationTriggerRef={notificationTriggerRef}
+			/>
 
 			<div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 				<div
@@ -29,23 +38,34 @@ export default function GlobalLayout() {
 					"
 				/>
 
-				<GlobalTopbar />
+				<div
+					inert={notificationsOpen}
+					className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+				>
+					<GlobalTopbar />
 
-				{isFullViewport ? (
-					<main className="z-10 flex min-h-0 flex-1 flex-col overflow-hidden p-4 md:p-6">
-						<Outlet />
-					</main>
-				) : (
-					<main className="z-10 min-h-0 flex-1 overflow-y-auto">
-						<div
-							className="
-								px-8 pb-[60px] pt-[36px] max-[860px]:px-4
-								max-[860px]:pb-[50px] max-[860px]:pt-[26px]
-							"
-						>
+					{isFullViewport ? (
+						<main className="flex min-h-0 flex-1 flex-col overflow-hidden p-4 md:p-6">
 							<Outlet />
-						</div>
-					</main>
+						</main>
+					) : (
+						<main className={`min-h-0 flex-1 ${notificationsOpen ? "overflow-hidden" : "overflow-y-auto"}`}>
+							<div
+								className="
+									px-8 pb-[60px] pt-[36px] max-[860px]:px-4
+									max-[860px]:pb-[50px] max-[860px]:pt-[26px]
+								"
+							>
+								<Outlet />
+							</div>
+						</main>
+					)}
+				</div>
+
+				{notificationsOpen && (
+					<NotificationFeedDrawer
+						onClose={closeNotifications}
+					/>
 				)}
 			</div>
 		</div>

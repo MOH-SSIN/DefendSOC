@@ -6,6 +6,7 @@ export type NotificationType =
   | 'SOC_ALERT'
   | 'WORKSPACE_MEMBER_UPDATED'
   | 'WORKSPACE_MEMBER_REMOVED'
+  | 'WORKSPACE_CHANNEL_CREATED'
   | 'CHAT_MENTION';
 
 export interface NotificationSender {

@@ -5,6 +5,8 @@ import { useSocket } from '@/hooks/useSocket';
 import { NotificationItem } from '../components/NotificationItem';
 import { groupNotifications } from '../utils/groupNotifications';
 import { markAllWithFeedback } from '../utils/markNotificationsAsRead';
+import { useNotificationWorkspaceNames } from '../hooks/useNotificationWorkspaceNames';
+import { useNotificationClock } from '../hooks/useNotificationClock';
 
 function NotificationsPage() {
   const {
@@ -15,6 +17,8 @@ function NotificationsPage() {
   } = useSocket();
   const [isClearingAll, setIsClearingAll] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const workspaceNamesById = useNotificationWorkspaceNames();
+  const now = useNotificationClock();
 
   const groupedNotifications = useMemo(
     () => groupNotifications(notifications),
@@ -96,6 +100,8 @@ function NotificationsPage() {
             <NotificationItem
               key={notification.id}
               notification={notification}
+              workspaceNamesById={workspaceNamesById}
+              now={now}
               onMarkAsRead={markNotificationAsRead}
             />
           ))

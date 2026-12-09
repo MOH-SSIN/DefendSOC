@@ -11,26 +11,17 @@ from common.models import Alert
 from fastapi import HTTPException
 from ...dependencies import require_workspace_access, token_id_for
 from ...schema import WorkspaceCtx
+from ...config import SEVERITY_RANGES
 
 router = APIRouter()
 
-
 def _display_name(group: str) -> str:
     return group.replace("_", " ").replace("-", " ").strip().title()
-
 
 def _primary_group(rule_groups: list[str] | None) -> str:
     if not rule_groups:
         return "Uncategorized"
     return _display_name(rule_groups[0])
-
-
-SEVERITY_RANGES = {
-    "critical": (12, 15),
-    "high": (8, 11),
-    "medium": (4, 7),
-    "low": (0, 3),
-}
 
 
 def _parse_range(
@@ -57,7 +48,6 @@ def _severity_filter(severities: List[str]):
                 and_(Alert.rule_level >= rng[0], Alert.rule_level <= rng[1])
             )
     return or_(*conditions) if conditions else None
-
 
 @router.get("/dashboard")
 def get_dashboard_statistics(
@@ -114,7 +104,6 @@ def get_dashboard_statistics(
         "total_resolved_alerts": status_counts.get("resolved", 0),
         "alert_types": alert_types,
     }
-
 
 @router.get("/dashboard/timeline")
 def get_alert_timeline(

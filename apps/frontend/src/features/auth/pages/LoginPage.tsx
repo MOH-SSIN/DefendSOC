@@ -25,8 +25,6 @@ export default function LoginPage()
     const [email, setEmail] = useState("");
     const [isVerified, setIsVerified] = useState(false);
 
-    const [autoSendError, setAutoSendError] = useState("");
-
     //2fa
     const { verifyTwoFactor } = useAuth();
     const [requiresTwoFactor, setRequiresTwoFactor] = useState(false);
@@ -87,7 +85,6 @@ export default function LoginPage()
         try
         {
             await resendOTP(userEmail);
-            setAutoSendError("");
         }
         catch (error)
         {
@@ -97,13 +94,9 @@ export default function LoginPage()
 
             // resend limit reached: no modal, only a message
             if (error instanceof ApiError && error.status === 429)
-            {
                 setIsModalOpen(false);
-                showToast.error(message);
-                return;
-            }
 
-            setAutoSendError(message);
+            showToast.error(message);
         }
     };
 
@@ -121,7 +114,6 @@ export default function LoginPage()
     // Renvoyer le code OTP
     const handleResend = async () => {
         await resendOTP(email);
-        setAutoSendError("");
     };
 
     return (
@@ -173,15 +165,6 @@ export default function LoginPage()
                     onEmailNotVerified={handleEmailNotVerified}
                 />
 
-                <div className="flex justify-end">
-                    <Link
-                        to="/forgot-password"
-                        className="text-sm font-medium text-primary hover:underline"
-                    >
-                        Forgot password?
-                    </Link>
-                </div>
-
                 <p className="text-center text-sm text-text-muted">
                     Don't have an account?{" "}
                     <Link
@@ -200,7 +183,6 @@ export default function LoginPage()
             onClose={() => setIsModalOpen(false)}
             onVerify={handleVerify}
             onResend={handleResend}
-            autoSendError={autoSendError}
         />
 
         <TwoFactorModal

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/hooks/useAuth";
+import { showToast } from "@/components/ui/toast";
 
 export default function ProfileDropdown() {
 	const [isOpen, setIsOpen] = useState(false);
@@ -43,8 +44,12 @@ export default function ProfileDropdown() {
 
 	const handleLogout = async () => {
 		setIsOpen(false);
-		await logout();
-		navigate("/login");
+		try {
+			await logout();
+			navigate("/login");
+		} catch {
+			showToast.error("Logout failed. Please try again.");
+		}
 	};
 
 	return (

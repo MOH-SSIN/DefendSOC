@@ -25,6 +25,8 @@ import { ThrottlerModule } from '@nestjs/throttler';
 		ThrottlerModule.forRoot({
 			throttlers: [{ ttl: 60_000, limit: 100 }],
 			errorMessage: 'Too many attempts. Please wait and try again.',
+			getTracker: (req: Record<string, any>) => req.user?.userId ?? req.ip,
+			setHeaders: false,
 		}),
 		ScheduleModule.forRoot(),
 		PrismaModule,

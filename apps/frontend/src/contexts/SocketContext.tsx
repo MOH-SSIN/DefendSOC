@@ -175,6 +175,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
 
       if (!incoming) return;
 
+      window.dispatchEvent(new CustomEvent('defendsoc:notifications-updated'));
+
       const hasServerId = Boolean(incoming.id);
       const normalized: AppNotification = {
         ...incoming,
@@ -197,6 +199,10 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       }
 
       if (normalized.type === 'WORKSPACE_INVITE_RESPONSE') {
+        window.dispatchEvent(new CustomEvent('defendsoc:invitations-updated'));
+      }
+
+      if (normalized.type === 'WORKSPACE_INVITE') {
         window.dispatchEvent(new CustomEvent('defendsoc:invitations-updated'));
       }
 

@@ -1,8 +1,9 @@
 import {
-    IsNotEmpty,
-    IsOptional,
-    IsString,
-    Matches
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength
 } from 'class-validator';
 
 export class DisableTwoFactorDto
@@ -10,6 +11,7 @@ export class DisableTwoFactorDto
     @IsOptional()
     @IsString()
     @IsNotEmpty()
+    @MaxLength(64, { message: 'Password cannot exceed 64 characters' })
     password?: string;
 
     @IsString()

@@ -1,42 +1,70 @@
 import Avatar from "@/components/ui/Avatar";
 import { useAuth } from "@/hooks/useAuth";
 import { NotificationBell } from "@/features/global/notifications/components/NotificationBell";
-
+import { ChevronRight, House } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import { workspaceNavigation } from "@/features/workspace/navigation/workspace-navigation";
 
 export default function WorkspaceTopbar() {
 	const { user } = useAuth();
 	const workspace = useWorkspace();
+	const { pathname } = useLocation();
 	const role = workspace.members[0].role;
+	const currentPage = workspaceNavigation.find(({ path }) =>
+		pathname.split("/").includes(path),
+	)?.label ?? "Workspace";
 
 	return (
 		<header className="
-            relative z-20 flex h-[72px] shrink-0 items-center
-            justify-end gap-[14px] border-b border-border
+            relative z-20 flex h-[72px] shrink-0 items-center justify-between
+            gap-[14px] border-b border-border
             bg-topbar/80 px-8 backdrop-blur-xl max-[860px]:px-4
         ">
+			<nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm">
+				<Link
+					to="/workspaces"
+					title="All workspaces"
+					className="grid size-8 shrink-0 place-items-center rounded-lg text-text-muted transition hover:bg-white/[0.05] hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+				>
+					<House size={15} aria-hidden="true" />
+					<span className="sr-only">All workspaces</span>
+				</Link>
+				<ChevronRight size={14} className="shrink-0 text-text-faint" aria-hidden="true" />
+				<Link
+					to={`/workspaces/${encodeURIComponent(workspace.slug)}/dashboard`}
+					className="max-w-[10rem] truncate font-medium text-text-muted transition hover:text-text sm:max-w-[15rem]"
+				>
+					{workspace.name}
+				</Link>
+				<ChevronRight size={14} className="shrink-0 text-text-faint" aria-hidden="true" />
+				<span aria-current="page" className="truncate font-semibold text-text">
+					{currentPage}
+				</span>
+			</nav>
 
 			{/* Shared global notification state and dropdown */}
-			<NotificationBell />
-
-			{/* Current user */}
-			<div className="
+			<div className="flex shrink-0 items-center gap-[14px]">
+				<NotificationBell />
+				{/* Current user */}
+				<div className="
                 flex items-center gap-[10px] rounded-full
                 border border-border bg-card
                 py-1 pl-1 pr-[14px] max-[860px]:pr-1
             ">
 
-				<Avatar size="sm" />
+					<Avatar size="sm" />
 
-				<div className="flex flex-col leading-[1.2] max-[860px]:hidden">
+					<div className="flex flex-col leading-[1.2] max-[860px]:hidden">
 
-					<span className="text-sm font-semibold text-text">
-						{user?.username}
-					</span>
+						<span className="text-sm font-semibold text-text">
+							{user?.username}
+						</span>
 
-					<span className="text-[11.5px] font-medium text-text-muted">
-						{role}
-					</span>
+						<span className="text-[11.5px] font-medium text-text-muted">
+							{role}
+						</span>
+					</div>
 				</div>
 			</div>
 		</header>

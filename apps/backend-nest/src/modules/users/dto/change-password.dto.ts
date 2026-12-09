@@ -3,6 +3,7 @@ import { IsNotEmpty, IsString, Matches, MaxLength, MinLength } from 'class-valid
 export class ChangePasswordDto {
   @IsString({ message: 'Old password must be a string' })
   @IsNotEmpty({ message: 'Old password is required' })
+  @MaxLength(64, { message: 'Old password cannot exceed 64 characters' })
   oldPassword: string;
 
   @IsString({ message: 'New password must be a string' })

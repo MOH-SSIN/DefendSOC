@@ -11,6 +11,7 @@ import { FriendsSidebar } from '../components/FriendsSidebar';
 import { dmService } from '../services/friends-dms.service';
 import type {
   FriendEntry,
+  FriendDmPreview,
   FriendshipRecord,
   OperatorProfile,
 } from '../types/friends-dms.types';
@@ -18,6 +19,7 @@ import type {
 export function DMPage() {
   const { user } = useAuth();
   const {
+    socket,
     isConnected,
     onlineUsers,
     checkOnlineUsers,
@@ -28,6 +30,9 @@ export function DMPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [friends, setFriends] = useState<FriendEntry[]>([]);
+  const [friendDmPreviews, setFriendDmPreviews] = useState<
+    Record<string, FriendDmPreview>
+  >({});
   const [pendingRequests, setPendingRequests] = useState<FriendshipRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [rosterLoadFailed, setRosterLoadFailed] = useState(false);
@@ -101,6 +106,119 @@ export function DMPage() {
       window.removeEventListener('defendsoc:friends-updated', handleSync);
     };
   }, [loadFriendsData]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!user?.id || friends.length === 0) {
+      setFriendDmPreviews({});
+      return;
+    }
+
+    void dmService
+      .getFriendDmPreviews()
+      .then((previews) => {
+        if (cancelled) return;
+        const acceptedFriendIds = new Set(
+          friends.map((entry) => entry.friend.id),
+        );
+        const fetchedPreviews = previews
+          .filter((preview) => acceptedFriendIds.has(preview.friendId))
+          .map((preview) => [preview.friendId, preview] as const);
+
+        setFriendDmPreviews((current) => {
+          const next = Object.fromEntries(fetchedPreviews) as Record<
+            string,
+            FriendDmPreview
+          >;
+          for (const [friendId, currentPreview] of Object.entries(current)) {
+            if (!acceptedFriendIds.has(friendId)) continue;
+            const currentMessage = currentPreview.lastMessage;
+            const fetchedMessage = next[friendId]?.lastMessage;
+            if (
+              currentMessage &&
+              (!fetchedMessage ||
+                Date.parse(currentMessage.createdAt) >
+                  Date.parse(fetchedMessage.createdAt))
+            ) {
+              next[friendId] = {
+                ...currentPreview,
+                channelId:
+                  currentPreview.channelId ?? next[friendId]?.channelId ?? null,
+              };
+            }
+          }
+          return next;
+        });
+      })
+      .catch((err) => {
+        console.error('Failed to load friend DM previews:', err);
+        if (!cancelled) setFriendDmPreviews({});
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [friends, user?.id]);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleIncomingMessage = (message: {
+      id: string;
+      channelId: string;
+      senderId: string;
+      content: string;
+      createdAt: string;
+    }) => {
+      if (!message?.channelId) return;
+      setFriendDmPreviews((current) => {
+        const friendId = Object.keys(current).find(
+          (id) => current[id]?.channelId === message.channelId,
+        );
+        if (!friendId) return current;
+
+        const previous = current[friendId]?.lastMessage;
+        if (
+          previous &&
+          Date.parse(previous.createdAt) > Date.parse(message.createdAt)
+        ) {
+          return current;
+        }
+
+        return {
+          ...current,
+          [friendId]: {
+            ...current[friendId],
+            lastMessage: {
+              senderId: message.senderId,
+              content: message.content,
+              createdAt: message.createdAt,
+            },
+          },
+        };
+      });
+    };
+
+    socket.on('new_message', handleIncomingMessage);
+    socket.on('message.sent', handleIncomingMessage);
+    return () => {
+      socket.off('new_message', handleIncomingMessage);
+      socket.off('message.sent', handleIncomingMessage);
+    };
+  }, [socket]);
+
+  const lastMessagePreviewsByFriendId = useMemo(() => {
+    const previews: Record<string, string> = {};
+    for (const [friendId, preview] of Object.entries(friendDmPreviews)) {
+      const message = preview.lastMessage;
+      if (!message) {
+        previews[friendId] = 'No messages yet';
+      } else {
+        previews[friendId] = `${message.senderId === user?.id ? 'You: ' : ''}${message.content}`;
+      }
+    }
+    return previews;
+  }, [friendDmPreviews, user?.id]);
 
   useEffect(() => {
     if (!isConnected || friends.length === 0) return;
@@ -239,9 +357,11 @@ export function DMPage() {
           currentUserId={user.id}
           friends={friends}
           pendingRequests={pendingRequests}
+          initialTab={searchParams.get('tab') === 'pending' ? 'PENDING' : 'FRIENDS'}
           onlineUsers={onlineUsers}
           selectedFriendId={selectedFriend?.id ?? null}
           unreadCountsByFriendId={unreadCountsByFriendId}
+          lastMessagePreviewsByFriendId={lastMessagePreviewsByFriendId}
           isLoading={isLoading}
           onRetryLoad={rosterLoadFailed ? () => void loadFriendsData(false) : undefined}
           onSelectFriend={handleSelectFriend}
