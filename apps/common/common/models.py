@@ -1,15 +1,13 @@
 from datetime import datetime
 from typing import Optional
 
-# Everything comes from SQLModel (it re-exports these SQLAlchemy names)...
 from sqlmodel import (
-    ARRAY, BigInteger, CheckConstraint, DateTime, Field, Index,
+    ARRAY, BigInteger, DateTime, Field, Index,
     SmallInteger, SQLModel, Text, func,
 )
-# ...except JSONB: it's Postgres-specific and has no SQLModel equivalent.
+
 from sqlalchemy.dialects.postgresql import JSONB
 
-# reusable bits
 _PK = dict(default=None, primary_key=True, sa_type=BigInteger)
 _NOW = dict(sa_type=DateTime(timezone=True),
             sa_column_kwargs={"server_default": func.now(), "nullable": False})
@@ -18,15 +16,9 @@ _TS = dict(default=None, sa_type=DateTime(timezone=True))
 
 class AuthToken(SQLModel, table=True):
     __tablename__ = "auth_tokens"
-    __table_args__ = (
-        CheckConstraint("(bound_agent_id IS NULL) = (bound_at IS NULL)",
-                        name="auth_tokens_bound_chk"),
-    )
 
     id: Optional[int] = Field(**_PK)
-    token_hash: str = Field(unique=True, sa_type=Text)
-    bound_agent_id: Optional[str] = Field(default=None, sa_type=Text)
-    bound_at: Optional[datetime] = Field(**_TS)
+    token: str = Field(unique=True, sa_type=Text)
     created_at: Optional[datetime] = Field(default=None, **_NOW)
 
 
@@ -79,9 +71,9 @@ class Alert(SQLModel, table=True):
     event_time: Optional[datetime] = Field(**_TS)
     full_log: Optional[str] = Field(default=None, sa_type=Text)
     # --- promoted + workflow ---
-    src_ip: Optional[str] = Field(default=None, sa_type=Text)       # the "group" shown on the card
+    src_ip: Optional[str] = Field(default=None, sa_type=Text)
     event_type: Optional[str] = Field(default=None, sa_type=Text)
-    status: str = Field(default="new", sa_type=Text)                # new | acknowledged | investigating | resolved
+    status: str = Field(default="new", sa_type=Text)
     alert: dict = Field(sa_type=JSONB)
     received_at: Optional[datetime] = Field(default=None, **_NOW)
 
@@ -89,7 +81,7 @@ class Alert(SQLModel, table=True):
 class FileCursor(SQLModel, table=True):
     __tablename__ = "file_cursor"
 
-    name: str = Field(primary_key=True, sa_type=Text)        # 'archives' or 'alerts'
+    name: str = Field(primary_key=True, sa_type=Text)   
     file_inode: int = Field(sa_type=BigInteger)
     file_offset: int = Field(sa_type=BigInteger)
     updated_at: Optional[datetime] = Field(default=None, **_NOW)

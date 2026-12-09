@@ -14,9 +14,9 @@ def add_auth_token(payload: dict, session: Session = Depends(get_session)):
     token = payload.get("authToken")
     if not isinstance(token, str) or not token:
         raise HTTPException(status_code=422, detail="authToken is required")
-    if session.exec(select(AuthToken).where(AuthToken.token_hash == token)).first():
+    if session.exec(select(AuthToken).where(AuthToken.token == token)).first():
         raise HTTPException(status_code=409, detail="Token already exists")
-    obj = AuthToken(token_hash=token)
+    obj = AuthToken(token=token)
     session.add(obj)
     session.commit()
     return {"status": "created"}
@@ -27,7 +27,7 @@ def delete_auth_token(payload: dict, session: Session = Depends(get_session)):
     token = payload.get("authToken")
     if not isinstance(token, str) or not token:
         raise HTTPException(status_code=422, detail="authToken is required")
-    obj = session.exec(select(AuthToken).where(AuthToken.token_hash == token)).first()
+    obj = session.exec(select(AuthToken).where(AuthToken.token == token)).first()
     if obj is None:
         raise HTTPException(status_code=404, detail="Token not found")
     session.delete(obj)
