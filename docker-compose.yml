@@ -130,8 +130,8 @@ services:
 
   backend-fastapi:
     build:
-      context: ./apps
-      dockerfile: backend-fastapi/Dockerfile
+      context: .
+      dockerfile: apps/backend-fastapi/Dockerfile
     container_name: defendsoc-backend-fastapi
     restart: unless-stopped
     ports:
@@ -150,8 +150,8 @@ services:
 
   backend-correlation:
     build:
-      context: ./apps
-      dockerfile: backend-correlation/Dockerfile
+      context: .
+      dockerfile: apps/backend-correlation/Dockerfile
     container_name: defendsoc-correlation
     restart: unless-stopped
     environment:
