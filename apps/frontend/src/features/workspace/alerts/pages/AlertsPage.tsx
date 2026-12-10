@@ -7,8 +7,8 @@ import AlertsTable from "../components/AlertsTable";
 import type { AlertsQueryParams } from "../types/alerts.types";
 
 const PER_PAGE = 15;
-const REFETCH_INTERVAL_MS = 30_000;
 const MIN_SEARCH_LEN = 2;
+const REFETCH_INTERVAL_MS = 15_000;
 
 function useDebounce(value: string, ms: number): string {
     const [debounced, setDebounced] = useState(value);
@@ -22,7 +22,7 @@ function useDebounce(value: string, ms: number): string {
 }
 
 export default function AlertsPage() {
-    const { slug, name } = useWorkspace();
+    const { slug } = useWorkspace();
 
     const [search, setSearch] = useState("");
     const [severity, setSeverity] = useState("");
@@ -65,8 +65,6 @@ export default function AlertsPage() {
 
     return (
         <div className="w-full pt-8">
-            <p className="text-[13px] text-[#6b73a8]">{name} / Alerts</p>
-
             <div className="flex items-center gap-[14px] flex-wrap">
                 <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-white">
                     Alerts

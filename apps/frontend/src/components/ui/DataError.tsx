@@ -50,7 +50,7 @@ export default function DataError({
                         Retry
                     </Button>
                     <span className="text-xs text-text-muted">
-                        Auto-retries in 30 seconds
+                        Auto-retries in 15 seconds
                     </span>
                 </div>
             </div>

@@ -116,14 +116,14 @@ def set_cursor(session, name, inode, offset):
     session.add(cur)
 
 
-def token_id_for(session, cache, token_hash):
+def token_id_for(session, cache, token_value):
 
-    if token_hash in cache:
-        return cache[token_hash]
-    tok = session.exec(select(AuthToken).where(AuthToken.token_hash == token_hash)).first()
+    if token_value in cache:
+        return cache[token_value]
+    tok = session.exec(select(AuthToken).where(AuthToken.token == token_value)).first()
     if tok is None:
         return None
-    cache[token_hash] = tok.id
+    cache[token_value] = tok.id
     return tok.id
 
 

@@ -15,7 +15,7 @@ export class WorkspaceMembersService {
     private readonly logger = new Logger(WorkspaceMembersService.name);
 
     // tell FastAPI to forget this user's cached membership.
-    private async evictMembershipFromFastApi(userId: string) {
+    async evictMembershipFromFastApi(userId: string) {
         const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://backend-fastapi:8000';
         const internalSecret = process.env.INTERNAL_API_SECRET;
 
