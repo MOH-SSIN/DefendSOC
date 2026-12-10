@@ -65,7 +65,7 @@ export default function MessageInput({
         </Button>
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 px-1 text-[11px] text-slate-600">
-        <p>Press Enter to send · Never share credentials or classified secrets in chat.</p>
+        <p className="mx-auto mt-1.5 max-w-6xl px-1 text-[11px] text-slate-400">Press Enter to send · Never share credentials or classified secrets in chat.</p>
         {nearLimit && (
           <span className={`ml-auto tabular-nums ${value.length === MESSAGE_LIMIT ? 'text-warning' : ''}`}>
             {value.length} / {MESSAGE_LIMIT} characters

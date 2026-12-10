@@ -1,10 +1,11 @@
 import { Body, Controller, Delete, Get, Patch, Param, UseGuards } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { NotificationsService } from './notifications.service.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
-import { DeleteNotificationsDto } from './dto/delete-notifications.dto.js';
+import { NotificationIdsDto } from './dto/notification-ids.dto.js';
 
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, ThrottlerGuard)
 @Controller('notifications')
 export class NotificationsController {
     constructor(private readonly notificationsService: NotificationsService) { }
@@ -29,7 +30,7 @@ export class NotificationsController {
     @Delete('selected')
     deleteSelected(
         @CurrentUser('userId') userId: string,
-        @Body() { ids }: DeleteNotificationsDto,
+        @Body() { ids }: NotificationIdsDto,
     ) {
         return this.notificationsService.deleteNotifications(userId, { ids });
     }
@@ -40,6 +41,15 @@ export class NotificationsController {
     }
 
     // =================== MARK NOTIFICATION AS READ =================
+    @Patch('read')
+    async markSelectedAsRead(
+        @CurrentUser('userId') userId: string,
+        @Body() { ids }: NotificationIdsDto,
+    ) {
+        const markedIds = await this.notificationsService.markSelectedAsRead(userId, ids);
+        return { success: true, data: markedIds };
+    }
+
     @Patch(':id/read')
     async markAsRead(
         @CurrentUser('userId') userId: string,

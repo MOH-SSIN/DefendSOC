@@ -2,7 +2,7 @@ import type { AppNotification } from '../types/notification.types';
 import { apiFetch } from '@/lib/api';
 
 const API_BASE = '/api/v1/notifications';
-const DELETE_BATCH_SIZE = 1000;
+const NOTIFICATION_BATCH_SIZE = 1000;
 
 export const NOTIFICATION_HISTORY_UPDATED_EVENT = 'defendsoc:notification-history-updated';
 
@@ -28,18 +28,29 @@ export const notificationService = {
     return Array.isArray(payload.data) ? payload.data : [];
   },
 
-  async markAsRead(notificationId: string): Promise<void> {
-    await apiFetch<ApiResponse<AppNotification>>(`${API_BASE}/${encodeURIComponent(notificationId)}/read`, {
-      method: 'PATCH',
-    });
+  async markAsRead(ids: string[]): Promise<string[]> {
+    const markedIds: string[] = [];
+    for (let start = 0; start < ids.length; start += NOTIFICATION_BATCH_SIZE) {
+      try {
+        const payload = await apiFetch<{ data: string[] }>(`${API_BASE}/read`, {
+          method: 'PATCH',
+          body: JSON.stringify({ ids: ids.slice(start, start + NOTIFICATION_BATCH_SIZE) }),
+        });
+        markedIds.push(...payload.data);
+      } catch (error) {
+        console.error('Failed to mark notifications as read:', error);
+        break;
+      }
+    }
+    return markedIds;
   },
 
   async deleteByIds(ids: string[]): Promise<void> {
     const uniqueIds = [...new Set(ids)];
-    for (let start = 0; start < uniqueIds.length; start += DELETE_BATCH_SIZE) {
+    for (let start = 0; start < uniqueIds.length; start += NOTIFICATION_BATCH_SIZE) {
       await apiFetch(`${API_BASE}/selected`, {
         method: 'DELETE',
-        body: JSON.stringify({ ids: uniqueIds.slice(start, start + DELETE_BATCH_SIZE) }),
+        body: JSON.stringify({ ids: uniqueIds.slice(start, start + NOTIFICATION_BATCH_SIZE) }),
       });
     }
   },

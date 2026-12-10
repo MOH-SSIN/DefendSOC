@@ -482,7 +482,7 @@ export function DirectChatPane({
             <Send size={16} aria-hidden="true" />
           </button>
         </div>
-        <p className="mx-auto mt-1.5 max-w-6xl px-1 text-[11px] text-slate-400">Press Enter to send</p>
+        <p className="mx-auto mt-1.5 max-w-6xl px-1 text-[11px] text-slate-400">Press Enter to send · Never share credentials or classified secrets in chat.</p>
       </form>
     </section>
   );

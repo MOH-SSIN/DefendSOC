@@ -94,6 +94,17 @@ export class NotificationsService {
     });
   }
 
+  async markSelectedAsRead(userId: string, ids: string[]): Promise<string[]> {
+    if (!userId) throw new UnauthorizedException();
+
+    const notifications = await this.prisma.notification.updateManyAndReturn({
+      where: { userId, id: { in: ids } },
+      data: { isRead: true },
+      select: { id: true },
+    });
+    return notifications.map(({ id }) => id);
+  }
+
   async markAllAsRead(userId: string) {
     await this.prisma.notification.updateMany({
       where: { userId, isRead: false },

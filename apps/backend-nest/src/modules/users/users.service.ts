@@ -621,7 +621,7 @@ export class UsersService {
                 2,
             )
         }
-        catch (error) 
+        catch
         {
             await this.clearOtp(userId);
 

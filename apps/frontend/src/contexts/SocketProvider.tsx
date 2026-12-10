@@ -65,6 +65,7 @@ export function SocketProvider({ children, userId }: { children: ReactNode; user
   const [notificationState, setNotificationState] = useState(initialNotificationState);
   const [onlineUsers, setOnlineUsers] = useState<Set<string>>(new Set());
   const pendingReads = useRef(new Map<string, Promise<boolean>>());
+  const queuedReads = useRef(new Map<string, (marked: boolean) => void>());
   const activeNotificationRefresh = useRef<NotificationRefresh | null>(null);
 
   const setNotifications = useCallback((update: SetStateAction<AppNotification[]>) => {
@@ -121,22 +122,26 @@ export function SocketProvider({ children, userId }: { children: ReactNode; user
       const existingRead = pending.get(id);
       if (existingRead) return existingRead;
 
-      const read = (async () => {
-        try {
-          const res = await fetch(`/api/v1/notifications/${id}/read`, {
-            method: 'PATCH',
-            credentials: 'include',
-          });
-          if (!res.ok) return false;
-          setNotifications((items) => items.filter((item) => item.id !== id));
-          return true;
-        } catch (err) {
-          console.error('Failed to mark notification as read:', err);
-          return false;
-        }
-      })().finally(() => pending.delete(id));
-
+      const queue = queuedReads.current;
+      const read = new Promise<boolean>((resolve) => queue.set(id, resolve));
       pending.set(id, read);
+
+      // Group reads issued together by a notification group or a conversation.
+      if (queue.size === 1) {
+        queueMicrotask(async () => {
+          const batch = new Map(queue);
+          queue.clear();
+          const markedIds = new Set(await notificationService.markAsRead([...batch.keys()]));
+          if (markedIds.size > 0) {
+            setNotifications((items) => items.filter((item) => !markedIds.has(item.id)));
+          }
+          for (const [notificationId, resolve] of batch) {
+            pending.delete(notificationId);
+            resolve(markedIds.has(notificationId));
+          }
+        });
+      }
+
       return read;
     },
     [refreshNotifications, setNotifications],

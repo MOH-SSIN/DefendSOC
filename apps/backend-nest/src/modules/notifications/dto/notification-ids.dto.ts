@@ -1,6 +1,6 @@
 import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsUUID } from 'class-validator';
 
-export class DeleteNotificationsDto {
+export class NotificationIdsDto {
   @IsArray()
   @ArrayNotEmpty()
   @ArrayMaxSize(1000)

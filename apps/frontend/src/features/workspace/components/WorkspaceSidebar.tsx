@@ -4,6 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import SidebarNotificationsButton from "@/features/global/notifications/components/SidebarNotificationsButton";
 import { workspaceNavigation } from "@/features/workspace/navigation/workspace-navigation";
 import { rolePermissions } from "@/features/workspace/navigation/role-permissions";
+import { useWorkspaceChatUnreadCount } from "@/features/workspace/soc-chat/hooks/useWorkspaceChatUnreadCount";
+import { useAuth } from "@/hooks/useAuth";
 import { useWorkspace } from "@/hooks/useWorkspace";
 
 const linkBaseClasses =
@@ -26,6 +28,8 @@ export default function WorkspaceSidebar({ isNotificationsOpen }: { isNotificati
 	const workspace = useWorkspace();
 	const workspaceName = workspace.name;
 	const role = workspace.members[0].role;
+	const { user } = useAuth();
+	const chatUnreadCount = useWorkspaceChatUnreadCount(workspace.id, user?.id);
 
 	const visibleNavigation = workspaceNavigation.filter((item) =>
 		rolePermissions[role].includes(item.path)
@@ -72,12 +76,15 @@ export default function WorkspaceSidebar({ isNotificationsOpen }: { isNotificati
 
 				{visibleNavigation.map((item) => {
 					const Icon = item.icon;
+					const unreadCount = item.path === "soc-chat" ? chatUnreadCount : 0;
+					const unreadLabel = `${unreadCount} unread ${unreadCount === 1 ? "message" : "messages"}`;
 
 					return (
 						<NavLink
 							key={item.path}
 							to={item.path}
 							end
+							aria-label={unreadCount > 0 ? `${item.label}, ${unreadLabel}` : item.label}
 							className={({ isActive }) =>
 								`${linkBaseClasses} ${isActive ? activeClasses : inactiveClasses}`
 							}
@@ -91,6 +98,15 @@ export default function WorkspaceSidebar({ isNotificationsOpen }: { isNotificati
 							<span className="max-[860px]:hidden">
 								{item.label}
 							</span>
+							{unreadCount > 0 && (
+								<span
+									aria-hidden="true"
+									title={unreadLabel}
+									className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-cyan-400/20 bg-cyan-950 px-1.5 font-mono text-[10px] leading-none font-semibold tabular-nums text-cyan-300 max-[860px]:absolute max-[860px]:top-0.5 max-[860px]:right-0.5"
+								>
+									{unreadCount > 99 ? "99+" : unreadCount}
+								</span>
+							)}
 						</NavLink>
 					);
 				})}

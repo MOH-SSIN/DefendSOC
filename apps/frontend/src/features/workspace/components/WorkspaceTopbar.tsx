@@ -1,5 +1,6 @@
 import Avatar from "@/components/ui/Avatar";
 import { useAuth } from "@/hooks/useAuth";
+import GlobalUserSearch from "@/features/global/components/GlobalUserSearch";
 import { NotificationBell } from "@/features/global/notifications/components/NotificationBell";
 import { ChevronRight, House } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
@@ -17,11 +18,12 @@ export default function WorkspaceTopbar() {
 
 	return (
 		<header className="
-            relative z-20 flex h-[72px] shrink-0 items-center justify-between
-            gap-[14px] border-b border-border
-            bg-topbar/80 px-8 backdrop-blur-xl max-[860px]:px-4
+            relative z-20 grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center
+            gap-x-[14px] gap-y-2 border-b border-border
+            bg-topbar/80 px-8 py-2 backdrop-blur-xl max-[860px]:px-4
+            lg:h-[72px] lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:py-0
         ">
-			<nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm">
+			<nav aria-label="Breadcrumb" className="col-start-1 row-start-1 flex min-w-0 items-center gap-2 text-sm lg:max-w-72 xl:max-w-none">
 				<Link
 					to="/workspaces"
 					title="All workspaces"
@@ -43,8 +45,12 @@ export default function WorkspaceTopbar() {
 				</span>
 			</nav>
 
+			<div className="col-span-2 row-start-2 flex min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1">
+				<GlobalUserSearch />
+			</div>
+
 			{/* Shared global notification state and dropdown */}
-			<div className="flex shrink-0 items-center gap-[14px]">
+			<div className="col-start-2 row-start-1 flex items-center gap-[14px] lg:col-start-3">
 				<NotificationBell />
 				{/* Current user */}
 				<Link to="/profile" aria-label="My profile" className="
