@@ -19,7 +19,7 @@ volumes:
     name: defendsoc_uploads_nest
 
 services:
-  # --- API GATEWAY ---
+
   nginx:
     build:
       context: .
@@ -38,7 +38,6 @@ services:
       - backend-fastapi
       - backend-correlation
 
-  # --- PLANE A: CORE (NestJS) ---
   database-nest:
     image: postgres:16-alpine
     container_name: defendsoc-db-nest
@@ -73,13 +72,13 @@ services:
       TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY}
       BACKEND_FASTAPI_URL: http://backend-fastapi:8000
 
-      # Email configuration
+
       EMAIL_HOST: ${EMAIL_HOST}
       EMAIL_PORT: ${EMAIL_PORT}
       EMAIL_USER: ${EMAIL_USER}
       EMAIL_APP_PASSWORD: ${EMAIL_APP_PASSWORD}
 
-      # Google OAuth
+
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
@@ -107,7 +106,6 @@ services:
     depends_on:
       - backend-nest
 
-  # --- PLANE B: SIEM & CORRELATION (FastAPI) ---
   database-fastapi:
     image: postgres:16-alpine
     container_name: defendsoc-db
