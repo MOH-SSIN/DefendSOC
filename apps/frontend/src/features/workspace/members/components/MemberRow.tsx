@@ -1,5 +1,6 @@
 import type { WorkspaceMember } from "../types/members.types";
 import { getWorkspaceRoleLabel } from "@/features/global/workspaces/utils/workspace-role-label";
+import UserAvatar from "@/components/ui/UserAvatar";
 import MemberActions from "./MemberActions";
 
 interface MemberRowProps {
@@ -32,14 +33,18 @@ function MemberRow({
         <tr className="border-b border-white/[0.06] transition-colors hover:bg-white/[0.02]">
             {/* Member */}
             <td className="px-[22px] py-4">
-                <div className="flex flex-col gap-1">
-                    <span className="text-sm font-semibold text-text">
-                        {member.user.username}
-                    </span>
+                <div className="flex items-center gap-3">
+                    <UserAvatar operator={member.user} size="sm" />
 
-                    <span className="text-[13px] text-text-muted">
-                        {member.user.email}
-                    </span>
+                    <div className="flex min-w-0 flex-col gap-1">
+                        <span className="truncate text-sm font-semibold text-text">
+                            {member.user.username}
+                        </span>
+
+                        <span className="truncate text-[13px] text-text-muted">
+                            {member.user.email}
+                        </span>
+                    </div>
                 </div>
             </td>
 

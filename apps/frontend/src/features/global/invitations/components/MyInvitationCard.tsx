@@ -63,7 +63,7 @@ function MyInvitationCard({ invitation, onResolved }: MyInvitationCardProps) {
                 rounded-2xl border border-border
                 bg-card bg-[linear-gradient(160deg,#ffffff0b,#ffffff03)]
                 p-4 sm:grid-cols-2 sm:gap-6 sm:p-5
-                lg:grid-cols-[1.4fr_1.1fr_1fr_auto]
+                lg:grid-cols-[1fr_1fr_1fr_auto]
                 lg:gap-6 lg:px-[26px] lg:py-[22px]
                 transition-colors hover:border-t-[#6d8cff44]
             "
