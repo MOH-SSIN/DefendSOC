@@ -19,5 +19,7 @@ SEVERITY_RANGES = {
     "low": (0, 3),
 }
 
+VALID_STATUS = {"new", "acknowledged", "investigating", "resolved", "false_positive"}
+
 VIEW_ROLES = ("SOC_ADMIN", "ANALYST")
 WRITE_ROLES = ("SOC_ADMIN",)
