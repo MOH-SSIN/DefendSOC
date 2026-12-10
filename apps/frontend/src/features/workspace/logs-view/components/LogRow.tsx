@@ -62,12 +62,10 @@ export default function LogRow({ log }: { log: LogEntry }) {
                     {log.source ?? "—"}
                 </td>
 
-                {/* Type */}
                 <td className="px-[18px] py-[13px] border-b border-white/[0.05] text-sm text-text-soft whitespace-nowrap align-middle">
                     {log.event_type ?? "—"}
                 </td>
 
-                {/* Message */}
                 <td className="px-[18px] py-[13px] border-b border-white/[0.05] text-sm text-text-secondary max-w-[420px] overflow-hidden text-ellipsis whitespace-nowrap align-middle"
                     title={log.full_log ?? ""}
                 >
@@ -86,7 +84,6 @@ export default function LogRow({ log }: { log: LogEntry }) {
                 <tr className="bg-expanded">
                     <td colSpan={5} className="p-0">
                         <div className="grid grid-cols-[260px_1fr] gap-6 p-5 max-[860px]:grid-cols-1">
-                            {/* Key-value pairs */}
                             <div className="grid gap-[10px] content-start">
                                 {([
                                     ["Event ID", String(log.id)],

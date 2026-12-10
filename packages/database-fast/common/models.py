@@ -27,7 +27,6 @@ class Log(SQLModel, table=True):
     __table_args__ = (
         Index("logs_token_time_idx", "token_id", "event_time"),
         Index("logs_agent_idx", "agent_id"),
-        # indexes for the dashboard filters / "top sources"
         Index("logs_token_source_idx", "token_id", "source"),
         Index("logs_token_type_idx", "token_id", "event_type"),
         Index("logs_token_srcip_idx", "token_id", "src_ip"),
@@ -40,7 +39,6 @@ class Log(SQLModel, table=True):
     decoder: Optional[str] = Field(default=None, sa_type=Text)
     location: Optional[str] = Field(default=None, sa_type=Text)
     full_log: Optional[str] = Field(default=None, sa_type=Text)
-    # --- promoted fields: filtered / grouped on by the dashboard ---
     source: Optional[str] = Field(default=None, sa_type=Text)
     event_type: Optional[str] = Field(default=None, sa_type=Text)
     src_ip: Optional[str] = Field(default=None, sa_type=Text)
@@ -56,7 +54,6 @@ class Alert(SQLModel, table=True):
         CheckConstraint("rule_level BETWEEN 0 AND 15", name="alerts_rule_level_chk"),
         Index("alerts_token_time_idx", "token_id", "event_time"),
         Index("alerts_token_level_idx", "token_id", "rule_level"),
-        # index for the Alerts status tabs
         Index("alerts_token_status_idx", "token_id", "status"),
     )
 
@@ -70,7 +67,6 @@ class Alert(SQLModel, table=True):
     rule_groups: Optional[list] = Field(default=None, sa_type=ARRAY(Text))
     event_time: Optional[datetime] = Field(**_TS)
     full_log: Optional[str] = Field(default=None, sa_type=Text)
-    # --- promoted + workflow ---
     src_ip: Optional[str] = Field(default=None, sa_type=Text)
     event_type: Optional[str] = Field(default=None, sa_type=Text)
     status: str = Field(default="new", sa_type=Text)

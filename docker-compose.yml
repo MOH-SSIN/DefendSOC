@@ -130,8 +130,8 @@ services:
 
   backend-fastapi:
     build:
-      context: ./apps
-      dockerfile: backend-fastapi/Dockerfile
+      context: .
+      dockerfile: apps/backend-fastapi/Dockerfile
     container_name: defendsoc-backend-fastapi
     restart: unless-stopped
     environment:
