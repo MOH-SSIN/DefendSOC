@@ -172,9 +172,8 @@ def process(name, token_cache):
                     if token_id is None:
                         skipped += 1          
                     else:
-                        strip_token(rec)
+                        sp = session.begin_nested()
                         try:
-                            sp = session.begin_nested()  
                             stored += handler(session, rec, token_id)
                             sp.commit()
                         except Exception as exc:
@@ -191,7 +190,7 @@ def process(name, token_cache):
 
 def main():
     if len(sys.argv) != 2 or sys.argv[1] not in SOURCES:
-        sys.exit("usage: wazuh_reader.py archives|alerts")
+        sys.exit("usage: wazuh_midlware.py archives|alerts")
     create_db()
     name = sys.argv[1]
     token_cache = {}

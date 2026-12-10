@@ -67,7 +67,7 @@ services:
       DATABASE_URL: postgresql://${UPG_1}:${PG1_PASS}@database-nest:5432/${PG1_DB}
       JWT_SECRET: ${JWT_SECRET}
       NODE_ENV: ${NODE_ENV}
-      INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET}
       TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY}
       BACKEND_FASTAPI_URL: http://backend-fastapi:8000
 
@@ -134,10 +134,8 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}
-      JWT_SECRET: ${JWT_SECRET}
-      INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET}
       NESTJS_BACKEND_URL: http://backend-nest:3166
-      INTERNAL_API_SECRET: ${INTERNAL_WEBHOOK_SECRET}
     networks:
       - defendsoc-network
     depends_on:
@@ -152,8 +150,6 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}
-      JWT_SECRET: ${JWT_SECRET}
-      INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
     volumes:
       - wazuh-alerts:/wazuh-logs/alerts:ro
       - wazuh-archives:/wazuh-logs/archives:ro

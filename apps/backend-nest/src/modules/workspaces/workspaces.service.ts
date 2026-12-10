@@ -38,10 +38,10 @@ export class WorkspacesService {
 
     private async sendTokenToFastApi(authToken: string) {
         const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://backend-fastapi:8000';
-        const internalSecret = process.env.INTERNAL_WEBHOOK_SECRET;
+        const internalSecret = process.env.INTERNAL_API_SECRET;
 
         if (!internalSecret) {
-            throw new InternalServerErrorException('INTERNAL_WEBHOOK_SECRET is not configured.');
+            throw new InternalServerErrorException('INTERNAL_API_SECRET is not configured.');
         }
 
         try {
@@ -67,10 +67,10 @@ export class WorkspacesService {
 
     private async removeTokenFromFastApi(authToken: string) {
         const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://backend-fastapi:8000';
-        const internalSecret = process.env.INTERNAL_WEBHOOK_SECRET;
+        const internalSecret = process.env.INTERNAL_API_SECRET;
 
         if (!internalSecret) {
-            throw new InternalServerErrorException('INTERNAL_WEBHOOK_SECRET is not configured.');
+            throw new InternalServerErrorException('INTERNAL_API_SECRET is not configured.');
         }
 
         try {

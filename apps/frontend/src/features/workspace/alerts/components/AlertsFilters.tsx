@@ -43,7 +43,7 @@ export default function AlertsFilters({
       <SearchBar
         value={search}
         onChange={onSearchChange}
-        placeholder="Search alerts, host, IP…"
+        placeholder="Search rule, IP, or rule ID…"
         className="min-w-[220px] flex-1"
       />
 
@@ -53,15 +53,12 @@ export default function AlertsFilters({
         options={SEVERITIES}
         onChange={onSeverityChange}
       />
-
-      <div className="relative inline-block">
-        <FilterDropdown
-          label="Time"
-          value={timeMinutes === null ? "" : String(timeMinutes)}
-          options={timeOptions}
-          onChange={(v) => onTimeChange(v ? Number(v) : null)}
-        />
-      </div>
+      <FilterDropdown
+        label="Time"
+        value={timeMinutes === null ? "" : String(timeMinutes)}
+        options={timeOptions}
+        onChange={(v) => onTimeChange(v ? Number(v) : null)}
+      />
 
       <button
         type="button"
