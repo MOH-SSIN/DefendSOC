@@ -68,7 +68,7 @@ export class AuthController
                     maxAge: 5 * 60 * 1000,
                 });
 
-            res.clearCookie('access_token',//bach clear acess_token 9dime
+            res.clearCookie('access_token',
             {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === 'production',
@@ -262,10 +262,6 @@ export class AuthController
         @Request() req: any,
         @Res() res: Response
     )
-        /*
-            @Request() req: Request & { user: OAuthProfile }
-            import type { Request } from 'express';
-        */
     {
         const frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
         if (req.oauthError || !req.user)
@@ -297,7 +293,7 @@ export class AuthController
                     maxAge: 5 * 60 * 1000,
                 });
 
-            res.clearCookie('access_token',//bach clear acess_token 9dime 
+            res.clearCookie('access_token',
             {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === 'production',
@@ -313,9 +309,3 @@ export class AuthController
         }
     }
 }
-
-/*
-    Attention : pour team dyali !!! secure: false
-    convient à ton environnement HTTP local. En production avec HTTPS
-    il faudra utiliser secure: true
-*/

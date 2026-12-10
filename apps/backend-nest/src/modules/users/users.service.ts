@@ -271,22 +271,16 @@ export class UsersService {
     )
     {
         const existinEmail = await this.findByEmail(data.email);
-
-        //Verification explicite de l'email avant d'ecrire en BDD
         if (existinEmail)
             throw new ConflictException('User with this email already exists');
 
         const existinUsername = await this.findByUsername(data.username);
-
-        //Vérification explicite de username avant d'ecrire en BDD
         if (existinUsername)
             throw new ConflictException('User with this username already exists');
 
-        //Hachage dyale Password
         const saltRound = 10;
         const passwordHash = await bcrypt.hash(data.password, saltRound);
 
-        //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
         try
         {
             return await this.prisma.user.create(
