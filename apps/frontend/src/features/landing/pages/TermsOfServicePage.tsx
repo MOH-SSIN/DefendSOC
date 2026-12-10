@@ -33,7 +33,7 @@ export default function TermsOfServicePage()
                     <section>
                         <h2 className="mb-2 text-lg font-semibold text-text">Workspaces and roles</h2>
                         <p>
-                            A workspace has an Owner, SOC Admins and Analysts. The Owner and the
+                            A workspace has an Owner, SOC Admins and SOC Analysts. The Owner and the
                             admins decide who can join and what each member can do. Members must
                             respect the permissions they are given.
                         </p>

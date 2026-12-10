@@ -4,6 +4,7 @@ import { Check, Loader2, X } from "lucide-react";
 import type { PendingInvitation } from "../types/invitation.types";
 import { showToast } from "@/components/ui/toast";
 import { acceptInvitation, rejectInvitation } from "../services/invitation.service";
+import { getWorkspaceRoleLabel } from "@/features/global/workspaces/utils/workspace-role-label";
 
 interface MyInvitationCardProps {
     invitation: PendingInvitation;
@@ -105,7 +106,7 @@ function MyInvitationCard({ invitation, onResolved }: MyInvitationCardProps) {
                             : "text-role-analyst"}
                     `}
                 >
-                    {invitation.role}
+                    {getWorkspaceRoleLabel(invitation.role)}
                 </span>
 
                 <span className="text-[13px] text-text-muted">

@@ -1,4 +1,5 @@
 import type { WorkspaceMember } from "../types/members.types";
+import { getWorkspaceRoleLabel } from "@/features/global/workspaces/utils/workspace-role-label";
 import MemberActions from "./MemberActions";
 
 interface MemberRowProps {
@@ -48,7 +49,7 @@ function MemberRow({
                     <span
                         className={`text-sm font-semibold ${roleStyles[member.role]}`}
                     >
-                        {member.role.replace("_", " ")}
+                        {getWorkspaceRoleLabel(member.role)}
                     </span>
                 </td>
             )}

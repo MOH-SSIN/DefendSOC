@@ -350,7 +350,7 @@ function InviteMemberModal({
                                 "
                             >
                                 <option value="SOC_ADMIN">SOC Admin</option>
-                                <option value="ANALYST">Analyst</option>
+                                <option value="ANALYST">SOC Analyst</option>
                             </select>
 
                             <ChevronDown
@@ -369,7 +369,7 @@ function InviteMemberModal({
                                 text-sm text-role-analyst
                             "
                         >
-                            Analyst
+                            SOC Analyst
                         </div>
                     )}
                 </div>

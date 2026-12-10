@@ -27,7 +27,7 @@ const REASONS: Reason[] = [
         icon: Lock,
         title: "Strict role separation",
         description:
-            "Three enforced roles keep boundaries clear: analysts view logs and alerts, admins handle triage, and owners govern the workspace.",
+            "Three enforced roles keep boundaries clear: SOC Analysts view logs and alerts, SOC Admins handle triage, and Owners govern the workspace.",
         stat: "3",
         statLabel: "RBAC roles",
     },

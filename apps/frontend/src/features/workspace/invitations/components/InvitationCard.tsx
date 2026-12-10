@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import Button from "@/components/ui/Button";
+import { getWorkspaceRoleLabel } from "@/features/global/workspaces/utils/workspace-role-label";
 
 import type { Invitation } from "../types/workspace-invitations.types";
 
@@ -57,11 +58,7 @@ function InvitationCard({
                 </span>
 
                 <span className="text-[13px] text-text-muted">
-                    {senderRole === "OWNER"
-                        ? "Owner"
-                        : senderRole === "SOC_ADMIN"
-                            ? "SOC Admin"
-                            : "Unknown role"}
+                    {senderRole ? getWorkspaceRoleLabel(senderRole) : "Unknown role"}
                 </span>
             </div>
 
@@ -94,7 +91,7 @@ function InvitationCard({
                             : "text-role-analyst"}
                     `}
                 >
-                    {invitation.role}
+                    {getWorkspaceRoleLabel(invitation.role)}
                 </span>
 
                 <span className="text-[13px] text-text-muted">
