@@ -10,7 +10,6 @@ import type { Response } from 'express';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
 @Controller('workspaces')
-// JwtAuthGuard first so req.user exists for the per-user tracker (app.module)
 @UseGuards(JwtAuthGuard, ThrottlerGuard)
 export class WorkspacesController {
     constructor (private readonly workspacesService: WorkspacesService) {}

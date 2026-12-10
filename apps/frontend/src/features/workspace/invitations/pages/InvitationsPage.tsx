@@ -129,7 +129,7 @@ return (
             </p>
         </div>
 
-        <div className="mx-auto mb-4 flex max-w-[1040px] justify-end">
+        <div className="mb-4 flex justify-end">
             <InviteMemberButton
                 onClick={() => setIsInviteModalOpen(true)}
             />
@@ -141,7 +141,7 @@ return (
                 Loading invitations...
             </p>
         ) : loadFailed ? null : invitations.length === 0 ? (
-            <div className="mx-auto max-w-[1040px] rounded-2xl border-2 border-dashed border-[#3a4a8c] px-5 py-[60px] text-center text-text-muted">
+            <div className="rounded-2xl border-2 border-dashed border-[#3a4a8c] px-5 py-[60px] text-center text-text-muted">
                 <h2 className="mb-1 text-lg font-bold text-text">
                     No pending invitations
                 </h2>
@@ -151,7 +151,7 @@ return (
                 </p>
             </div>
         ) : (
-			<div className="mx-auto grid max-w-[1040px] gap-4">
+			<div className="grid gap-4">
 				{invitations.map((invitation) => (
 					<InvitationCard
 						key={invitation.id}

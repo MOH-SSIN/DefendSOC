@@ -15,6 +15,7 @@ export class WorkspaceMembersController {
     constructor (private readonly workspaceMembersService: WorkspaceMembersService) {}
 
     @Get()
+    @Roles('OWNER', 'SOC_ADMIN')
     @HttpCode(HttpStatus.OK)
     async findAll(
         @Param('workspaceId', ParseUUIDPipe) workspaceId: string,

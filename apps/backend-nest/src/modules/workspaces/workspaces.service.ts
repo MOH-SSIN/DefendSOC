@@ -219,7 +219,7 @@ export class WorkspacesService {
         });
 
         if (!workspace) {
-            throw new NotFoundException(`Workspace with ID '${workspaceId}' not found.`);
+            throw new NotFoundException(`Workspace not found.`);
         }
 
         return {
@@ -242,7 +242,7 @@ export class WorkspacesService {
 
         if (!existingWorkspace) {
             throw new NotFoundException(
-                `Workspace with ID '${workspaceId}' not found.`,
+                `Workspace not found.`,
             );
         }
 
@@ -301,7 +301,7 @@ export class WorkspacesService {
                 error.code === 'P2025'
             ) {
                 throw new NotFoundException(
-                    `Workspace with ID '${workspaceId}' not found.`,
+                    `Workspace not found.`,
                 );
             }
             

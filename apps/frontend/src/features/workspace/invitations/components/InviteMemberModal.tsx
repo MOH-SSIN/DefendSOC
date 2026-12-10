@@ -254,7 +254,6 @@ function InviteMemberModal({
                                     placeholder:text-text-faint
                                     transition
                                     focus:border-primary
-                                    focus:ring-4 focus:ring-primary/20
                                 "
                             />
 
@@ -347,7 +346,6 @@ function InviteMemberModal({
                                     text-sm text-text outline-none
                                     transition
                                     focus:border-primary
-                                    focus:ring-4 focus:ring-primary/20
                                     disabled:cursor-not-allowed
                                 "
                             >
@@ -407,7 +405,6 @@ function InviteMemberModal({
                             placeholder:text-text-faint
                             transition
                             focus:border-primary
-                            focus:ring-4 focus:ring-primary/20
                             disabled:cursor-not-allowed
                         "
                     />
