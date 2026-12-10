@@ -134,7 +134,8 @@ export class UsersService {
     //         REVOKEDTOKEN AND DELETE                  //
     //==================================================//
 
-    async isTokenRevoked(jti: string): Promise<boolean> {
+    async isTokenRevoked(jti: string): Promise<boolean>
+    {
         const revokedToken = await this.prisma.revokedToken.findUnique(
             {
                 where: { jti },
@@ -168,7 +169,7 @@ export class UsersService {
                     isEmailVerified: false,
                     createdAt:
                     {
-                        lte: new Date(Date.now() - 2 * 60 * 60 * 1000),
+                        lte: new Date(Date.now() - 12 * 60 * 60 * 1000),
                     },
                 },
             });
@@ -178,7 +179,6 @@ export class UsersService {
     //           GESTION DE L'OTP (EMAIL)               //
     //==================================================//
 
-    // updateopt methode [ghi bach neviter d'acceder directement a this.prisma depuis AuthService]
     async updateOtp(
         userId: string,
         otpCode: string,
@@ -192,9 +192,6 @@ export class UsersService {
                 {
                     otpCode,
                     otpExpiresAt,
-                    otpFailedAttempts: 0,
-                    otpBlockedUntil: null,
-
                 }
             }
         )
@@ -208,22 +205,6 @@ export class UsersService {
                 {
                     otpCode: null,
                     otpExpiresAt: null,
-                }
-            });
-    }
-
-    async updateOtpAttempts(
-        userId: string,
-        attempts: number,
-        blockedUntil: Date | null,
-    ) {
-        return this.prisma.user.update(
-            {
-                where: { id: userId },
-                data:
-                {
-                    otpFailedAttempts: attempts,
-                    otpBlockedUntil: blockedUntil,
                 }
             });
     }
@@ -581,8 +562,6 @@ export class UsersService {
                     pendingEmail: dto.newEmail,
                     otpCode: optHash,
                     otpExpiresAt,
-                    otpFailedAttempts: 0,
-                    otpBlockedUntil: null
                 }
             }
         )
@@ -622,8 +601,6 @@ export class UsersService {
                     pendingEmail: true,
                     otpCode: true,
                     otpExpiresAt: true,
-                    otpBlockedUntil: true,
-                    otpFailedAttempts: true,
                 },
             }
         );
@@ -638,56 +615,28 @@ export class UsersService {
             throw new BadRequestException('No pending email change found');
         }
 
-        const nowDate = new Date();
-        if (user.otpBlockedUntil && user.otpBlockedUntil > nowDate)
-        {
-            throw new BadRequestException('Too many attempts. Please try again later.');
-        }
-
-
         if (user.pendingEmail !== dto.newEmail)
-        {
             throw new BadRequestException('Email address does not match the pending change');
-        }
-
+            
+        const nowDate = new Date();
         if (user.otpExpiresAt <= nowDate)
         {
-            await this.clearOtp(userId);
-
             await this.prisma.user.update(
                 {
                     where: { id: userId },
-                    data:
-                    {
+                    data: 
+                    { 
                         pendingEmail: null,
-                    }
-                }
-            )
+                        otpCode: null,
+                        otpExpiresAt: null
+                    },
+            });
             throw new BadRequestException('Verification code has expired');
         }
 
         const isCodeValid = await bcrypt.compare(dto.otpCode, user.otpCode);
-
         if (!isCodeValid)
-        {
-            const attempts = user.otpFailedAttempts + 1;
-            const maxAttempts = 5;
-
-            const blokeUntil = attempts >= maxAttempts
-                ? new Date(nowDate.getTime() + 15 * 60 * 1000)
-                : null;
-
-            await this.updateOtpAttempts(
-                userId,
-                attempts,
-                blokeUntil,
-            )
-
-            if (attempts >= maxAttempts)
-                throw new BadRequestException('Too many incorrect attempts. Try again in 15 minutes');
-
-            throw new BadRequestException(`Invalid verification code. Attempt ${attempts}/${maxAttempts}.`);
-        }
+            throw new BadRequestException('Invalid verification code');
 
         const existingEmail = await this.findByEmail(user.pendingEmail);
 
@@ -703,8 +652,6 @@ export class UsersService {
                     pendingEmail: null,
                     otpCode: null,
                     otpExpiresAt: null,
-                    otpFailedAttempts: 0,
-                    otpBlockedUntil: null,
                 }
             }
         );
