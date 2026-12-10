@@ -1,6 +1,7 @@
 import { ArrowRight, Pencil, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { Workspace } from "../types/workspace.types";
+import { getWorkspaceRoleLabel } from "../utils/workspace-role-label";
 
 interface WorkspaceCardProps {
 	workspace: Workspace;
@@ -67,7 +68,7 @@ function WorkspaceCard({ workspace, onDelete, onEdit, onViewDetails, isDeleting 
 				<span
 					className={`rounded-full border px-3 py-1 text-[11px] font-bold tracking-[0.08em] ${style.badge}`}
 				>
-					{role ?? "NO ROLE"}
+					{role ? getWorkspaceRoleLabel(role) : "NO ROLE"}
 				</span>
 
 				{isDisabled && (

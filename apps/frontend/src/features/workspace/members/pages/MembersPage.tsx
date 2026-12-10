@@ -42,8 +42,8 @@ function MembersPage() {
 	const showRole = currentRole === "OWNER";
 
 	const description = showRole
-		? "Manage SOC admins and analysts in this workspace."
-		: "Manage the analysts in this workspace.";
+		? "Manage SOC Admins and SOC Analysts in this workspace."
+		: "Manage the SOC Analysts in this workspace.";
 
 	useEffect(() => {
 		async function fetchMembers() {

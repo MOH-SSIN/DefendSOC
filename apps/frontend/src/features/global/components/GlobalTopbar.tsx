@@ -19,7 +19,7 @@ export default function GlobalTopbar() {
                 onChange={setSearchQuery}
                 placeholder="Search users by email or username"
                 aria-label="Search users"
-                className="h-[42px] max-w-[420px] flex-1 rounded-[11px] border-border !bg-card px-[14px] focus-within:ring-4 focus-within:ring-primary/20"
+                className="max-w-[420px] flex-1 !bg-card px-[14px]"
             />
 
             <div className="ml-auto flex shrink-0 items-center gap-[14px]">

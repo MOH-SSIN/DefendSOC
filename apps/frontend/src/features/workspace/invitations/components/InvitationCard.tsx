@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import Button from "@/components/ui/Button";
-import WorkspaceRoleBadge from "@/features/workspace/components/WorkspaceRoleBadge";
+import { getWorkspaceRoleLabel } from "@/features/global/workspaces/utils/workspace-role-label";
 
 import type { Invitation } from "../types/workspace-invitations.types";
 
@@ -58,11 +58,7 @@ function InvitationCard({
                 </span>
 
                 <span className="text-[13px] text-text-muted">
-                    {senderRole === "OWNER"
-                        ? "Owner"
-                        : senderRole === "SOC_ADMIN"
-                            ? "SOC Admin"
-                            : "Unknown role"}
+                    {senderRole ? getWorkspaceRoleLabel(senderRole) : "Unknown role"}
                 </span>
             </div>
 
@@ -87,7 +83,16 @@ function InvitationCard({
                     Joining as
                 </span>
 
-                <WorkspaceRoleBadge role={invitation.role} />
+                <span
+                    className={`
+                        text-sm font-bold tracking-[0.06em]
+                        ${invitation.role === "SOC_ADMIN"
+                            ? "text-role-admin"
+                            : "text-role-analyst"}
+                    `}
+                >
+                    {getWorkspaceRoleLabel(invitation.role)}
+                </span>
 
                 <span className="text-[13px] text-text-muted">
                     {sentAt}
