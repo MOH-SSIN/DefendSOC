@@ -148,8 +148,8 @@ services:
 
   backend-correlation:
     build:
-      context: ./apps
-      dockerfile: backend-correlation/Dockerfile
+      context: .
+      dockerfile: apps/backend-correlation/Dockerfile
     container_name: defendsoc-correlation
     restart: unless-stopped
     environment:
