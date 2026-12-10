@@ -24,6 +24,7 @@ import { TwoFactorService } from './two-factor.service.js';
 import { DisableTwoFactorDto } from './dto/disable-2fa.dto.js'
 import { OAuthProfile } from '../../common/interfaces/oauth-profile.interface.js';
 import { encryptSecret, decryptSecret } from '../../common/utils/secret-crypto.js';
+import { WorkspaceMembersService } from '../workspace-members/workspace-members.service.js';
 
 
 @Injectable()
@@ -34,7 +35,8 @@ export class AuthService
         private readonly jwtService: JwtService,
         private readonly emailService: EmailService,
         private readonly prisma: PrismaService,
-        private readonly twoFactorService: TwoFactorService
+        private readonly twoFactorService: TwoFactorService,
+        private readonly workspaceMembersService: WorkspaceMembersService
     ) {}
 
     // signup method
@@ -361,6 +363,8 @@ export class AuthService
                 expiresAt: new Date(exp * 1000),
             },
         });
+        // Evict the user's membership from FastAPI 
+        this.workspaceMembersService.evictMembershipFromFastApi(userId);
 
         return {message: 'Logout successful.'};
     }

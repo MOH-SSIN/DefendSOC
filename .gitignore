@@ -79,3 +79,8 @@ apps/backend-fastapi/seed.py
 # =========================
 uploads
 *.tsbuildinfo
+
+// =========================
+// Python Virtual Environment
+// =========================
+source ../python/.venv/bin/activate
