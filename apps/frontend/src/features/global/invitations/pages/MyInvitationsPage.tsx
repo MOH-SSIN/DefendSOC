@@ -69,7 +69,7 @@ function MyInvitationsPage() {
             {isLoading ? (
                 <p className="text-sm text-text-muted">Loading invitations...</p>
             ) : loadFailed ? null : invitations.length === 0 ? (
-                <div className="mx-auto max-w-[1040px] rounded-2xl border-2 border-dashed border-[#3a4a8c] px-5 py-[60px] text-center text-text-muted">
+                <div className="rounded-2xl border-2 border-dashed border-[#3a4a8c] px-5 py-[60px] text-center text-text-muted">
                     <h2 className="mb-1 text-lg font-bold text-text">
                         No pending invitations
                     </h2>
@@ -79,7 +79,7 @@ function MyInvitationsPage() {
                     </p>
                 </div>
             ) : (
-                <div className="mx-auto grid max-w-[1040px] gap-4">
+                <div className="grid gap-4">
                     {invitations.map((invitation) => (
                         <MyInvitationCard
                             key={invitation.id}

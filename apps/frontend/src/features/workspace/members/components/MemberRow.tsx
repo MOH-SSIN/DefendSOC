@@ -1,6 +1,4 @@
 import type { WorkspaceMember } from "../types/members.types";
-import Badge from "@/components/ui/Badge";
-import WorkspaceRoleBadge from "@/features/workspace/components/WorkspaceRoleBadge";
 import MemberActions from "./MemberActions";
 
 interface MemberRowProps {
@@ -20,6 +18,13 @@ function MemberRow({
     onChangeRole,
     disabled = false,
 }: MemberRowProps) {
+
+    const roleStyles = {
+        OWNER: "text-role-owner",
+        SOC_ADMIN: "text-role-admin",
+        ANALYST: "text-role-analyst",
+    };
+
     const isActive = member.status === "ACTIVE";
 
     return (
@@ -40,20 +45,31 @@ function MemberRow({
             {/* Role: OWNER view only */}
             {showRole && (
                 <td className="px-[22px] py-4">
-                    <WorkspaceRoleBadge role={member.role} />
+                    <span
+                        className={`text-sm font-semibold ${roleStyles[member.role]}`}
+                    >
+                        {member.role.replace("_", " ")}
+                    </span>
                 </td>
             )}
 
             {/* Status */}
             <td className="px-[22px] py-4">
-                <Badge tone={isActive ? "success" : "neutral"}>
+                <div className="flex items-center gap-2">
                     <span
-                        className="size-1.5 rounded-full bg-current"
-                        aria-hidden="true"
+                        className={`h-[7px] w-[7px] rounded-full ${
+                            isActive ? "bg-success" : "bg-text-muted"
+                        }`}
                     />
 
-                    {isActive ? "Active" : "Disabled"}
-                </Badge>
+                    <span
+                        className={`text-sm ${
+                            isActive ? "text-success" : "text-text-muted"
+                        }`}
+                    >
+                        {isActive ? "Active" : "Disabled"}
+                    </span>
+                </div>
             </td>
 
             {/* Actions */}
