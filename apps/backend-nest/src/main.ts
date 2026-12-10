@@ -8,46 +8,44 @@ import { corsOriginCallback } from './common/utils/allowed-origins.js';
 
 async function bootstrap()
 {
-  // const app = await NestFactory.create(AppModule);
-  const app = await NestFactory.create<NestExpressApplication>(
-    AppModule);
+	const app = await NestFactory.create<NestExpressApplication>(
+		AppModule);
 
-  app.enableShutdownHooks();
+	app.enableShutdownHooks();
 
-  app.setGlobalPrefix('api/v1');
+	app.setGlobalPrefix('api/v1');
 
-  // Expose uploaded avatars through HTTP
-    app.useStaticAssets(
-        join(process.cwd(), 'uploads'),
-        {
-            prefix: '/uploads/',
-        },
-    );
+	app.useStaticAssets(
+		join(process.cwd(), 'uploads'),
+		{
+			prefix: '/uploads/',
+		},
+	);
 
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+	app.useGlobalPipes(
+		new ValidationPipe(
+			{
+				whitelist: true,
+				forbidNonWhitelisted: true,
+				transform: true,
+			}),
+		);
 
-  //middleware
-  app.use(cookieParser());
+	app.use(cookieParser());
 
-  // trust proxy for rate limiting
-  app.set('trust proxy', 1);
+	app.set('trust proxy', 1);
 
-  app.disable('x-powered-by');
+	app.disable('x-powered-by');
 
-  // Use the same explicit origin allowlist for HTTP and Socket.IO.
-  app.enableCors({
-    origin: corsOriginCallback,
-    credentials: true,
-  });
+	app.enableCors(
+		{
+			origin: corsOriginCallback,
+			credentials: true,
+		});
 
-  const port = process.env.BACKEND_NEST_PORT || 3166;
-  await app.listen(port);
-  console.log(`Backend is running on http://localhost:${port}/api/v1/health`);
+	const port = process.env.BACKEND_NEST_PORT || 3166;
+	await app.listen(port);
+
+	console.log(`Backend is running on http://localhost:${port}/api/v1/health`);
 }
 bootstrap();

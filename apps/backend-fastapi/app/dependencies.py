@@ -93,7 +93,7 @@ async def require_workspace_access(
 
 def token_id_for(session: Session, auth_token: str) -> int:
     tid = session.exec(
-        select(AuthToken.id).where(AuthToken.token_hash == auth_token)
+        select(AuthToken.id).where(AuthToken.token == auth_token)
     ).first()
     if tid is None:
         raise HTTPException(status_code=404, detail="Workspace not provisioned")

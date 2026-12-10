@@ -24,7 +24,7 @@ function useDebounce(value: string, ms: number): string {
 }
 
 export default function LogDetailsPage() {
-    const { slug, name } = useWorkspace();
+    const { slug } = useWorkspace();
 
     const [search, setSearch] = useState("");
     const [eventType, setEventType] = useState("");
@@ -102,8 +102,6 @@ export default function LogDetailsPage() {
 
     return (
         <div className="w-full pt-8">
-            <p className="text-[13px] text-text-faint">{name} / Logs</p>
-
             <div className="flex items-center gap-[14px] flex-wrap">
                 <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-white">
                     Logs

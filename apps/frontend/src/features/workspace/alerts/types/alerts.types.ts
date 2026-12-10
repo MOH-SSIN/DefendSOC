@@ -78,6 +78,7 @@ export function statusStyle(status: string): string {
     case "acknowledged":  return "text-[#d16bff] bg-[#d16bff1a] border-[#d16bff55]";
     case "investigating": return "text-[#2dd4bf] bg-[#2dd4bf1a] border-[#2dd4bf55]";
     case "resolved":      return "text-[#34d399] bg-[#34d3991a] border-[#34d39955]";
+    case "false_positive": return "border-amber-500/30 bg-amber-500/10 text-amber-300";
     default:              return "text-[#9aa0c3] bg-white/5 border-white/10";
   }
 }
