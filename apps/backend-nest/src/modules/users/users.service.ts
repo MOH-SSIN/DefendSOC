@@ -134,7 +134,8 @@ export class UsersService {
     //         REVOKEDTOKEN AND DELETE                  //
     //==================================================//
 
-    async isTokenRevoked(jti: string): Promise<boolean> {
+    async isTokenRevoked(jti: string): Promise<boolean>
+    {
         const revokedToken = await this.prisma.revokedToken.findUnique(
             {
                 where: { jti },
@@ -168,7 +169,7 @@ export class UsersService {
                     isEmailVerified: false,
                     createdAt:
                     {
-                        lte: new Date(Date.now() - 2 * 60 * 60 * 1000),
+                        lte: new Date(Date.now() - 12 * 60 * 60 * 1000),
                     },
                 },
             });
@@ -178,7 +179,6 @@ export class UsersService {
     //           GESTION DE L'OTP (EMAIL)               //
     //==================================================//
 
-    // updateopt methode [ghi bach neviter d'acceder directement a this.prisma depuis AuthService]
     async updateOtp(
         userId: string,
         otpCode: string,
@@ -192,9 +192,6 @@ export class UsersService {
                 {
                     otpCode,
                     otpExpiresAt,
-                    otpFailedAttempts: 0,
-                    otpBlockedUntil: null,
-
                 }
             }
         )
@@ -208,22 +205,6 @@ export class UsersService {
                 {
                     otpCode: null,
                     otpExpiresAt: null,
-                }
-            });
-    }
-
-    async updateOtpAttempts(
-        userId: string,
-        attempts: number,
-        blockedUntil: Date | null,
-    ) {
-        return this.prisma.user.update(
-            {
-                where: { id: userId },
-                data:
-                {
-                    otpFailedAttempts: attempts,
-                    otpBlockedUntil: blockedUntil,
                 }
             });
     }
@@ -290,22 +271,16 @@ export class UsersService {
     )
     {
         const existinEmail = await this.findByEmail(data.email);
-
-        //Verification explicite de l'email avant d'ecrire en BDD
         if (existinEmail)
             throw new ConflictException('User with this email already exists');
 
         const existinUsername = await this.findByUsername(data.username);
-
-        //Vérification explicite de username avant d'ecrire en BDD
         if (existinUsername)
             throw new ConflictException('User with this username already exists');
 
-        //Hachage dyale Password
         const saltRound = 10;
         const passwordHash = await bcrypt.hash(data.password, saltRound);
 
-        //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
         try
         {
             return await this.prisma.user.create(
@@ -455,12 +430,12 @@ export class UsersService {
         if (data.username)
         {
             const existingUser = await this.findByUsername(data.username);
-            // si le username deja appartinet Lhade User , pas de problem mais autre chose non
+
             if (existingUser && existingUser.id !== userId)
                 throw new ConflictException('Username is already taken');
         }
 
-        // Preparer les Donne li ghadi enregistre
+        // Preparer les Donne qui on a enregistrer
         const updateData: {
             username?: string;
             bio?: string;
@@ -498,7 +473,6 @@ export class UsersService {
 
     async updatePassword(userId: string, data: ChangePasswordDto)
     {
-        //Recherche est ce que User exist plus prends lih dak chi li Mohime (id, password)
         const user = await this.prisma.user.findUnique(
             {
                 where: { id: userId },
@@ -511,7 +485,6 @@ export class UsersService {
         if (!user.passwordHash)
             throw new BadRequestException('This account has no password');
 
-        //hna bach eviter crash dyal une User connecté via OAuth et essaie de changer Password
         const isPasswordValid = await bcrypt.compare(data.oldPassword, user.passwordHash);
         if (!isPasswordValid)
             throw new BadRequestException('Invalid old password');
@@ -519,12 +492,9 @@ export class UsersService {
         if (data.newPassword === data.oldPassword)
             throw new BadRequestException('New password must be different from the old one.');
 
-
-        //kan validi lih  l'ancien Password avant d'exécuter mise a jour ok
         const saltRounds = 10;
         const passwordHash = await bcrypt.hash(data.newPassword, saltRounds);
 
-        //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
         try
         {
             await this.prisma.user.update(
@@ -532,7 +502,7 @@ export class UsersService {
                     where: { id: userId },
                     data:
                     {
-                        passwordHash,//passwordHash : passwordHash
+                        passwordHash,
                         lastPasswordUpdate: new Date(),
                     },
                 });
@@ -548,9 +518,8 @@ export class UsersService {
     //              CHANGEMENT DE L'EMAIL               //
     //==================================================//
 
-    async updateEmail(userId: string, dto: ChangeEmailDto)// voila id dyal hade user ghadi njibha b @GetCurrentUserId kal3ada
+    async updateEmail(userId: string, dto: ChangeEmailDto)
     {
-        //ghadi Recuperer l'utilisateur pour avoir password hache dyalo
         const user = await this.prisma.user.findUnique(
             {
                 where: { id: userId },
@@ -563,27 +532,22 @@ export class UsersService {
         if (!user.passwordHash)
             throw new BadRequestException('This account has no password, so its email cannot be changed here');
 
-        //Verifier wach password actuel correct 
         const isPasswordValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
         if (!isPasswordValid)
             throw new BadRequestException('Invalid current password');
 
-        //Verefier wach le nouvel e-mail est deja kayna wala la ?
         const existingEmail = await this.findByEmail(dto.newEmail);
         if (existingEmail && existingEmail.id !== userId)
             throw new ConflictException('Email is already taken');
 
-        //OTP code
+        //OTP and Hash code and Expiration de 2min
         const otpCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
 
-        //Hash OTP code
         const optHash = await bcrypt.hash(otpCode, 10);
 
-        //Expiration de 2min
         const nowDate = new Date();
         const otpExpiresAt = new Date(nowDate.getTime() + 2 * 60 * 1000);
 
-        //Enregistre L otp dans DB
         await this.prisma.user.update(
             {
                 where: { id: userId },
@@ -592,13 +556,10 @@ export class UsersService {
                     pendingEmail: dto.newEmail,
                     otpCode: optHash,
                     otpExpiresAt,
-                    otpFailedAttempts: 0,
-                    otpBlockedUntil: null
                 }
             }
         )
 
-        //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
         try
         {
             await this.emailService.sendCodeEmail(
@@ -620,9 +581,8 @@ export class UsersService {
         return { message: 'Verification code sent to your new email address.' };
     }
 
-    // verifyEmailChange methode
     async verifyEmailChange(
-        userId: string,            //deja connait grace JWT
+        userId: string,
         dto: VerifyEmailChangeDto,
     )
     {
@@ -635,8 +595,6 @@ export class UsersService {
                     pendingEmail: true,
                     otpCode: true,
                     otpExpiresAt: true,
-                    otpBlockedUntil: true,
-                    otpFailedAttempts: true,
                 },
             }
         );
@@ -651,56 +609,28 @@ export class UsersService {
             throw new BadRequestException('No pending email change found');
         }
 
-        const nowDate = new Date();
-        if (user.otpBlockedUntil && user.otpBlockedUntil > nowDate)
-        {
-            throw new BadRequestException('Too many attempts. Please try again later.');
-        }
-
-
         if (user.pendingEmail !== dto.newEmail)
-        {
             throw new BadRequestException('Email address does not match the pending change');
-        }
-
+            
+        const nowDate = new Date();
         if (user.otpExpiresAt <= nowDate)
         {
-            await this.clearOtp(userId);
-
             await this.prisma.user.update(
                 {
                     where: { id: userId },
-                    data:
-                    {
+                    data: 
+                    { 
                         pendingEmail: null,
-                    }
-                }
-            )
+                        otpCode: null,
+                        otpExpiresAt: null
+                    },
+            });
             throw new BadRequestException('Verification code has expired');
         }
 
         const isCodeValid = await bcrypt.compare(dto.otpCode, user.otpCode);
-
         if (!isCodeValid)
-        {
-            const attempts = user.otpFailedAttempts + 1;
-            const maxAttempts = 5;
-
-            const blokeUntil = attempts >= maxAttempts
-                ? new Date(nowDate.getTime() + 15 * 60 * 1000)
-                : null;
-
-            await this.updateOtpAttempts(
-                userId,
-                attempts,
-                blokeUntil,
-            )
-
-            if (attempts >= maxAttempts)
-                throw new BadRequestException('Too many incorrect attempts. Try again in 15 minutes');
-
-            throw new BadRequestException(`Invalid verification code. Attempt ${attempts}/${maxAttempts}.`);
-        }
+            throw new BadRequestException('Invalid verification code');
 
         const existingEmail = await this.findByEmail(user.pendingEmail);
 
@@ -716,8 +646,6 @@ export class UsersService {
                     pendingEmail: null,
                     otpCode: null,
                     otpExpiresAt: null,
-                    otpFailedAttempts: 0,
-                    otpBlockedUntil: null,
                 }
             }
         );

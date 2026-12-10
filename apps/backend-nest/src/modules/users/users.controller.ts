@@ -60,7 +60,6 @@ export class UsersController
         return this.userService.updatePassword(userId, dto);
     }
 
-    //kan verifier password actuel, enregistre pendingEmail et envoie OTP code
     @Patch('email')
     @UseGuards(ThrottlerGuard)
     @Throttle({ default: { limit: 3, ttl: 15 * 60_000, getTracker: byUser } })
@@ -72,7 +71,7 @@ export class UsersController
         return this.userService.updateEmail(userId, dto);
     }
 
-    //kan verifier OTP code et confirme le changement d'email
+
     @Patch('email/verify')
     @UseGuards(ThrottlerGuard)
     @Throttle({ default: { limit: 5, ttl: 15 * 60_000, getTracker: byUser } })
@@ -88,8 +87,9 @@ export class UsersController
     async search(
         @Query('search') query: string
     )
-{
-        if (!query || query.trim() === '') {
+    {
+        if (!query || query.trim() === '')
+        {
             return [];
         }
         return await this.userService.searchUsers(query);
