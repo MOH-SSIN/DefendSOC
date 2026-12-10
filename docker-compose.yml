@@ -181,8 +181,6 @@ services:
       - wazuh-alerts:/var/ossec/logs/alerts
       - wazuh-archives:/var/ossec/logs/archives
       - ./apps/wazuh-manager/config/etc/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
-      - ./apps/wazuh-manager/filebeat-down:/etc/services.d/filebeat/down:ro
-      # rechek why this prevent the noise of filebeatin the wazuh manager  same for the empty file " /home/hp/Desktop/trens_smail_branche/apps/wazuh-manager/filebeat-down"
     networks:
       - defendsoc-network
 
