@@ -1,10 +1,11 @@
 import Badge, { type BadgeTone } from '@/components/ui/Badge';
 import type { WorkspaceRole } from '@/features/global/workspaces/types/workspace.types';
+import { getWorkspaceRoleLabel } from '@/features/global/workspaces/utils/workspace-role-label';
 
-const roles: Record<WorkspaceRole, { label: string; tone: BadgeTone }> = {
-  OWNER: { label: 'Owner', tone: 'owner' },
-  SOC_ADMIN: { label: 'SOC Admin', tone: 'admin' },
-  ANALYST: { label: 'Analyst', tone: 'analyst' },
+const roleTones: Record<WorkspaceRole, BadgeTone> = {
+  OWNER: 'owner',
+  SOC_ADMIN: 'admin',
+  ANALYST: 'analyst',
 };
 
 export default function WorkspaceRoleBadge({
@@ -14,6 +15,5 @@ export default function WorkspaceRoleBadge({
   role: WorkspaceRole;
   className?: string;
 }) {
-  const { label, tone } = roles[role];
-  return <Badge tone={tone} className={className}>{label}</Badge>;
+  return <Badge tone={roleTones[role]} className={className}>{getWorkspaceRoleLabel(role)}</Badge>;
 }

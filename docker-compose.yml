@@ -13,8 +13,6 @@ volumes:
     name: defendsoc_sec_data
   wazuh-archives:
     name: wazuh_archives_volume
-  wazuh-indexer-data:
-    name: wazuh_indexer_data
   uploads_nest:
     name: defendsoc_uploads_nest
 

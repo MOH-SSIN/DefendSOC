@@ -43,7 +43,7 @@ const SOLUTIONS: SolutionCard[] = [
         icon: Users,
         title: "Team & Roles",
         description:
-            "Assign Owner, SOC Admin or Analyst roles with fine-grained permissions so every member accesses only what they need.",
+            "Assign Owner, SOC Admin or SOC Analyst roles with fine-grained permissions so every member accesses only what they need.",
     },
     {
         icon: BookOpen,

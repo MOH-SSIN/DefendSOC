@@ -4,11 +4,10 @@ import { WorkspaceInvitationsController } from './workspace-invitations.controll
 import { UserInvitationsController } from './user-invitations.controller.js';
 import { InvitationsService } from './invitations.service.js';
 import { PrismaModule } from '../../prisma/prisma.module.js';
-import { NotificationsModule } from '../notifications/notifications.module.js';
 import { UsersModule } from '../users/users.module.js';
 
 @Module({
-  imports: [PrismaModule, NotificationsModule, UsersModule],
+  imports: [PrismaModule, UsersModule],
   controllers: [
         WorkspaceInvitationsController,
         UserInvitationsController,

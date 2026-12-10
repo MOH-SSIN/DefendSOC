@@ -37,13 +37,11 @@ export class AuthService
         private readonly twoFactorService: TwoFactorService
     ) {}
 
-    // signyp method
+    // signup method
     async signup(dto: SignupDto)
     {
-        //hana ghadi Ngenerer un code OTP a 6 chiffres 
         const otpCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
 
-        //l'expiration a 2 minutes
         const nowDate = new Date();
         const otpExpiresAt = new Date(nowDate.getTime() + 2 * 60 * 1000);
 
@@ -55,7 +53,6 @@ export class AuthService
             otpExpiresAt,// otpExpiresAt
         );
 
-        //Envoyer OTP par e-mail
         try
         {
             await this.emailService.sendCodeEmail(
@@ -133,6 +130,7 @@ export class AuthService
                 tempToken,
             };
         }
+
         // Si la 2FA est desactive, genere le JWT final
         return this.generateAccessToken(user);
     }
@@ -203,7 +201,7 @@ export class AuthService
         const user = await this.usersService.findByEmail(dto.email);
 
         if (!user || user.isEmailVerified || !user.otpCode || !user.otpExpiresAt
-            || user.otpExpiresAt.getTime() <= Date.now())     // expiration katb9a
+            || user.otpExpiresAt.getTime() <= Date.now())
         {
             throw new BadRequestException('Invalid or expired code.');
         }
@@ -225,7 +223,6 @@ export class AuthService
     {
         const user = await this.usersService.findByEmail(dto.email);
 
-        //voila hna mkn7dadtch wach compte exist ou deja verifie
         if (!user || user.isEmailVerified)
         {
             return { message: 'If your account needs it, a new code will be sent.' };
@@ -240,9 +237,9 @@ export class AuthService
 
         const otpExpiresAt = new Date(nowDate.getTime() + 2 * 60 * 1000);
 
-        //Enregistrer new OTP 9bale envoi
+        //Enregistrer new OTP avant envoi
 
-        await this.usersService.updateOtp( //nsit await
+        await this.usersService.updateOtp(
             user.id,
             optHash,
             otpExpiresAt
@@ -318,13 +315,12 @@ export class AuthService
             throw new BadRequestException('Invalid or expired code.'); 
         }
 
-        //verifier wach code existe
         if (!user.resetPasswordCode || !user.resetPasswordExpiresAt)
         {
             throw new BadRequestException('Invalid or expired code.');
         }
 
-        //Verifier l’expiration dyale code resu
+        //Verifier l’expiration de code resu
         if (user.resetPasswordExpiresAt.getTime() <= Date.now())
         {
             await this.usersService.clearPasswordResetCode(user.id);
@@ -332,7 +328,6 @@ export class AuthService
             throw new BadRequestException('Invalid or expired code.');
         }
 
-        //kan compari code avec Hash
         const isCodeValide = await bcrypt.compare(dto.code, user.resetPasswordCode);
 
         if (!isCodeValide)
@@ -406,14 +401,14 @@ export class AuthService
 
     private async consumeBackupCode(userId: string, code: string): Promise<boolean>
     {
-        //kan recupere tous backup codes dyal user
+        //recupere tous backup codes de user
         const backupCodes = await this.prisma.twoFactorBackupCode.findMany(
             {
                 where : { userId },
             }
         );
 
-        //ckan compare code recu ok
+        //Compare le code fourni avec chaque code de secours stocké
         for (const backupCode of backupCodes)
         {
             const isMatch = await bcrypt.compare(code, backupCode.codeHash);
@@ -455,7 +450,6 @@ export class AuthService
         if (!user || !user.isTwoFactorEnabled)
             throw new BadRequestException('Two-factor authentication is not enabled.');
 
-        // const isValid = await this.verifySecondFactor(user, code);
         const isValid = await this.verifySecondFactor(user.id, user.twoFactorSecret, code);
 
         if (!isValid)
@@ -523,7 +517,7 @@ export class AuthService
         if (!isValid)
             throw new BadRequestException('Invalid authentication code.');
 
-          await this.prisma.user.update(
+        await this.prisma.user.update(
             {
                 where: { id: userId },
                 data:
@@ -573,7 +567,6 @@ export class AuthService
                 throw new BadRequestException('Invalid password');
         }
 
-        // const isCodeValid = await this.twoFactorService.verifyCode(user.twoFactorSecret, dto.code);
         const isCodeValid = await this.verifySecondFactor(user.id, user.twoFactorSecret, dto.code);
 
         if (!isCodeValid)
@@ -598,11 +591,3 @@ export class AuthService
         return { message: 'Two-factor authentication disabled successfully' };    
     }
 }
-
-
-/*
-
-    + cette première version ne limite pas encore le nombre total de demandes sur plusieurs heures ni les tentatives de vérification.
-    Nous ajouterons ces protections ensuite.
-
-*/

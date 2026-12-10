@@ -2,9 +2,9 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-COPY backend-correlation/app/ ./app/
+COPY apps/backend-correlation/app/ ./app/
 
-COPY common/ /common/
+COPY packages/database-fastapi/ /common/
 
 RUN pip install --no-cache-dir --default-timeout=120 --retries 10 /common
 

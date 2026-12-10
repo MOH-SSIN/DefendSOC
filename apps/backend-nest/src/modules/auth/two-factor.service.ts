@@ -4,14 +4,15 @@ import * as QRCode from 'qrcode';
 import { verify } from 'otplib';
 
 @Injectable()
-export class TwoFactorService {
-    //HNA KANE Generate temporary TOTP secret
+export class TwoFactorService
+{
+    //generate a new secret for the user
     generateTempSecret(): string
     {
         return generateSecret();
     }
 
-    //Prepare the URI that the authenticator app understands
+    //generate the otpauth URL for the user
     generateOtpAuthUrl(email: string, secret: string): string
     {
         return generateURI(
@@ -22,7 +23,7 @@ export class TwoFactorService {
             });
     }
 
-    //Convert the URI into LWA7DE QR code image
+    //generate the QR code for the user
     async generateQrCode(otpauthUrl: string): Promise<string>
     {
         return QRCode.toDataURL(otpauthUrl);
