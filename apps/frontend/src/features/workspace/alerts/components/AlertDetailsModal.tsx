@@ -8,6 +8,7 @@ const ACTIONS = [
   { key: "acknowledged", label: "Acknowledge" },
   { key: "investigating", label: "Investigate" },
   { key: "resolved", label: "Resolve" },
+  { key: "false_positive", label: "False Positive" },
 ];
 
 export default function AlertDetailsModal({
