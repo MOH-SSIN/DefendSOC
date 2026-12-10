@@ -1,0 +1,160 @@
+{
+  "audit_date": "2026-12-09",
+  "repository": "DefendSOC",
+  "subject_sources": [
+    {
+      "file": "en.subject.pdf",
+      "pages": 32,
+      "version": "21.2"
+    },
+    {
+      "file": "DefendSOC.pdf",
+      "pages": 6,
+      "type": "project module proposal; not the official subject"
+    }
+  ],
+  "official_rules": {
+    "required_points": 14,
+    "major_points": 2,
+    "minor_points": 1,
+    "official_reference": "en.subject.pdf, Chapter IV, page 10 (printed page 10 / extracted PDF page 11); module requirements pages 12-19; only fully functional modules count (page 11)."
+  },
+  "proposed_modules": [
+    {
+      "id": "MOD-01",
+      "module": "Use a framework for both frontend and backend",
+      "type": "Major",
+      "available_points": 2,
+      "earned_points": 2,
+      "status": "PASS — implementation evidenced; runtime/demo still required",
+      "reference": "IV.1 Web, printed page 12",
+      "evidence": "React/Vite frontend and NestJS backend dependencies and source; frontend production build succeeds; backend lint succeeds."
+    },
+    {
+      "id": "MOD-02",
+      "module": "Real-time features using WebSockets or similar",
+      "type": "Major",
+      "available_points": 2,
+      "earned_points": 0,
+      "status": "UNVERIFIED / PARTIAL",
+      "reference": "IV.1 Web, printed page 12",
+      "evidence": "Socket.IO gateway, presence and chat code exist; no live multi-client, disconnect or room authorization test was run."
+    },
+    {
+      "id": "MOD-03",
+      "module": "Allow users to interact with other users",
+      "type": "Major",
+      "available_points": 2,
+      "earned_points": 0,
+      "status": "UNVERIFIED / PARTIAL",
+      "reference": "IV.1 Web, printed page 12",
+      "evidence": "Chat, user profile and friendship implementations exist; no live send/receive, friend lifecycle or profile demonstration was run."
+    },
+    {
+      "id": "MOD-04",
+      "module": "Use an ORM for the database",
+      "type": "Minor",
+      "available_points": 1,
+      "earned_points": 1,
+      "status": "PASS — static and schema validation evidence",
+      "reference": "IV.1 Web, printed page 12",
+      "evidence": "Prisma and SQLModel are used; `pnpm --filter database-nest validate` exited 0; telemetry data access uses SQLModel queries."
+    },
+    {
+      "id": "MOD-05",
+      "module": "Complete notification system for creation, update and deletion actions",
+      "type": "Minor",
+      "available_points": 1,
+      "earned_points": 0,
+      "status": "UNVERIFIED / PARTIAL",
+      "reference": "IV.1 Web, printed page 12",
+      "evidence": "Persisted notification and Socket.IO code exists, but the alert-status endpoint emits no notification and the core enum lacks SOC_ALERT (BUG-004); full create/update/delete coverage and live delivery were not tested."
+    },
+    {
+      "id": "MOD-06",
+      "module": "Custom-made design system with reusable components",
+      "type": "Minor",
+      "available_points": 1,
+      "earned_points": 0,
+      "status": "UNVERIFIED / PARTIAL",
+      "reference": "IV.1 Web, printed page 12",
+      "evidence": "Theme and 14 shared UI component files are present; actual reuse and visual consistency were not demonstrated. The proposal claims 16 components."
+    },
+    {
+      "id": "MOD-07",
+      "module": "Advanced search with filters, sorting and pagination",
+      "type": "Minor",
+      "available_points": 1,
+      "earned_points": 0,
+      "status": "PARTIAL",
+      "reference": "IV.1 Web, printed page 13",
+      "evidence": "Logs and alerts have search/filter/pagination; unknown alert severity is ignored (BUG-003), timeline has a one-sided date bug (BUG-002), and the inspected list endpoints sort by ID rather than timestamp/severity. Full module behavior not validated."
+    },
+    {
+      "id": "MOD-08",
+      "module": "Standard user management and authentication",
+      "type": "Major",
+      "available_points": 2,
+      "earned_points": 0,
+      "status": "UNVERIFIED / PARTIAL",
+      "reference": "IV.3 User Management, printed page 14",
+      "evidence": "Signup/login, profile, avatar, friendship and online-presence code exists; no browser or multi-user end-to-end test was run."
+    },
+    {
+      "id": "MOD-09",
+      "module": "Organization system",
+      "type": "Major",
+      "available_points": 2,
+      "earned_points": 0,
+      "status": "PARTIAL — critical ingestion lifecycle defect",
+      "reference": "IV.3 User Management, printed page 14",
+      "evidence": "Workspace CRUD, membership, roles and invitations are implemented. BUG-001 prevents the workspace token from being provisioned to the telemetry database."
+    },
+    {
+      "id": "MOD-10",
+      "module": "OAuth 2.0",
+      "type": "Minor",
+      "available_points": 1,
+      "earned_points": 0,
+      "status": "UNVERIFIED / PARTIAL",
+      "reference": "IV.3 User Management, printed page 14",
+      "evidence": "Google OAuth strategy and routes are present; configured provider callback and live authentication were not tested."
+    },
+    {
+      "id": "MOD-11",
+      "module": "Complete two-factor authentication",
+      "type": "Minor",
+      "available_points": 1,
+      "earned_points": 0,
+      "status": "UNVERIFIED / PARTIAL",
+      "reference": "IV.3 User Management, printed page 14",
+      "evidence": "TOTP setup, verification and backup code code paths exist; no authenticator/recovery flow was executed."
+    },
+    {
+      "id": "MOD-12",
+      "module": "Advanced analytics dashboard with data visualization",
+      "type": "Major",
+      "available_points": 2,
+      "earned_points": 0,
+      "status": "PARTIAL — ingestion blocked; runtime unverified",
+      "reference": "IV.8 Data and Analytics, printed page 19",
+      "evidence": "Charts, dashboard APIs and CSV UI exist. BUG-001 leaves new workspaces without a FastAPI AuthToken row; the timeline also has BUG-002."
+    }
+  ],
+  "scenarios": {
+    "strict_verified": {
+      "points": 3,
+      "basis": "Only implementation criteria directly evidenced by source/build/schema checks; no credit for modules needing unperformed functional demonstrations."
+    },
+    "estimated_evaluation": {
+      "points": 3,
+      "basis": "Conservative evidence-based estimate; actual evaluator score may differ after live demonstrations and clarification of module completeness."
+    },
+    "potential_after_fixes": {
+      "points": 18,
+      "basis": "All 12 modules claimed in DefendSOC.pdf could be considered only if each is fully functional and demonstrated; this is a ceiling, not a forecast."
+    }
+  },
+  "eligibility": "NOT ESTABLISHED. The evidence-backed score is below 14, while many modules remain untested. Do not present the project as passing until at least 14 full modules are validated and the mandatory requirements are demonstrated.",
+  "bonus": "No bonus points awarded. Official subject, Chapter VII, page 30, considers extras only after the 14-point minimum and caps bonus at 5."
+}

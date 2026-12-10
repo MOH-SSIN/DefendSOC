@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import { useAuth } from "@/hooks/useAuth";
 import { showToast } from "@/components/ui/toast";
+import { enableTwoFactor } from "@/features/auth/services/auth.service";
 import { getUsernameError } from "@/features/auth/validation";
 
 import { updateProfile } from "../../services/account.service";
@@ -15,8 +16,14 @@ export default function ProfileSection()
 {
     const { user, setUser } = useAuth();
 
-    const [username, setUsername] = useState(user?.username ?? "");
-    const [bio, setBio] = useState(user?.bio ?? "");
+    const savedUsername = user?.username ?? "";
+    const savedBio = user?.bio ?? "";
+    const [draft, setDraft] = useState({
+        savedUsername,
+        savedBio,
+        username: savedUsername,
+        bio: savedBio,
+    });
 
     const [isLoading, setIsLoading] = useState(false);
 
@@ -24,16 +31,15 @@ export default function ProfileSection()
     const [avatarKey, setAvatarKey] = useState(0);
 
     // 2FA modals
-    const [isSetupModalOpen, setIsSetupModalOpen] = useState(false);
+    const [setupRequest, setSetupRequest] = useState<Promise<string | Error> | null>(null);
     const [isDisableModalOpen, setIsDisableModalOpen] = useState(false);
 
-    // Synchroniser les champs avec les informations utilisateur
-    useEffect(() => {
-        setUsername(user?.username ?? "");
-        setBio(user?.bio ?? "");
-    }, [user?.username, user?.bio]);
+    if (draft.savedUsername !== savedUsername || draft.savedBio !== savedBio) {
+        setDraft({ savedUsername, savedBio, username: savedUsername, bio: savedBio });
+    }
 
     if (!user) return null;
+    const { username, bio } = draft;
 
     // Save Profile
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -81,6 +87,16 @@ export default function ProfileSection()
         }
     };
 
+    const handleStartTwoFactorSetup = () => {
+        const request = enableTwoFactor().then(
+            (response) => response.qrCode,
+            (error: unknown) => error instanceof Error
+                ? error
+                : new Error("Failed to generate QR Code."),
+        );
+        setSetupRequest(request);
+    };
+
     // 2FA activation successful
     const handleTwoFactorEnabled = () => {
         setUser({
@@ -111,7 +127,7 @@ export default function ProfileSection()
                 <div className="flex justify-end">
                     <TwoFactorToggle
                         isEnabled={user.isTwoFactorEnabled}
-                        onEnable={() => setIsSetupModalOpen(true)}
+                        onEnable={handleStartTwoFactorSetup}
                         onDisable={() => setIsDisableModalOpen(true)}
                         disabled={isLoading}
                     />
@@ -148,7 +164,7 @@ export default function ProfileSection()
                                 required
                                 minLength={3}
                                 onChange={(event) => {
-                                    setUsername(event.target.value);
+                                    setDraft({ ...draft, username: event.target.value });
                                 }}
                                 maxLength={20}
                                 disabled={isLoading}
@@ -174,7 +190,7 @@ export default function ProfileSection()
                             <textarea
                                 id="bio"
                                 value={bio}
-                                onChange={(event) => setBio(event.target.value)}
+                                onChange={(event) => setDraft({ ...draft, bio: event.target.value })}
                                 maxLength={150}
                                 rows={4}
                                 disabled={isLoading}
@@ -215,18 +231,21 @@ export default function ProfileSection()
             </form>
 
             {/* 2FA Setup Modal */}
-            <TwoFactorSetupModal
-                isOpen={isSetupModalOpen}
-                onClose={() => setIsSetupModalOpen(false)}
-                onSuccess={handleTwoFactorEnabled}
-            />
+            {setupRequest && (
+                <TwoFactorSetupModal
+                    qrCodeRequest={setupRequest}
+                    onClose={() => setSetupRequest(null)}
+                    onSuccess={handleTwoFactorEnabled}
+                />
+            )}
 
             {/* 2FA Disable Modal */}
-            <TwoFactorDisableModal
-                isOpen={isDisableModalOpen}
-                onClose={() => setIsDisableModalOpen(false)}
-                onSuccess={handleTwoFactorDisabled}
-            />
+            {isDisableModalOpen && (
+                <TwoFactorDisableModal
+                    onClose={() => setIsDisableModalOpen(false)}
+                    onSuccess={handleTwoFactorDisabled}
+                />
+            )}
         </>
     );
 }

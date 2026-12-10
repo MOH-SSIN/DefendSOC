@@ -15,6 +15,7 @@ import {
 } from 'database-nest';
 import { INTERNAL_EVENTS } from '../../common/constants/events.constant.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { DEFAULT_WORKSPACE_CHANNEL } from './default-channel.js';
 import { SendMessageInChannelDto } from './dto/chat.dto.js';
 
 export interface SerializedChatMessage {
@@ -30,6 +31,11 @@ export interface SerializedChatMessage {
     role?: WorkspaceRole | null;
   };
 }
+
+const workspaceChannelManagers: WorkspaceRole[] = [
+  WorkspaceRole.OWNER,
+  WorkspaceRole.SOC_ADMIN,
+];
 
 @Injectable()
 export class ChatService {
@@ -176,10 +182,7 @@ export class ChatService {
   ) {
     const name = rawName.trim().toLowerCase();
     const result = await this.prisma.$transaction(async (tx) => {
-      const lockKey = `workspace-channel:${workspaceId}:${name}`;
-      // Prisma cannot deserialize PostgreSQL's void return value. Project the
-      // lock call to a boolean while still acquiring it in this transaction.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0)) IS NULL AS locked`;
+      await this.lockWorkspaceChannelName(tx, workspaceId, name);
 
       const creator = await tx.workspaceMember.findUnique({
         where: { userId_workspaceId: { userId, workspaceId } },
@@ -188,10 +191,7 @@ export class ChatService {
       if (creator?.status !== WorkspaceMemberStatus.ACTIVE) {
         throw new ForbiddenException('You must be an active workspace member.');
       }
-      if (
-        creator.role !== WorkspaceRole.OWNER &&
-        creator.role !== WorkspaceRole.SOC_ADMIN
-      ) {
+      if (!workspaceChannelManagers.includes(creator.role)) {
         throw new ForbiddenException(
           'Only the workspace owner or a SOC Admin can create channels.',
         );
@@ -269,6 +269,89 @@ export class ChatService {
     }
 
     return result.channel;
+  }
+
+  async deleteWorkspaceChannel(
+    workspaceId: string,
+    userId: string,
+    channelId: string,
+  ) {
+    await this.requireWorkspaceChannelDeletionPermission(workspaceId, userId);
+
+    const channelScope = {
+      id: channelId,
+      workspaceId,
+      type: ChannelType.PUBLIC,
+      isPrivate: false,
+    };
+    const deleted = await this.prisma.$transaction(async (tx) => {
+      const channel = await tx.channel.findFirst({
+        where: channelScope,
+        select: { name: true },
+      });
+      if (!channel) throw new NotFoundException('Workspace channel not found.');
+
+      const name = channel.name?.trim().toLowerCase();
+      if (name === DEFAULT_WORKSPACE_CHANNEL) {
+        throw new ConflictException(
+          `The default #${DEFAULT_WORKSPACE_CHANNEL} channel cannot be deleted.`,
+        );
+      }
+      if (name) await this.lockWorkspaceChannelName(tx, workspaceId, name);
+
+      // Recheck the membership in the delete statement in case it changed while waiting.
+      const { count } = await tx.channel.deleteMany({
+        where: {
+          ...channelScope,
+          workspace: {
+            members: {
+              some: {
+                userId,
+                status: WorkspaceMemberStatus.ACTIVE,
+                role: { in: workspaceChannelManagers },
+              },
+            },
+          },
+        },
+      });
+      return count > 0;
+    });
+
+    if (!deleted) {
+      await this.requireWorkspaceChannelDeletionPermission(workspaceId, userId);
+      const remainingChannel = await this.prisma.channel.findFirst({
+        where: channelScope,
+        select: { id: true },
+      });
+      if (remainingChannel) {
+        throw new ConflictException('Channel access changed. Please try again.');
+      }
+      throw new NotFoundException('Workspace channel not found.');
+    }
+
+    this.eventEmitter.emit(INTERNAL_EVENTS.CHANNEL_DELETED, {
+      workspaceId,
+      channelId,
+    });
+  }
+
+  private async requireWorkspaceChannelDeletionPermission(workspaceId: string, userId: string) {
+    const member = await this.requireActiveWorkspaceMember(workspaceId, userId);
+    if (!workspaceChannelManagers.includes(member.role)) {
+      throw new ForbiddenException(
+        'Only the workspace owner or a SOC Admin can delete channels.',
+      );
+    }
+  }
+
+  private async lockWorkspaceChannelName(
+    tx: Pick<PrismaService, '$queryRaw'>,
+    workspaceId: string,
+    name: string,
+  ) {
+    const lockKey = `workspace-channel:${workspaceId}:${name}`;
+    // Project PostgreSQL's void result to a type that Prisma can deserialize.
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0)) IS NULL AS locked`;
   }
 
   async getWorkspaceChatMembers(workspaceId: string, userId: string) {

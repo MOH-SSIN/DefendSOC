@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Clock3, Loader2, MessageSquare, MoreHorizontal, UserRound, UserRoundMinus, UserRoundPlus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Button from '@/components/ui/Button';
 import SearchBar from '@/components/ui/SearchBar';
 import UserAvatar from '@/components/ui/UserAvatar';
-import { showToast } from '@/components/ui/toast';
-import { dmService } from '@/features/global/dm/services/friends-dms.service';
-import type { FriendEntry, FriendshipRecord } from '@/features/global/dm/types/friends-dms.types';
+import UserProfileDrawer from '@/features/global/components/UserProfileDrawer';
+import { useFriendshipActions } from '@/features/global/dm/hooks/useFriendshipActions';
 import { useAuth } from '@/hooks/useAuth';
-import WorkspaceMemberProfileDrawer from './WorkspaceMemberProfileDrawer';
+import { useWorkspace } from '@/hooks/useWorkspace';
 import type { WorkspaceChatMember } from '../types/chat.types';
 
 const roleMarkers: Record<WorkspaceChatMember['role'], { label: string; ringClass: string }> = {
@@ -47,36 +45,19 @@ export default function WorkspaceMemberList({
   const [openMenuUserId, setOpenMenuUserId] = useState<string | null>(null);
   const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
   const [profileMember, setProfileMember] = useState<WorkspaceChatMember>();
-  const [pendingActionId, setPendingActionId] = useState<string>();
   const menuRef = useRef<HTMLDivElement>(null);
   const profileTriggerRef = useRef<HTMLButtonElement | null>(null);
   const actionWrapperRefs = useRef(new Map<string, HTMLDivElement>());
   const { user } = useAuth();
+  const { name: workspaceName } = useWorkspace();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const {
+    actionsDisabled,
+    getFriendship,
+    pendingActionId,
+    updateFriendship,
+  } = useFriendshipActions(user?.id);
   const term = search.trim().toLowerCase();
-
-  const friendshipQuery = useQuery({
-    queryKey: ['workspace-chat-friendships', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return { friends: [] as FriendEntry[], requests: [] as FriendshipRecord[] };
-      const [friends, requests] = await Promise.all([
-        dmService.getAcceptedFriends(user.id),
-        dmService.getPendingRequests(),
-      ]);
-      return { friends, requests };
-    },
-    enabled: Boolean(user?.id),
-    staleTime: 30_000,
-  });
-
-  useEffect(() => {
-    const refreshFriendships = () => {
-      void queryClient.invalidateQueries({ queryKey: ['workspace-chat-friendships', user?.id] });
-    };
-    window.addEventListener('defendsoc:friends-updated', refreshFriendships);
-    return () => window.removeEventListener('defendsoc:friends-updated', refreshFriendships);
-  }, [queryClient, user?.id]);
 
   useEffect(() => {
     if (!openMenuUserId && !profileMember) return;
@@ -121,56 +102,6 @@ export default function WorkspaceMemberList({
       return onlineDifference || a.username.localeCompare(b.username);
     });
   const onlineCount = members.filter(({ id }) => presenceAvailable && onlineUsers.has(id)).length;
-
-  const profileFriend = profileMember
-    ? friendshipQuery.data?.friends.find((entry) => entry.friend.id === profileMember.id)
-    : undefined;
-  const profileRequest = profileMember
-    ? friendshipQuery.data?.requests.find((item) => (
-      item.senderId === profileMember.id || item.receiverId === profileMember.id
-    ))
-    : undefined;
-  const profileRequestIncoming = profileRequest?.senderId === profileMember?.id;
-  const profileFriendActionLabel = profileFriend
-    ? 'Remove friend'
-    : profileRequest
-      ? profileRequestIncoming ? 'Accept friend request' : 'Cancel friend request'
-      : 'Add friend';
-
-  async function handleFriendAction(member: WorkspaceChatMember) {
-    if (!user?.id || pendingActionId) return;
-    setPendingActionId(member.id);
-
-    const friend = friendshipQuery.data?.friends.find((entry) => entry.friend.id === member.id);
-    const request = friendshipQuery.data?.requests.find((item) => (
-      item.senderId === member.id || item.receiverId === member.id
-    ));
-
-    try {
-      if (friend?.friendshipId) {
-        await dmService.cancelOrRemoveFriendship(friend.friendshipId);
-        showToast.success(`Removed ${member.username} from your friends.`);
-      } else if (request?.senderId === member.id) {
-        await dmService.respondToFriendRequest({ senderId: member.id, status: 'ACCEPTED' });
-        showToast.success(`You are now friends with ${member.username}.`);
-      } else if (request?.senderId === user.id) {
-        await dmService.cancelOrRemoveFriendship(request.id);
-        showToast.success(`Cancelled the friend request to ${member.username}.`);
-      } else {
-        await dmService.sendFriendRequest(member.id);
-        showToast.success(`Friend request sent to ${member.username}.`);
-      }
-
-      await queryClient.invalidateQueries({ queryKey: ['workspace-chat-friendships', user.id] });
-      window.dispatchEvent(new Event('defendsoc:friends-updated'));
-      setOpenMenuUserId(null);
-      setMenuPosition(null);
-    } catch (error) {
-      showToast.error(error instanceof Error ? error.message : 'Could not update this friendship.');
-    } finally {
-      setPendingActionId(undefined);
-    }
-  }
 
   function openMemberProfile(member: WorkspaceChatMember) {
     profileTriggerRef.current = actionWrapperRefs.current
@@ -255,17 +186,8 @@ export default function WorkspaceMemberList({
           const roleMarker = roleMarkers[member.role];
           const selected = selectedId === member.id;
           const unreadCount = selected ? 0 : unreadCountsByMemberId[member.id] ?? 0;
-          const acceptedFriend = friendshipQuery.data?.friends.find((entry) => entry.friend.id === member.id);
-          const pendingRequest = friendshipQuery.data?.requests.find((item) => (
-            item.senderId === member.id || item.receiverId === member.id
-          ));
-          const requestIncoming = pendingRequest?.senderId === member.id;
+          const { friend: acceptedFriend, request: pendingRequest, incoming: requestIncoming, label: friendActionLabel } = getFriendship(member.id);
           const isCurrentUser = member.id === user?.id;
-          const friendActionLabel = acceptedFriend
-            ? 'Remove friend'
-            : pendingRequest
-              ? requestIncoming ? 'Accept friend request' : 'Cancel friend request'
-              : 'Add friend';
           const menuId = `workspace-member-actions-${member.id}`;
 
           return (
@@ -360,11 +282,11 @@ export default function WorkspaceMemberList({
                           <button
                             type="button"
                             role="menuitem"
-                            disabled={friendshipQuery.isPending || friendshipQuery.isError || pendingActionId === member.id}
+                            disabled={actionsDisabled}
                             onClick={() => {
                               setOpenMenuUserId(null);
                               setMenuPosition(null);
-                              void handleFriendAction(member);
+                              void updateFriendship(member);
                             }}
                             className="flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-left text-xs font-medium text-text-muted transition hover:bg-white/[0.05] hover:text-text focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
                           >
@@ -407,21 +329,10 @@ export default function WorkspaceMemberList({
       </ul>
 
       {profileMember && (
-        <WorkspaceMemberProfileDrawer
-          member={profileMember}
-          isOnline={presenceAvailable && onlineUsers.has(profileMember.id)}
-          presenceAvailable={presenceAvailable}
-          isSelf={profileMember.id === user?.id}
-          isFriend={Boolean(profileFriend)}
-          friendActionLabel={profileFriendActionLabel}
-          friendActionPending={pendingActionId === profileMember.id}
-          friendActionDisabled={friendshipQuery.isPending || friendshipQuery.isError || pendingActionId === profileMember.id}
+        <UserProfileDrawer
+          profile={profileMember}
+          workspace={{ name: workspaceName, role: profileMember.role }}
           onClose={() => setProfileMember(undefined)}
-          onFriendAction={() => void handleFriendAction(profileMember)}
-          onSendMessage={() => {
-            navigate(`/friends-dms?friendId=${encodeURIComponent(profileMember.id)}`);
-            setProfileMember(undefined);
-          }}
         />
       )}
     </section>

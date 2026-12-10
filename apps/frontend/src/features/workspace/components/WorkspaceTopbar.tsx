@@ -47,10 +47,10 @@ export default function WorkspaceTopbar() {
 			<div className="flex shrink-0 items-center gap-[14px]">
 				<NotificationBell />
 				{/* Current user */}
-				<div className="
+				<Link to="/profile" aria-label="My profile" className="
                 flex items-center gap-[10px] rounded-full
                 border border-border bg-card
-                py-1 pl-1 pr-[14px] max-[860px]:pr-1
+                py-1 pl-1 pr-[14px] hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-primary max-[860px]:pr-1
             ">
 
 					<Avatar size="sm" />
@@ -65,7 +65,7 @@ export default function WorkspaceTopbar() {
 							{role}
 						</span>
 					</div>
-				</div>
+				</Link>
 			</div>
 		</header>
 	);

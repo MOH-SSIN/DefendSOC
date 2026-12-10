@@ -32,6 +32,10 @@ function unwrapData<T>(payload: ApiEnvelope<T> | T): T {
 }
 
 export const dmService = {
+  getUserProfile(userId: string, signal: AbortSignal) {
+    return apiFetch<OperatorProfile>(`${USERS_API}/${encodeURIComponent(userId)}/profile`, { signal });
+  },
+
   // ================= SEARCH USERS =================
   async searchUser(query: string, signal?: AbortSignal): Promise<OperatorProfile[]> {
     const raw = await apiFetch<

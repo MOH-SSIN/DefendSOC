@@ -21,13 +21,16 @@ import { VerifyEmailChangeDto } from './dto/verify-email-change.dto.js'
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { User } from 'database-nest';
 
-//les Donnees public sans exposer Password ,...
-export const userPublicSelect = {
+const directoryProfileSelect = {
     id: true,
     email: true,
     username: true,
     avatarUrl: true,
     bio: true,
+} as const;
+
+export const userPublicSelect = {
+    ...directoryProfileSelect,
     isTwoFactorEnabled: true,
     createdAt: true,
     updatedAt: true,
@@ -72,6 +75,15 @@ export class UsersService {
             throw new NotFoundException();
 
         return user;
+    }
+
+    async getDirectoryProfile(id: string) {
+        const profile = await this.prisma.user.findUnique({
+            where: { id },
+            select: directoryProfileSelect,
+        });
+        if (!profile) throw new NotFoundException('User not found.');
+        return profile;
     }
 
     async findByIdForTwoFactor(userId: string)
@@ -758,13 +770,7 @@ export class UsersService {
                         : []),
                 ],
             },
-            select: {
-                id: true,
-                username: true,
-                email: true,
-                avatarUrl: true,
-                bio: true,
-            },
+            select: directoryProfileSelect,
             take: 10, // to prevent massive payloads (10 is a reasonable limit for a dropdown search)
             orderBy: {
                 username: 'asc', // the results are sorted alphabetically ascending by username

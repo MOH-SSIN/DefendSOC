@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   DefaultValuePipe,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -50,6 +51,18 @@ export class ChatController {
       dto.name,
     );
     return { success: true, channel };
+  }
+
+  @Delete('workspaces/:workspaceId/channels/:channelId')
+  @UseGuards(WorkspaceRolesGuard)
+  @Roles('OWNER', 'SOC_ADMIN')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteWorkspaceChannel(
+    @CurrentUser('userId') userId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('channelId', ParseUUIDPipe) channelId: string,
+  ) {
+    await this.chatService.deleteWorkspaceChannel(workspaceId, userId, channelId);
   }
 
   @Get('workspaces/:workspaceId/members')

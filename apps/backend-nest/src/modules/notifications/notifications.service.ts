@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { NotificationType } from 'database-nest';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -63,6 +63,20 @@ export class NotificationsService {
       where: { userId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
+  }
+
+  async deleteNotifications(userId: string, selection: { ids: string[] } | 'all') {
+    if (!userId) throw new UnauthorizedException();
+
+    const where = selection === 'all'
+      ? { userId }
+      : { userId, id: { in: selection.ids } };
+    const { count } = await this.prisma.notification.deleteMany({ where });
+
+    if (count > 0) {
+      this.eventEmitter.emit(INTERNAL_EVENTS.NOTIFICATION_HISTORY_UPDATED, { targetUserId: userId });
+    }
+    return { success: true, count };
   }
 
   async markAsRead(userId: string, notificationId: string) {

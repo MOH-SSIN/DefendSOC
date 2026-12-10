@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import GlobalSidebar from "@/features/global/components/GlobalSidebar";
@@ -12,7 +12,6 @@ export default function GlobalLayout() {
 	const { pathname } = useLocation();
 	const { openNotificationPanel, setNotificationPanelOpen } = useSocket();
 	const notificationsOpen = openNotificationPanel === "drawer";
-	const notificationTriggerRef = useRef<HTMLButtonElement>(null);
 	const closeNotifications = useCallback(
 		() => setNotificationPanelOpen("drawer", false),
 		[setNotificationPanelOpen],
@@ -30,11 +29,7 @@ export default function GlobalLayout() {
 				bg-page font-sans text-text
 			"
 		>
-			<GlobalSidebar
-				onOpenNotifications={() => setNotificationPanelOpen("drawer", true)}
-				isNotificationsOpen={notificationsOpen}
-				notificationTriggerRef={notificationTriggerRef}
-			/>
+			<GlobalSidebar isNotificationsOpen={notificationsOpen} />
 
 			<div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 				<div

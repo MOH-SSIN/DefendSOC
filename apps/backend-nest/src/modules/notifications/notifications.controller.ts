@@ -1,7 +1,8 @@
-import { Controller, Get, Patch, Param, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Patch, Param, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { NotificationsService } from './notifications.service.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
+import { DeleteNotificationsDto } from './dto/delete-notifications.dto.js';
 
 @UseGuards(JwtAuthGuard)
 @Controller('notifications')
@@ -23,6 +24,19 @@ export class NotificationsController {
     ) {
         const notifications = await this.notificationsService.getAllNotifications(userId);
         return { success: true, data: notifications };
+    }
+
+    @Delete('selected')
+    deleteSelected(
+        @CurrentUser('userId') userId: string,
+        @Body() { ids }: DeleteNotificationsDto,
+    ) {
+        return this.notificationsService.deleteNotifications(userId, { ids });
+    }
+
+    @Delete('all')
+    deleteAll(@CurrentUser('userId') userId: string) {
+        return this.notificationsService.deleteNotifications(userId, 'all');
     }
 
     // =================== MARK NOTIFICATION AS READ =================

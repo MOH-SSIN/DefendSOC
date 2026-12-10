@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState, type ImgHTMLAttributes, type ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
 
 interface AvatarProps
@@ -7,18 +7,23 @@ interface AvatarProps
     className?: string;
 }
 
+type AvatarImageProps = Pick<
+    ImgHTMLAttributes<HTMLImageElement>,
+    "alt" | "className" | "referrerPolicy"
+> & { src: string; fallback: ReactNode };
+
+export function AvatarImage({ fallback, ...imageProps }: AvatarImageProps) {
+    const [hasError, setHasError] = useState(false);
+
+    return hasError ? fallback : <img {...imageProps} onError={() => setHasError(true)} />;
+}
+
 export default function Avatar({
     size = "md",
     className = "",
 }: AvatarProps)
 {
     const { user } = useAuth();
-
-    const [imageError, setImageError] = useState(false);
-
-    useEffect(() => {
-        setImageError(false);
-    }, [user?.avatarUrl]);
 
     const username = user?.username?.trim() ?? "";
     const initials = username.slice(0, 2);
@@ -33,24 +38,26 @@ export default function Avatar({
         md: "h-10 w-10 text-sm",
         lg: "h-12 w-12 text-base",
     };
+    const fallback = (
+        <div className="flex h-full w-full items-center justify-center bg-[#6b34ca] text-[13px] font-bold text-white">
+            {formattedInitials}
+        </div>
+    );
 
     return (
         <div
             className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full ${sizeClasses[size]} ${className}`}
         >
-            {user?.avatarUrl && !imageError ? (
-                <img
+            {user?.avatarUrl ? (
+                <AvatarImage
+                    key={user.avatarUrl}
                     src={user.avatarUrl}
                     alt={`${username}'s avatar`}
                     referrerPolicy="no-referrer"
-                    onError={() => setImageError(true)}
                     className="h-full w-full object-cover"
+                    fallback={fallback}
                 />
-            ) : (
-                <div className="flex h-full w-full items-center justify-center bg-[#6b34ca] text-[13px] font-bold text-white">
-                    {formattedInitials}
-                </div>
-            )}
+            ) : fallback}
         </div>
     );
 }

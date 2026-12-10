@@ -1,6 +1,8 @@
 import type { WorkspaceMember } from "../types/members.types";
 import Badge from "@/components/ui/Badge";
 import WorkspaceRoleBadge from "@/features/workspace/components/WorkspaceRoleBadge";
+import ViewProfileButton from "@/features/global/components/ViewProfileButton";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import MemberActions from "./MemberActions";
 
 interface MemberRowProps {
@@ -20,6 +22,7 @@ function MemberRow({
     onChangeRole,
     disabled = false,
 }: MemberRowProps) {
+    const workspace = useWorkspace();
     const isActive = member.status === "ACTIVE";
 
     return (
@@ -27,9 +30,13 @@ function MemberRow({
             {/* Member */}
             <td className="px-[22px] py-4">
                 <div className="flex flex-col gap-1">
-                    <span className="text-sm font-semibold text-text">
+                    <ViewProfileButton
+                        profile={member.user}
+                        workspace={{ name: workspace.name, role: showRole ? member.role : undefined }}
+                        className="w-fit text-left text-sm font-semibold text-text hover:underline"
+                    >
                         {member.user.username}
-                    </span>
+                    </ViewProfileButton>
 
                     <span className="text-[13px] text-text-muted">
                         {member.user.email}

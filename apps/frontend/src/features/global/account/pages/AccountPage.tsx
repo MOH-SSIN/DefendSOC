@@ -1,4 +1,5 @@
 import { useAuth } from "@/hooks/useAuth";
+import { Link } from "react-router-dom";
 
 import AccountCard from "../components/accountCard";
 import ProfileSection from "../components/profile-section/ProfileSection";
@@ -26,9 +27,14 @@ function AccountPage()
         <div>
 
             {/* Account Header */}
-            <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-text">
-                My account
-            </h1>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-text">
+                    My account
+                </h1>
+                <Link to="/profile" className="rounded text-sm font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-primary">
+                    View my profile
+                </Link>
+            </div>
             <p className="mb-6 text-text-muted">
                 Manage your profile, password and email.
             </p>

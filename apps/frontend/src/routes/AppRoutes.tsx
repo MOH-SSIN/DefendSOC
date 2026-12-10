@@ -25,6 +25,7 @@ import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
 
 // Global pages
 import WorkspacesPage from '@/features/global/workspaces/pages/WorkspacesPage';
+import ProfilePage from '@/features/global/account/pages/ProfilePage';
 import AccountPage from '@/features/global/account/pages/AccountPage';
 import NotificationsPage from '@/features/global/notifications/pages/NotificationsPage';
 import {DMPage} from '@/features/global/dm/pages/DMPage';
@@ -68,6 +69,7 @@ function AppRoutes() {
 				{/* Global application */}
 				<Route element={<GlobalLayout />}>
 					<Route path="/workspaces" element={<WorkspacesPage />} />
+					<Route path="/profile" element={<ProfilePage />} />
 					<Route path="/account" element={<AccountPage />} />
 					<Route path="/invitations" element={<MyInvitationsPage />} />
 					<Route path="/notifications" element={<NotificationsPage />} />

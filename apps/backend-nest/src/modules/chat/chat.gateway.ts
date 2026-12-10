@@ -177,9 +177,7 @@ export class ChatGateway
     }
   }
 
-  // =========================================================================
   // Internal EventEmitter2 -> Socket.IO Room Bridges
-  // =========================================================================
 
   @OnEvent(INTERNAL_EVENTS.NOTIFICATION_CREATED)
   handleNotificationCreated(payload: {
@@ -284,6 +282,11 @@ export class ChatGateway
       .emit(WS_EVENTS.NOTIFICATION_REMOVED, payload);
   }
 
+  @OnEvent(INTERNAL_EVENTS.NOTIFICATION_HISTORY_UPDATED)
+  handleNotificationHistoryUpdated({ targetUserId }: { targetUserId: string }) {
+    this.server.to(`user_${targetUserId}`).emit(WS_EVENTS.NOTIFICATION_HISTORY_UPDATED);
+  }
+
   @OnEvent(INTERNAL_EVENTS.FRIENDSHIP_REMOVED)
   handleFriendshipRemoved(payload: {
     targetUserIds: string[];
@@ -323,6 +326,15 @@ export class ChatGateway
     }
   }
 
+  @OnEvent(INTERNAL_EVENTS.CHANNEL_DELETED)
+  handleChannelDeleted(payload: { workspaceId: string; channelId: string }) {
+    const channelRoom = `channel_${payload.channelId}`;
+    this.server.in(channelRoom).socketsLeave(channelRoom);
+    this.server
+      .to(`workspace_${payload.workspaceId}`)
+      .emit(WS_EVENTS.CHANNEL_DELETED, payload);
+  }
+
   @OnEvent(INTERNAL_EVENTS.CHANNEL_READ)
   handleChannelRead(payload: {
     userId: string;
@@ -333,9 +345,7 @@ export class ChatGateway
     this.server.to(`user_${payload.userId}`).emit(WS_EVENTS.CHANNEL_READ, payload);
   }
 
-  // =========================================================================
   // Client -> Server WebSocket Handlers
-  // =========================================================================
   @SubscribeMessage(WS_EVENTS.CHECK_ONLINE_USERS)
   handleCheckOnlineUsers(
     @MessageBody() payload: { userIdsToCheck?: string[]; userIds?: string[] },

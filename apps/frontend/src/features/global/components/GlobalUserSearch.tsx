@@ -1,20 +1,20 @@
 import { useEffect, useId, useState, type KeyboardEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
+import { PanelRightOpen } from 'lucide-react';
 import SearchBar from '@/components/ui/SearchBar';
 import UserAvatar from '@/components/ui/UserAvatar';
 import { useAuth } from '@/hooks/useAuth';
 import { USER_SEARCH_MIN_LENGTH, useUserSearch } from '../dm/hooks/useUserSearch';
 import type { OperatorProfile } from '../dm/types/friends-dms.types';
+import UserProfileDrawer from './UserProfileDrawer';
 
 export default function GlobalUserSearch() {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const inputId = useId();
   const listId = useId();
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-
+  const [profile, setProfile] = useState<OperatorProfile>();
   const hasSearchTerm = query.trim().length >= USER_SEARCH_MIN_LENGTH;
   const expanded = isOpen && hasSearchTerm;
   const { results, isSearching, error } = useUserSearch(expanded ? query : '', user?.id);
@@ -30,12 +30,15 @@ export default function GlobalUserSearch() {
     setActiveIndex(-1);
   }
 
-  function openResult({ id, username, avatarUrl, bio }: OperatorProfile) {
+  function openResult(operator: OperatorProfile) {
     closeResults();
     setQuery('');
-    navigate(`/friends-dms?${new URLSearchParams({ findUser: username })}`, {
-      state: { searchedUser: { id, username, avatarUrl, bio } },
-    });
+    setProfile(operator);
+  }
+
+  function closeProfile() {
+    setProfile(undefined);
+    requestAnimationFrame(() => document.getElementById(inputId)?.focus());
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -76,7 +79,9 @@ export default function GlobalUserSearch() {
       role="search"
       className="relative min-w-0 max-w-[420px] flex-1"
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) closeResults();
+        if (event.currentTarget.contains(event.target) && !event.currentTarget.contains(event.relatedTarget)) {
+          closeResults();
+        }
       }}
     >
       <SearchBar
@@ -89,6 +94,7 @@ export default function GlobalUserSearch() {
         placeholder="Search users by email or username"
         className="rounded-[11px] bg-card!"
         inputProps={{
+          id: inputId,
           role: 'combobox',
           'aria-label': 'Search users by email or username',
           'aria-autocomplete': 'list',
@@ -115,6 +121,7 @@ export default function GlobalUserSearch() {
                   role="option"
                   tabIndex={-1}
                   aria-selected={index === activeIndex}
+                  aria-haspopup="dialog"
                   onMouseDown={(event) => event.preventDefault()}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => openResult(operator)}
@@ -125,7 +132,7 @@ export default function GlobalUserSearch() {
                     <span className="block truncate font-medium text-text">{operator.username}</span>
                     {operator.email && <span className="block truncate text-xs text-text-muted">{operator.email}</span>}
                   </span>
-                  <ArrowUpRight size={15} className="shrink-0 text-text-muted" aria-hidden="true" />
+                  <PanelRightOpen size={15} className="shrink-0 text-text-muted" aria-hidden="true" />
                 </button>
               </li>
             ))}
@@ -137,6 +144,8 @@ export default function GlobalUserSearch() {
           )}
         </div>
       )}
+
+      {profile && <UserProfileDrawer profile={profile} onClose={closeProfile} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { AvatarImage } from './Avatar';
 import type { OperatorProfile } from '@/features/global/dm/types/friends-dms.types';
 
 export default function UserAvatar({
@@ -10,12 +10,6 @@ export default function UserAvatar({
     size?: 'xs' | 'sm' | 'md' | 'lg';
     shape?: 'circle' | 'rounded';
 }) {
-    const [hasError, setHasError] = useState(false);
-
-    useEffect(() => {
-        setHasError(false);
-    }, [operator.avatarUrl]);
-
     const dimensions = size === 'lg'
         ? 'h-16 w-16 text-lg'
         : size === 'md'
@@ -29,22 +23,25 @@ export default function UserAvatar({
 
     const formattedInitials = initials.charAt(0).toUpperCase() + initials.charAt(1).toLowerCase();
 
-    if (operator.avatarUrl && !hasError) {
-        return (
-            <img
-                src={operator.avatarUrl}
-                alt={operator.username}
-                onError={() => setHasError(true)}
-                className={`${dimensions} ${shapeClass} shrink-0 object-cover`}
-            />
-        );
-    }
-
-    return (
+    const fallback = (
         <div
             className={`${dimensions} ${shapeClass} flex shrink-0 items-center justify-center border border-primary/20 bg-primary/15 font-semibold text-primary-text`}
         >
             {formattedInitials}
         </div>
     );
+
+    if (operator.avatarUrl) {
+        return (
+            <AvatarImage
+                key={operator.avatarUrl}
+                src={operator.avatarUrl}
+                alt={operator.username}
+                className={`${dimensions} ${shapeClass} shrink-0 object-cover`}
+                fallback={fallback}
+            />
+        );
+    }
+
+    return fallback;
 }

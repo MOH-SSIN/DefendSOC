@@ -24,7 +24,6 @@ function useDebounce(value: string, ms: number): string {
 export default function AlertsPage() {
     const { slug, name } = useWorkspace();
 
-    const [status, setStatus] = useState("all");
     const [search, setSearch] = useState("");
     const [severity, setSeverity] = useState("");
     const [timeMinutes, setTimeMinutes] = useState<number | null>(null);
@@ -34,14 +33,13 @@ export default function AlertsPage() {
 
     const params = useMemo<AlertsQueryParams>(
         () => ({
-            status: status === "all" ? undefined : status,
             q: debouncedSearch || undefined,
             severity: severity || undefined,
             minutes: timeMinutes ?? undefined,
             page,
             per_page: PER_PAGE,
         }),
-        [status, debouncedSearch, severity, timeMinutes, page],
+        [debouncedSearch, severity, timeMinutes, page],
     );
 
     const { data, isPending, isError } = useQuery({
@@ -58,11 +56,6 @@ export default function AlertsPage() {
     });
 
     const resetPage = useCallback(() => setPage(1), []);
-
-    const handleStatusChange = useCallback((v: string) => {
-        setStatus(v);
-        resetPage();
-    }, [resetPage]);
 
     const handleSearchChange = useCallback((v: string) => {
         setSearch(v);

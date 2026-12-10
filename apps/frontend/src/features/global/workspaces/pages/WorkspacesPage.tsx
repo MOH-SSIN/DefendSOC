@@ -35,6 +35,7 @@ function WorkspacesPage() {
 		useState<string | null>(null);
 	const [search, setSearch] = useState("");
 	const [roleFilter, setRoleFilter] = useState("ALL");
+	const closeWorkspaceDetails = useCallback(() => setSelectedWorkspaceId(null), []);
 
 	const fetchWorkspaces = useCallback(async () => {
 		try {
@@ -189,6 +190,7 @@ function WorkspacesPage() {
 
 			{workspaceToEdit && (
 				<WorkspaceFormModal
+					key={workspaceToEdit.id}
 					mode="edit"
 					workspace={workspaceToEdit}
 					onClose={() => setWorkspaceToEdit(null)}
@@ -218,7 +220,7 @@ function WorkspacesPage() {
 						workspaces.find((w) => w.id === selectedWorkspaceId)?.members[0]
 							?.role
 					}
-					onClose={() => setSelectedWorkspaceId(null)}
+					onClose={closeWorkspaceDetails}
 				/>
 			)}
 		</div>

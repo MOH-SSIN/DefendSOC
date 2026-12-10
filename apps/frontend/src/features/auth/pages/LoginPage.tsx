@@ -25,23 +25,15 @@ export default function LoginPage()
     const [email, setEmail] = useState("");
     const [isVerified, setIsVerified] = useState(false);
 
-    //2fa
     const { verifyTwoFactor } = useAuth();
-    const [requiresTwoFactor, setRequiresTwoFactor] = useState(false);
+    const [passwordRequiresTwoFactor, setPasswordRequiresTwoFactor] = useState(false);
 
     const [searchParams, setSearchParams] = useSearchParams();
+    const oauthRequiresTwoFactor = searchParams.get("twoFactorRequired") === "true";
+    const oauthError = searchParams.get("error");
 
     // Handle Google OAuth callback
     useEffect(() => {
-        const twoFactorRequired = searchParams.get("twoFactorRequired");
-        const oauthError = searchParams.get("error");
-
-        // Google login requires 2FA
-        if (twoFactorRequired === "true") {
-            setRequiresTwoFactor(true);
-        }
-
-        // Handle OAuth errors
         if (oauthError)
         {
             const errorMessages: Record<string, string> = {
@@ -56,15 +48,30 @@ export default function LoginPage()
             );
 
             // remove ?error= so a refresh does not show it again
-            setSearchParams({}, { replace: true });
+            setSearchParams((previous) => {
+                const next = new URLSearchParams(previous);
+                next.delete("error");
+                return next;
+            }, { replace: true });
         }
 
-    }, [searchParams, setSearchParams]);
+    }, [oauthError, setSearchParams]);
+
+    const handleCloseTwoFactor = () => {
+        setPasswordRequiresTwoFactor(false);
+        if (oauthRequiresTwoFactor) {
+            setSearchParams((previous) => {
+                const next = new URLSearchParams(previous);
+                next.delete("twoFactorRequired");
+                return next;
+            }, { replace: true });
+        }
+    };
 
     const handleLoginSuccess = (response: LoginResponse) => {
         if ("requiresTwoFactor" in response)
         {
-            setRequiresTwoFactor(true);
+            setPasswordRequiresTwoFactor(true);
             return;
         }
 
@@ -185,11 +192,12 @@ export default function LoginPage()
             onResend={handleResend}
         />
 
-        <TwoFactorModal
-            isOpen={requiresTwoFactor}
-            onClose={() => setRequiresTwoFactor(false)}
-            onVerify={handleVerifyTwoFactor}
-        />
+        {(passwordRequiresTwoFactor || oauthRequiresTwoFactor) && (
+            <TwoFactorModal
+                onClose={handleCloseTwoFactor}
+                onVerify={handleVerifyTwoFactor}
+            />
+        )}
     </div>
 );
 }

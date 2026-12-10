@@ -2,6 +2,8 @@ import {
     Controller,
     UseGuards,
     Get,
+    Param,
+    ParseUUIDPipe,
     Query,
     Body,
     Patch,
@@ -93,5 +95,10 @@ export class UsersController
             return [];
         }
         return await this.userService.searchUsers(query);
+    }
+
+    @Get(':userId/profile')
+    getDirectoryProfile(@Param('userId', ParseUUIDPipe) userId: string) {
+        return this.userService.getDirectoryProfile(userId);
     }
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Avatar from "@/components/ui/Avatar";
 import {
-	UserRoundCog,
+	UserRound,
 	LogOut,
 	ChevronDown,
 } from "lucide-react";
@@ -59,7 +59,8 @@ export default function ProfileDropdown() {
 			<button
 				type="button"
 				onClick={() => setIsOpen((previous) => !previous)}
-				aria-haspopup="true"
+				aria-label="Profile menu"
+				aria-haspopup="menu"
 				aria-expanded={isOpen}
 				className="
                     flex items-center gap-[10px] rounded-full
@@ -93,13 +94,13 @@ export default function ProfileDropdown() {
           </p>
 
           <Link
-            to="/account"
+            to="/profile"
             role="menuitem"
             onClick={() => setIsOpen(false)}
             className="flex items-center gap-[11px] rounded-[9px] px-3 py-[10px] text-sm text-[#c4c9ec] hover:bg-white/[0.05] hover:text-white"
           >
-            <UserRoundCog size={18} />
-            Account
+            <UserRound size={18} />
+            My profile
           </Link>
 
 					<div className="my-[6px] border-t border-border" />

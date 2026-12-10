@@ -1,14 +1,11 @@
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 
-import {
-    enableTwoFactor,
-    verifyTwoFactorSetup,
-} from "@/features/auth/services/auth.service";
+import { verifyTwoFactorSetup } from "@/features/auth/services/auth.service";
 import { showToast } from "@/components/ui/toast";
 
 interface TwoFactorSetupModalProps {
-    isOpen: boolean;
+    qrCodeRequest: Promise<string | Error>;
     onClose: () => void;
     onSuccess: () => void;
 }
@@ -27,7 +24,7 @@ const secondaryButtonClass =
     "w-full rounded-lg border border-border px-4 py-3 font-medium text-text transition-colors hover:bg-white/5";
 
 export default function TwoFactorSetupModal({
-    isOpen,
+    qrCodeRequest,
     onClose,
     onSuccess,
 }: TwoFactorSetupModalProps) {
@@ -35,48 +32,28 @@ export default function TwoFactorSetupModal({
     const [code, setCode] = useState("");
     const [backupCodes, setBackupCodes] = useState<string[]>([]);
 
-    const [isLoading, setIsLoading] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
     const [isCopied, setIsCopied] = useState(false);
 
     const [step, setStep] = useState<"setup" | "backup">("setup");
 
-    // Generate QR Code when the modal opens
     useEffect(() => {
-        if (!isOpen) return;
-
         let cancelled = false;
 
-        setStep("setup");
-        setCode("");
-        setQrCode(null);
-        setBackupCodes([]);
-        setIsCopied(false);
-        setIsLoading(true);
-
-        enableTwoFactor()
-            .then((response) => {
-                if (cancelled) return;
-                setQrCode(response.qrCode);
-            })
-            .catch((err) => {
-                if (cancelled) return;
-
-                showToast.error(
-                    err instanceof Error
-                        ? err.message
-                        : "Failed to generate QR Code."
-                );
-            })
-            .finally(() => {
-                if (!cancelled) {
-                    setIsLoading(false);
-                }
-            });
+        void qrCodeRequest.then((result) => {
+            if (cancelled) return;
+            if (result instanceof Error) {
+                showToast.error(result.message);
+            } else {
+                setQrCode(result);
+            }
+            setIsLoading(false);
+        });
 
         return () => {
             cancelled = true;
         };
-    }, [isOpen]);
+    }, [qrCodeRequest]);
 
     // Verify the 2FA setup code
     const handleVerify = async () => {
@@ -127,8 +104,6 @@ export default function TwoFactorSetupModal({
             showToast.error("Unable to copy codes. Please copy them manually.");
         }
     };
-
-    if (!isOpen) return null;
 
     return createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">

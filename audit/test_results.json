@@ -1,0 +1,89 @@
+{
+  "audit_date": "2026-12-09",
+  "repository_revision": "8bb0824d",
+  "working_tree_note": "41 staged changes were present at audit start. They were treated as user work and left untouched.",
+  "tests": [
+    {
+      "id": "TEST-001",
+      "name": "Frontend ESLint",
+      "command": "pnpm --filter frontend lint",
+      "working_directory": "/Users/mac/Desktop/DefendSOC",
+      "exit_code": 1,
+      "status": "FAIL",
+      "result": "175 files inspected; 25 errors and 7 warnings. 21 errors are react-hooks/set-state-in-effect; remaining issues include exhaustive-deps, preserve-manual-memoization, only-export-components and no-unused-vars.",
+      "scope": "Static lint only; does not establish runtime failure."
+    },
+    {
+      "id": "TEST-002",
+      "name": "Backend NestJS Oxlint",
+      "command": "pnpm --filter backend-nest lint",
+      "working_directory": "/Users/mac/Desktop/DefendSOC",
+      "exit_code": 0,
+      "status": "PASS WITH WARNINGS",
+      "result": "Lint command passed with 16 warnings, including unused values and empty source files. No source files were modified by the command."
+    },
+    {
+      "id": "TEST-003",
+      "name": "Prisma schema validation",
+      "command": "pnpm --filter database-nest validate",
+      "working_directory": "/Users/mac/Desktop/DefendSOC",
+      "exit_code": 0,
+      "status": "PASS",
+      "result": "Prisma schema loaded and validated successfully."
+    },
+    {
+      "id": "TEST-004",
+      "name": "Frontend production build",
+      "command": "pnpm --filter frontend build",
+      "working_directory": "/Users/mac/Desktop/DefendSOC",
+      "exit_code": 0,
+      "status": "PASS WITH WARNING",
+      "result": "Vite transformed 2,883 modules and produced dist output. Main JavaScript chunk is 1,523.32 kB minified / 415.70 kB gzip; Vite emitted the >500 kB chunk warning. dist is gitignored."
+    },
+    {
+      "id": "TEST-005",
+      "name": "Docker Compose configuration validation",
+      "command": "docker compose config --quiet",
+      "working_directory": "/Users/mac/Desktop/DefendSOC",
+      "exit_code": 0,
+      "status": "PASS",
+      "result": "Compose configuration parsed. Effective published ports include 5432 for database-nest, 5433 for database-fastapi, 8080/4433 for nginx, and Wazuh ports 1517, 1518 and 5514."
+    },
+    {
+      "id": "TEST-006",
+      "name": "Live stack, browser flows, WebSocket concurrency and database persistence",
+      "command": null,
+      "working_directory": null,
+      "exit_code": null,
+      "status": "UNVERIFIED",
+      "result": "Not run. Starting Compose could connect to or mutate existing local databases, volumes, and external integrations. A live stack and isolated test data were not available as confirmed safe inputs."
+    },
+    {
+      "id": "TEST-007",
+      "name": "Backend automated test suite",
+      "command": null,
+      "working_directory": "apps/backend-nest",
+      "exit_code": null,
+      "status": "UNVERIFIED",
+      "result": "No *.spec.ts, *.test.ts or *.e2e-spec.ts files were found in the inspected backend source tree; no test suite was run."
+    },
+    {
+      "id": "TEST-008",
+      "name": "Audit report structure and JavaScript syntax",
+      "command": "Python HTMLParser and node --check on embedded script",
+      "working_directory": "/Users/mac/Desktop/DefendSOC",
+      "exit_code": 0,
+      "status": "PASS",
+      "result": "HTML parser accepted the document; embedded runtime script passed Node syntax validation; all JSON artifacts parsed and scoring totals recomputed as 3/18."
+    },
+    {
+      "id": "TEST-009",
+      "name": "Audit report filters",
+      "command": "Node VM with mocked DOM; default, severity, combined module+severity, and text search checks",
+      "working_directory": "/Users/mac/Desktop/DefendSOC",
+      "exit_code": 0,
+      "status": "PASS",
+      "result": "Filter logic returned expected counts: 4 default findings, 1 critical finding, 0 for a nonmatching combined filter, and 1 timeline search result. No actual browser rendering was available."
+    }
+  ]
+}

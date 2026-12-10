@@ -20,52 +20,48 @@ interface InviteMemberModalProps {
     onSendInvitation: (payload: CreateInvitationDto) => Promise<void>;
 }
 
-function InviteMemberModal({
-    isOpen,
+function InviteMemberModal({ isOpen, ...props }: InviteMemberModalProps) {
+    return isOpen ? <InviteMemberForm {...props} /> : null;
+}
+
+type SearchResult =
+    | { query: string; status: "searching" }
+    | { query: string; status: "complete"; suggestions: InvitationCandidate[] };
+
+function InviteMemberForm({
     workspaceRole,
     onClose,
     onSearchUsers,
     onSendInvitation,
-}: InviteMemberModalProps) {
+}: Omit<InviteMemberModalProps, "isOpen">) {
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedUser, setSelectedUser] = useState<InvitationCandidate | null>(null);
-    const [suggestions, setSuggestions] = useState<InvitationCandidate[]>([]);
     const [selectedRole, setSelectedRole] = useState<InvitationRole>("ANALYST");
     const [message, setMessage] = useState("");
-
-    const [isSearching, setIsSearching] = useState(false);
-    const [hasSearched, setHasSearched] = useState(false);
-    const [searchError, setSearchError] = useState("");
-
+    const [searchResult, setSearchResult] = useState<SearchResult | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const showRoleSelector = workspaceRole === "OWNER";
+    const query = searchQuery.trim();
+    const currentSearch = searchResult?.query === query ? searchResult : null;
+    const isSearching = currentSearch?.status === "searching";
+    const hasSearched = currentSearch?.status === "complete";
+    const suggestions = hasSearched ? currentSearch.suggestions : [];
 
     // Search users with a debounce
     useEffect(() => {
-        const query = searchQuery.trim();
-
-        if (!isOpen || selectedUser || query.length < 2) {
-            setSuggestions([]);
-            setIsSearching(false);
-            setHasSearched(false);
-            setSearchError("");
-            return;
-        }
+        if (selectedUser || query.length < 2) return;
 
         let ignore = false;
 
         const timeoutId = setTimeout(async () => {
-            setIsSearching(true);
-            setHasSearched(false);
-            setSearchError("");
+            setSearchResult({ query, status: "searching" });
 
             try {
-                const results = await onSearchUsers(query);
+                const suggestions = await onSearchUsers(query);
 
                 if (!ignore) {
-                    setSuggestions(results);
-                    setHasSearched(true);
+                    setSearchResult({ query, status: "complete", suggestions });
                 }
             } catch (error) {
                 if (!ignore) {
@@ -73,12 +69,8 @@ function InviteMemberModal({
                         error instanceof Error
                             ? error.message
                             : "Failed to search users.";
-                    setSearchError(message);
+                    setSearchResult(null);
                     showToast.error(message, "invite-search");
-                }
-            } finally {
-                if (!ignore) {
-                    setIsSearching(false);
                 }
             }
         }, 300);
@@ -87,37 +79,21 @@ function InviteMemberModal({
             ignore = true;
             clearTimeout(timeoutId);
         };
-    }, [searchQuery, selectedUser, isOpen, onSearchUsers]);
+    }, [query, selectedUser, onSearchUsers]);
 
-    // Reset form when modal closes
-    useEffect(() => {
-        if (!isOpen) {
-            setSearchQuery("");
-            setSelectedUser(null);
-            setSuggestions([]);
-            setSelectedRole("ANALYST");
-            setMessage("");
-            setIsSearching(false);
-            setHasSearched(false);
-            setSearchError("");
-            setIsSubmitting(false);
-        }
-    }, [isOpen]);
-
-    if (!isOpen) {
-        return null;
+    function handleSearchChange(value: string) {
+        setSearchQuery(value);
+        if (value.trim() !== query) setSearchResult(null);
     }
 
     function handleSelectUser(user: InvitationCandidate) {
         setSelectedUser(user);
         setSearchQuery("");
-        setSuggestions([]);
-        setSearchError("");
+        setSearchResult(null);
     }
 
     function handleRemoveUser() {
         setSelectedUser(null);
-        setSearchQuery("");
     }
 
     async function handleSubmit() {
@@ -243,7 +219,7 @@ function InviteMemberModal({
                                 id="invite-user"
                                 type="text"
                                 value={searchQuery}
-                                onChange={(event) => setSearchQuery(event.target.value)}
+                                onChange={(event) => handleSearchChange(event.target.value)}
                                 placeholder="Enter an email or username..."
                                 autoComplete="off"
                                 className="
@@ -306,16 +282,10 @@ function InviteMemberModal({
                             )}
 
                             {/* Search messages */}
-                            {!isSearching && searchQuery.trim().length >= 2 && (
-                                <>
-                                    {!searchError &&
-                                        hasSearched &&
-                                        suggestions.length === 0 && (
-                                            <p className="mt-2 text-xs text-text-muted">
-                                                No users found.
-                                            </p>
-                                        )}
-                                </>
+                            {hasSearched && suggestions.length === 0 && (
+                                <p className="mt-2 text-xs text-text-muted">
+                                    No users found.
+                                </p>
                             )}
                         </div>
                     )}

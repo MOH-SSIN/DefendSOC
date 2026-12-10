@@ -1,6 +1,7 @@
 import { NavLink, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
+import SidebarNotificationsButton from "@/features/global/notifications/components/SidebarNotificationsButton";
 import { workspaceNavigation } from "@/features/workspace/navigation/workspace-navigation";
 import { rolePermissions } from "@/features/workspace/navigation/role-permissions";
 import { useWorkspace } from "@/hooks/useWorkspace";
@@ -21,7 +22,7 @@ const activeClasses =
 const inactiveClasses =
 	"text-text-muted hover:bg-white/[0.04] hover:text-text";
 
-export default function WorkspaceSidebar() {
+export default function WorkspaceSidebar({ isNotificationsOpen }: { isNotificationsOpen: boolean }) {
 	const workspace = useWorkspace();
 	const workspaceName = workspace.name;
 	const role = workspace.members[0].role;
@@ -31,8 +32,8 @@ export default function WorkspaceSidebar() {
 	);
 
 	return (
-		<aside className="
-            relative flex h-screen w-[250px] shrink-0
+		<aside inert={isNotificationsOpen} className="
+            relative flex h-full w-[250px] shrink-0
             flex-col overflow-hidden border-r border-border
             bg-sidebar px-[14px] py-[22px] max-[860px]:w-[72px]
             max-[860px]:px-[10px] max-[860px]:py-[18px]
@@ -97,7 +98,10 @@ export default function WorkspaceSidebar() {
 			</nav>
 
 			{/* Bottom navigation */}
-			<div className="relative mt-auto border-t border-border pt-[14px]">
+			<div className="relative mt-auto grid gap-1 border-t border-border pt-[14px]">
+				<SidebarNotificationsButton
+					className={`${linkBaseClasses} ${isNotificationsOpen ? activeClasses : inactiveClasses}`}
+				/>
 
 				<Link
 					to="/workspaces"
