@@ -254,7 +254,6 @@ function InviteMemberModal({
                                     placeholder:text-text-faint
                                     transition
                                     focus:border-primary
-                                    focus:ring-4 focus:ring-primary/20
                                 "
                             />
 
@@ -347,12 +346,11 @@ function InviteMemberModal({
                                     text-sm text-text outline-none
                                     transition
                                     focus:border-primary
-                                    focus:ring-4 focus:ring-primary/20
                                     disabled:cursor-not-allowed
                                 "
                             >
                                 <option value="SOC_ADMIN">SOC Admin</option>
-                                <option value="ANALYST">Analyst</option>
+                                <option value="ANALYST">SOC Analyst</option>
                             </select>
 
                             <ChevronDown
@@ -371,7 +369,7 @@ function InviteMemberModal({
                                 text-sm text-role-analyst
                             "
                         >
-                            Analyst
+                            SOC Analyst
                         </div>
                     )}
                 </div>
@@ -407,7 +405,6 @@ function InviteMemberModal({
                             placeholder:text-text-faint
                             transition
                             focus:border-primary
-                            focus:ring-4 focus:ring-primary/20
                             disabled:cursor-not-allowed
                         "
                     />

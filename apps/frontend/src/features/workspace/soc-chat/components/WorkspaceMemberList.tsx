@@ -9,14 +9,15 @@ import UserAvatar from '@/components/ui/UserAvatar';
 import { showToast } from '@/components/ui/toast';
 import { dmService } from '@/features/global/dm/services/friends-dms.service';
 import type { FriendEntry, FriendshipRecord } from '@/features/global/dm/types/friends-dms.types';
+import { getWorkspaceRoleLabel } from '@/features/global/workspaces/utils/workspace-role-label';
 import { useAuth } from '@/hooks/useAuth';
 import WorkspaceMemberProfileDrawer from './WorkspaceMemberProfileDrawer';
 import type { WorkspaceChatMember } from '../types/chat.types';
 
-const roleMarkers: Record<WorkspaceChatMember['role'], { label: string; ringClass: string }> = {
-  OWNER: { label: 'Owner', ringClass: 'ring-role-owner' },
-  SOC_ADMIN: { label: 'SOC Admin', ringClass: 'ring-role-admin' },
-  ANALYST: { label: 'Analyst', ringClass: 'ring-role-analyst' },
+const roleMarkers: Record<WorkspaceChatMember['role'], { ringClass: string }> = {
+  OWNER: { ringClass: 'ring-role-owner' },
+  SOC_ADMIN: { ringClass: 'ring-role-admin' },
+  ANALYST: { ringClass: 'ring-role-analyst' },
 };
 
 export default function WorkspaceMemberList({
@@ -291,7 +292,7 @@ export default function WorkspaceMemberList({
                   className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
                 >
                   <span
-                    title={`${roleMarker.label} role`}
+                    title={`${getWorkspaceRoleLabel(member.role)} role`}
                     className={`relative shrink-0 rounded-full ring-2 ${roleMarker.ringClass}`}
                   >
                     <UserAvatar operator={member} size="xs" />

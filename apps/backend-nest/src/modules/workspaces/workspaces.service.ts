@@ -45,21 +45,21 @@ export class WorkspacesService {
         }
 
         try {
-            // const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
-            //     method: 'POST',
-            //     headers: {
-            //         'Content-Type': 'application/json',
-            //         'authorization': 'Bearer ' + internalSecret,
-            //     },
-            //     body: JSON.stringify({
-            //         authToken: authToken,
-            //     }),
-            // });
+            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'authorization': 'Bearer ' + internalSecret,
+                },
+                body: JSON.stringify({
+                    authToken: authToken,
+                }),
+            });
 
-            // if (!response.ok) {
-            //     const errorBody = await response.text();
-            //     throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`)
-            // }
+            if (!response.ok) {
+                const errorBody = await response.text();
+                throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`)
+            }
         } catch (error) {
             throw new InternalServerErrorException('Failed to initialize workspace ingestion service.');
         }
@@ -74,21 +74,21 @@ export class WorkspacesService {
         }
 
         try {
-            // const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
-            //     method: 'DELETE',
-            //     headers: {
-            //         'Content-Type': 'application/json',
-            //         'authorization': 'Bearer ' + internalSecret,
-            //     },
-            //     body: JSON.stringify({
-            //         authToken: authToken,
-            //     }),
-            // });
+            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'authorization': 'Bearer ' + internalSecret,
+                },
+                body: JSON.stringify({
+                    authToken: authToken,
+                }),
+            });
 
-            // if (!response.ok) {
-            //     const errorBody = await response.text();
-            //     throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`);
-            // }
+            if (!response.ok) {
+                const errorBody = await response.text();
+                throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`);
+            }
         } catch (error) {
             throw new InternalServerErrorException('Failed to clean up workspace ingestion data.');
         }
@@ -219,7 +219,7 @@ export class WorkspacesService {
         });
 
         if (!workspace) {
-            throw new NotFoundException(`Workspace with ID '${workspaceId}' not found.`);
+            throw new NotFoundException(`Workspace not found.`);
         }
 
         return {
@@ -242,7 +242,7 @@ export class WorkspacesService {
 
         if (!existingWorkspace) {
             throw new NotFoundException(
-                `Workspace with ID '${workspaceId}' not found.`,
+                `Workspace not found.`,
             );
         }
 
@@ -301,7 +301,7 @@ export class WorkspacesService {
                 error.code === 'P2025'
             ) {
                 throw new NotFoundException(
-                    `Workspace with ID '${workspaceId}' not found.`,
+                    `Workspace not found.`,
                 );
             }
             

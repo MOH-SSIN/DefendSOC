@@ -21,7 +21,7 @@ const STEPS: Step[] = [
         number: "01",
         title: "Set up your workspace",
         description:
-            "Register an account, pick a workspace name and bring your team on board. Each invitation assigns a role: Owner, SOC Admin or Analyst.",
+            "Register an account, pick a workspace name and bring your team on board. Each invitation assigns a role: Owner, SOC Admin or SOC Analyst.",
     },
     {
         icon: Server,
