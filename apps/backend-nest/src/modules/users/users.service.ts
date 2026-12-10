@@ -455,12 +455,12 @@ export class UsersService {
         if (data.username)
         {
             const existingUser = await this.findByUsername(data.username);
-            // si le username deja appartinet Lhade User , pas de problem mais autre chose non
+
             if (existingUser && existingUser.id !== userId)
                 throw new ConflictException('Username is already taken');
         }
 
-        // Preparer les Donne li ghadi enregistre
+        // Preparer les Donne qui on a enregistrer
         const updateData: {
             username?: string;
             bio?: string;
@@ -498,7 +498,6 @@ export class UsersService {
 
     async updatePassword(userId: string, data: ChangePasswordDto)
     {
-        //Recherche est ce que User exist plus prends lih dak chi li Mohime (id, password)
         const user = await this.prisma.user.findUnique(
             {
                 where: { id: userId },
@@ -511,7 +510,6 @@ export class UsersService {
         if (!user.passwordHash)
             throw new BadRequestException('This account has no password');
 
-        //hna bach eviter crash dyal une User connecté via OAuth et essaie de changer Password
         const isPasswordValid = await bcrypt.compare(data.oldPassword, user.passwordHash);
         if (!isPasswordValid)
             throw new BadRequestException('Invalid old password');
@@ -519,12 +517,9 @@ export class UsersService {
         if (data.newPassword === data.oldPassword)
             throw new BadRequestException('New password must be different from the old one.');
 
-
-        //kan validi lih  l'ancien Password avant d'exécuter mise a jour ok
         const saltRounds = 10;
         const passwordHash = await bcrypt.hash(data.newPassword, saltRounds);
 
-        //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
         try
         {
             await this.prisma.user.update(
@@ -532,7 +527,7 @@ export class UsersService {
                     where: { id: userId },
                     data:
                     {
-                        passwordHash,//passwordHash : passwordHash
+                        passwordHash,
                         lastPasswordUpdate: new Date(),
                     },
                 });
@@ -548,9 +543,8 @@ export class UsersService {
     //              CHANGEMENT DE L'EMAIL               //
     //==================================================//
 
-    async updateEmail(userId: string, dto: ChangeEmailDto)// voila id dyal hade user ghadi njibha b @GetCurrentUserId kal3ada
+    async updateEmail(userId: string, dto: ChangeEmailDto)
     {
-        //ghadi Recuperer l'utilisateur pour avoir password hache dyalo
         const user = await this.prisma.user.findUnique(
             {
                 where: { id: userId },
@@ -563,27 +557,22 @@ export class UsersService {
         if (!user.passwordHash)
             throw new BadRequestException('This account has no password, so its email cannot be changed here');
 
-        //Verifier wach password actuel correct 
         const isPasswordValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
         if (!isPasswordValid)
             throw new BadRequestException('Invalid current password');
 
-        //Verefier wach le nouvel e-mail est deja kayna wala la ?
         const existingEmail = await this.findByEmail(dto.newEmail);
         if (existingEmail && existingEmail.id !== userId)
             throw new ConflictException('Email is already taken');
 
-        //OTP code
+        //OTP and Hash code and Expiration de 2min
         const otpCode = randomInt(0, 1_000_000).toString().padStart(6, '0');
 
-        //Hash OTP code
         const optHash = await bcrypt.hash(otpCode, 10);
 
-        //Expiration de 2min
         const nowDate = new Date();
         const otpExpiresAt = new Date(nowDate.getTime() + 2 * 60 * 1000);
 
-        //Enregistre L otp dans DB
         await this.prisma.user.update(
             {
                 where: { id: userId },
@@ -598,7 +587,6 @@ export class UsersService {
             }
         )
 
-        //voila throw exception `InternalServerErrorException` (500) pour parle que ona une problem f DB
         try
         {
             await this.emailService.sendCodeEmail(
@@ -620,9 +608,8 @@ export class UsersService {
         return { message: 'Verification code sent to your new email address.' };
     }
 
-    // verifyEmailChange methode
     async verifyEmailChange(
-        userId: string,            //deja connait grace JWT
+        userId: string,
         dto: VerifyEmailChangeDto,
     )
     {
