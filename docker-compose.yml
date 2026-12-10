@@ -13,8 +13,6 @@ volumes:
     name: defendsoc_sec_data
   wazuh-archives:
     name: wazuh_archives_volume
-  wazuh-indexer-data:
-    name: wazuh_indexer_data
   uploads_nest:
     name: defendsoc_uploads_nest
 
@@ -130,8 +128,8 @@ services:
 
   backend-fastapi:
     build:
-      context: ./apps
-      dockerfile: backend-fastapi/Dockerfile
+      context: .
+      dockerfile: apps/backend-fastapi/Dockerfile
     container_name: defendsoc-backend-fastapi
     restart: unless-stopped
     environment:
@@ -148,8 +146,8 @@ services:
 
   backend-correlation:
     build:
-      context: ./apps
-      dockerfile: backend-correlation/Dockerfile
+      context: .
+      dockerfile: apps/backend-correlation/Dockerfile
     container_name: defendsoc-correlation
     restart: unless-stopped
     environment:
