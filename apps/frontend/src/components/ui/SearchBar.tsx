@@ -1,4 +1,5 @@
 import { Search, X } from "lucide-react";
+import type { ComponentPropsWithoutRef } from "react";
 
 interface SearchBarProps {
 	value: string;
@@ -6,6 +7,7 @@ interface SearchBarProps {
 	placeholder?: string;
 	className?: string;
 	compact?: boolean;
+	inputProps?: Omit<ComponentPropsWithoutRef<"input">, "className" | "onChange" | "placeholder" | "type" | "value">;
 }
 
 function SearchBar({
@@ -14,6 +16,7 @@ function SearchBar({
 	placeholder = "Search...",
 	className = "",
 	compact = false,
+	inputProps,
 }: SearchBarProps) {
 	if (compact) {
 		return (
@@ -29,6 +32,7 @@ function SearchBar({
 					onChange={(e) => onChange(e.target.value)}
 					placeholder={placeholder}
 					aria-label={placeholder}
+					{...inputProps}
 					className={`h-8 w-full rounded-lg border border-white/[0.07] bg-[#080C14] pl-8 ${value ? "pr-8" : "pr-2.5"} text-xs text-slate-200 outline-none transition-colors placeholder:text-slate-500 focus:border-cyan-500/40`}
 				/>
 				{value && (
@@ -57,6 +61,7 @@ function SearchBar({
 				onChange={(e) => onChange(e.target.value)}
 				placeholder={placeholder}
 				aria-label={placeholder}
+				{...inputProps}
 				className="h-full min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-text-muted"
 			/>
 

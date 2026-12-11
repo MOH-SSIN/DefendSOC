@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
 import NotificationFeedPage from '../pages/NotificationFeedPage';
 
 export default function NotificationFeedDrawer({ onClose }: { onClose: () => void }) {
@@ -37,7 +36,7 @@ export default function NotificationFeedDrawer({ onClose }: { onClose: () => voi
       const first = focusableElements.item(0);
       const last = focusableElements.item(focusableElements.length - 1);
       if (!first || !last) return;
-      if (!dialog.current?.contains(document.activeElement)) {
+      if (!dialog.current?.contains(document.activeElement) || document.activeElement === dialog.current) {
         event.preventDefault();
         (event.shiftKey ? last : first).focus();
         return;
@@ -76,17 +75,7 @@ export default function NotificationFeedDrawer({ onClose }: { onClose: () => voi
         tabIndex={-1}
         className={`absolute inset-y-0 right-0 flex w-full max-w-[1040px] flex-col border-l border-border bg-page shadow-2xl shadow-black/50 transition-transform duration-200 ease-out motion-reduce:transition-none ${isVisible ? 'translate-x-0' : 'translate-x-full'}`}
       >
-        <button
-          type="button"
-          onClick={close}
-          aria-label="Close notifications panel"
-          className="absolute right-4 top-4 z-10 grid size-9 place-items-center rounded-lg border border-border bg-card text-text-muted transition-colors hover:border-primary/30 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:right-6 sm:top-6"
-        >
-          <X size={17} aria-hidden="true" />
-        </button>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-7 sm:py-8">
-          <NotificationFeedPage onNavigate={close} />
-        </div>
+        <NotificationFeedPage onClose={close} />
       </section>
     </div>,
     document.body,

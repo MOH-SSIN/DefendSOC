@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { History, Loader2, MessageSquare, ShieldCheck, Terminal } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import { useWorkspace } from '@/hooks/useWorkspace';
+import ViewProfileButton from '@/features/global/components/ViewProfileButton';
 import UserAvatar from '@/components/ui/UserAvatar';
 import WorkspaceRoleBadge from '@/features/workspace/components/WorkspaceRoleBadge';
 import type { WorkspaceChatMessage } from '../types/chat.types';
@@ -8,26 +10,22 @@ import type { WorkspaceChatMessage } from '../types/chat.types';
 const messageTime = new Intl.DateTimeFormat(undefined, {
   hour: '2-digit',
   minute: '2-digit',
-  hourCycle: 'h23',
-  timeZone: 'UTC',
-  timeZoneName: 'short',
 });
 const messageDay = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
-  timeZone: 'UTC',
 });
 
-function utcDayKey(date: Date) {
-  return `${date.getUTCFullYear()}-${date.getUTCMonth()}-${date.getUTCDate()}`;
+function localDayKey(date: Date) {
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
 
 function dayLabel(date: Date) {
   const today = new Date();
-  if (utcDayKey(date) === utcDayKey(today)) return 'Today';
+  if (localDayKey(date) === localDayKey(today)) return 'Today';
 
   const yesterday = new Date(today);
-  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-  if (utcDayKey(date) === utcDayKey(yesterday)) return 'Yesterday';
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (localDayKey(date) === localDayKey(yesterday)) return 'Yesterday';
   return messageDay.format(date);
 }
 
@@ -97,9 +95,10 @@ export default function ChatMessages({
   onLoadEarlier: () => void;
   onReadThrough?: (messageId: string) => Promise<void> | void;
 }) {
+  const workspace = useWorkspace();
   const feed = useRef<HTMLDivElement>(null);
   const followNewest = useRef(true);
-  const lastReportedReadId = useRef<string>();
+  const lastReportedReadId = useRef<string | undefined>(undefined);
   const anchor = useRef<{ firstId: string | undefined; height: number; top: number } | null>(null);
 
   const reportLatestAsRead = useCallback(() => {
@@ -221,7 +220,7 @@ export default function ChatMessages({
           {messages.map((message, index) => {
             const date = new Date(message.createdAt);
             const previous = messages[index - 1];
-            const showDay = !previous || utcDayKey(date) !== utcDayKey(new Date(previous.createdAt));
+            const showDay = !previous || localDayKey(date) !== localDayKey(new Date(previous.createdAt));
             const isOwn = message.senderId === currentUserId;
 
             return (
@@ -247,9 +246,13 @@ export default function ChatMessages({
                   </span>
                   <div className={`flex min-w-0 flex-1 flex-col ${isOwn ? 'items-end' : 'items-start'}`}>
                     <div className={`mb-2 flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1.5 ${isOwn ? 'justify-end' : ''}`}>
-                      <span className="text-sm font-medium text-slate-300 [overflow-wrap:anywhere]">
+                      <ViewProfileButton
+                        profile={message.sender}
+                        workspace={message.sender.role ? { name: workspace.name, role: message.sender.role } : undefined}
+                        className="text-sm font-medium text-slate-300 hover:underline [overflow-wrap:anywhere]"
+                      >
                         {isOwn ? 'You' : message.sender.username}
-                      </span>
+                      </ViewProfileButton>
                       {message.sender.role && (
                         <WorkspaceRoleBadge
                           role={message.sender.role}

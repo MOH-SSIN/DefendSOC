@@ -5,15 +5,14 @@ import {
 	UserRoundCog,
 	LogOut,
 	Mail,
-	Bell,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { RefObject } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
 import { useSocket } from "@/hooks/useSocket";
 import { getMyPendingInvitations } from "@/features/global/invitations/services/invitation.service";
+import SidebarNotificationsButton from "@/features/global/notifications/components/SidebarNotificationsButton";
 import {
 	isChatMessageNotification,
 	extractSenderUsernameFromNotification,
@@ -54,33 +53,43 @@ const inactiveClasses =
 	"text-text-muted hover:bg-white/[0.04] hover:text-text";
 
 export default function GlobalSidebar({
-	onOpenNotifications,
 	isNotificationsOpen,
-	notificationTriggerRef,
 }: {
-	onOpenNotifications: () => void;
 	isNotificationsOpen: boolean;
-	notificationTriggerRef: RefObject<HTMLButtonElement | null>;
 }) {
 	const navigate = useNavigate();
 	const { logout } = useAuth();
-	const { notifications, unreadCount } = useSocket();
+	const { notifications } = useSocket();
 	const [pendingInvitationCount, setPendingInvitationCount] = useState(0);
 
-	const refreshPendingInvitations = useCallback(async () => {
-		try {
-			const response = await getMyPendingInvitations();
-			setPendingInvitationCount(response.count ?? response.invitations.length);
-		} catch (error) {
-			console.error("Failed to load pending invitation count:", error);
-		}
-	}, []);
-
 	useEffect(() => {
-		void refreshPendingInvitations();
+		let activeRequest: AbortController | undefined;
+		const refreshPendingInvitations = () => {
+			activeRequest?.abort();
+			const request = new AbortController();
+			activeRequest = request;
+
+			void getMyPendingInvitations(request.signal).then(
+				(response) => {
+					if (!request.signal.aborted) {
+						setPendingInvitationCount(response.count ?? response.invitations.length);
+					}
+				},
+				(error) => {
+					if (!request.signal.aborted) {
+						console.error("Failed to load pending invitation count:", error);
+					}
+				},
+			);
+		};
+
 		window.addEventListener("defendsoc:invitations-updated", refreshPendingInvitations);
-		return () => window.removeEventListener("defendsoc:invitations-updated", refreshPendingInvitations);
-	}, [refreshPendingInvitations]);
+		refreshPendingInvitations();
+		return () => {
+			activeRequest?.abort();
+			window.removeEventListener("defendsoc:invitations-updated", refreshPendingInvitations);
+		};
+	}, []);
 
 	const unreadMessageSenders = useMemo(() => {
 		const senders = new Set<string>();
@@ -160,24 +169,9 @@ export default function GlobalSidebar({
 					<span className="max-[860px]:hidden">Account</span>
 				</NavLink>
 
-				<button
-					id="all-notifications-trigger"
-					ref={notificationTriggerRef}
-					type="button"
-					onClick={onOpenNotifications}
-					aria-haspopup="dialog"
-					aria-expanded={isNotificationsOpen}
-					aria-label={`All Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
+				<SidebarNotificationsButton
 					className={`${linkBaseClasses} ${isNotificationsOpen ? activeClasses : inactiveClasses}`}
-				>
-					<Bell size={20} className="shrink-0" aria-hidden="true" />
-					<span className="max-[860px]:hidden">All Notifications</span>
-					{unreadCount > 0 && (
-						<span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white max-[860px]:absolute max-[860px]:top-1 max-[860px]:right-1">
-							{unreadCount}
-						</span>
-					)}
-				</button>
+				/>
 
 				<button
 					type="button"

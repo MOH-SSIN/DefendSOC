@@ -1,13 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Bell } from 'lucide-react';
 import { useSocket } from '@/hooks/useSocket';
 import { NotificationDropdown } from './NotificationDropdown';
 
 export function NotificationBell() {
-  const { notifications, unreadCount, isConnected, markNotificationAsRead } =
-    useSocket();
-  const [isOpen, setIsOpen] = useState(false);
+  const {
+    notifications,
+    notificationBadgeCount,
+    openNotificationPanel,
+    setNotificationPanelOpen,
+    isConnected,
+    markNotificationAsRead,
+  } = useSocket();
+  const isOpen = openNotificationPanel === 'bell';
   const containerRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setNotificationPanelOpen('bell', false), [setNotificationPanelOpen]);
+
+  useEffect(() => close, [close]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -17,13 +26,13 @@ export function NotificationBell() {
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
-        setIsOpen(false);
+        close();
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setIsOpen(false);
+        close();
       }
     };
 
@@ -33,15 +42,15 @@ export function NotificationBell() {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen]);
+  }, [close, isOpen]);
 
   return (
     <div ref={containerRef} className="relative">
       <button
         type="button"
-        aria-label="Toggle notifications"
+        aria-label={`Toggle notifications${notificationBadgeCount > 0 ? `, ${notificationBadgeCount} new` : ''}`}
         aria-expanded={isOpen}
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => setNotificationPanelOpen('bell', !isOpen)}
         className={`relative flex h-9 w-9 items-center justify-center rounded-lg border transition ${
           isOpen
             ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.2)]'
@@ -50,10 +59,9 @@ export function NotificationBell() {
       >
         <Bell className="h-4 w-4" />
 
-        {/* Unread Badge Counter */}
-        {unreadCount > 0 ? (
+        {notificationBadgeCount > 0 ? (
           <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 font-mono text-[10px] font-bold text-white shadow-[0_0_10px_rgba(244,63,94,0.75)]">
-            {unreadCount > 9 ? '9+' : unreadCount}
+            {notificationBadgeCount > 9 ? '9+' : notificationBadgeCount}
           </span>
         ) : (
           <span
@@ -68,7 +76,7 @@ export function NotificationBell() {
         <NotificationDropdown
           notifications={notifications}
           onMarkAsRead={markNotificationAsRead}
-          onClose={() => setIsOpen(false)}
+          onClose={close}
         />
       )}
     </div>

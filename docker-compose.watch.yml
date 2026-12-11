@@ -1,0 +1,46 @@
+# Run with docker compose -f docker-compose.yml -f docker-compose.watch.yml up --build --watch
+# These services run production builds, so source changes trigger image rebuilds.
+services:
+  frontend:
+    develop:
+      watch:
+        - action: rebuild
+          path: ./apps/frontend
+        - action: rebuild
+          path: ./packages/database-nest
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./pnpm-lock.yaml
+        - action: rebuild
+          path: ./pnpm-workspace.yaml
+
+  backend-nest:
+    develop:
+      watch:
+        - action: rebuild
+          path: ./apps/backend-nest
+        - action: rebuild
+          path: ./packages/database-nest
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./pnpm-lock.yaml
+        - action: rebuild
+          path: ./pnpm-workspace.yaml
+
+  backend-fastapi:
+    develop:
+      watch:
+        - action: rebuild
+          path: ./apps/backend-fastapi
+        - action: rebuild
+          path: ./packages/database-fastapi
+
+  backend-correlation:
+    develop:
+      watch:
+        - action: rebuild
+          path: ./apps/backend-correlation
+        - action: rebuild
+          path: ./packages/database-fastapi

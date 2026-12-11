@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Hash, Loader2, LockKeyhole } from 'lucide-react';
-import { Navigate } from 'react-router-dom';
 import Button from '@/components/ui/Button';
 import { showToast } from '@/components/ui/toast';
 import UserAvatar from '@/components/ui/UserAvatar';
+import TypingIndicator from '@/components/ui/TypingIndicator';
+import ViewProfileButton from '@/features/global/components/ViewProfileButton';
 import WorkspaceRoleBadge from '@/features/workspace/components/WorkspaceRoleBadge';
 import { useSocket } from '@/hooks/useSocket';
 import { ApiError } from '@/lib/api';
@@ -24,6 +25,7 @@ export default function WorkspaceConversation({
   workspaceName,
   onlineUsers,
   onReadThrough,
+  onChannelUnavailable,
 }: {
   channel: WorkspaceChannel;
   userId: string | undefined;
@@ -31,6 +33,7 @@ export default function WorkspaceConversation({
   workspaceName?: string;
   onlineUsers: Set<string>;
   onReadThrough?: (channelId: string, messageId: string) => Promise<void>;
+  onChannelUnavailable: () => void;
 }) {
   const { socket, isConnected } = useSocket();
   const [joinedSocketId, setJoinedSocketId] = useState<string>();
@@ -134,6 +137,7 @@ export default function WorkspaceConversation({
     if (!socket || !isConnected) return;
 
     let cancelled = false;
+    const queuedReads = pendingReadWaiters.current;
     const typingTimers = new Map<string, number>();
     const onMessage = (message: WorkspaceChatMessage) => {
       if (message.channelId !== channelId) return;
@@ -187,7 +191,7 @@ export default function WorkspaceConversation({
         window.clearTimeout(readTimer.current);
         readTimer.current = undefined;
       }
-      pendingReadWaiters.current.splice(0).forEach(({ reject }) => {
+      queuedReads.splice(0).forEach(({ reject }) => {
         reject(new Error('Conversation closed before read status was saved.'));
       });
       socket.off('message.sent', onMessage);
@@ -204,11 +208,15 @@ export default function WorkspaceConversation({
 
   useEffect(() => {
     if (!error) return;
+    if (!member && error instanceof ApiError && (error.status === 403 || error.status === 404)) {
+      onChannelUnavailable();
+      return;
+    }
     showToast.error(
       isFetchNextPageError ? 'Could not load earlier messages.' : error.message,
       `workspace-chat-history-${channelId}`,
     );
-  }, [error, errorUpdatedAt, isFetchNextPageError, channelId]);
+  }, [error, errorUpdatedAt, isFetchNextPageError, channelId, member, onChannelUnavailable]);
 
   function stopTyping() {
     if (ownTypingTimer.current === undefined) return;
@@ -254,10 +262,6 @@ export default function WorkspaceConversation({
     }
   }
 
-  if (!member && error instanceof ApiError && error.status === 403) {
-    return <Navigate to="/workspaces" replace />;
-  }
-
   const firstTyping = member?.username ?? messages.find(({ senderId }) => senderId === typingUsers[0])?.sender.username;
   const typingLabel = typingUsers.length > 1
     ? 'Several teammates are typing…'
@@ -270,7 +274,7 @@ export default function WorkspaceConversation({
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.06] bg-[#080c14] px-4 py-3.5 sm:px-7">
         <div className="flex min-w-0 items-center gap-3">
           {member ? (
-            <span className="relative shrink-0 rounded-2xl ring-2 ring-[#080c14]">
+            <ViewProfileButton profile={member} workspace={workspaceName ? { name: workspaceName, role: member.role } : undefined} className="relative shrink-0 rounded-2xl ring-2 ring-[#080c14]">
               <UserAvatar operator={member} size="md" shape="rounded" />
               <span
                 role="img"
@@ -278,7 +282,7 @@ export default function WorkspaceConversation({
                 aria-label={onlineUsers.has(member.id) ? 'Online' : 'Offline'}
                 className={`absolute right-0 bottom-0 size-3 rounded-full ring-2 ring-[#080c14] ${onlineUsers.has(member.id) ? 'bg-emerald-400' : 'bg-slate-600'}`}
               />
-            </span>
+            </ViewProfileButton>
           ) : (
             <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-blue-500/20 bg-blue-500/[0.08] text-blue-300">
               <Hash size={20} aria-hidden="true" />
@@ -364,21 +368,13 @@ export default function WorkspaceConversation({
       )}
       {!data && !isPending && <div className="flex-1" aria-hidden="true" />}
       <div
-        role="status"
         className={isTyping
-          ? 'flex min-h-9 shrink-0 items-center gap-3 overflow-hidden px-6 sm:px-10'
+          ? 'shrink-0 bg-[#080c14] px-4 py-2 sm:px-7'
           : 'sr-only'}
       >
-        {isTyping && (
-          <>
-            <span className="truncate text-xs text-slate-500">{typingLabel}</span>
-            <span className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
-              <span className="size-1.5 rounded-full bg-cyan-400 motion-safe:animate-bounce [animation-delay:-0.2s]" />
-              <span className="size-1.5 rounded-full bg-cyan-400/80 motion-safe:animate-bounce [animation-delay:-0.1s]" />
-              <span className="size-1.5 rounded-full bg-cyan-400/60 motion-safe:animate-bounce" />
-            </span>
-          </>
-        )}
+        <div className="mx-auto w-full max-w-6xl">
+          <TypingIndicator label={isTyping ? typingLabel : null} />
+        </div>
       </div>
       <MessageInput
         recipientLabel={recipientLabel}

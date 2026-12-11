@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MessageSquareLock } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { showToast } from '@/components/ui/toast';
+import type { User } from '@/features/auth/types/auth.types';
+import { isNotificationFromFriend } from '@/features/global/notifications/utils/groupNotifications';
 import { useAuth } from '@/hooks/useAuth';
 import { useSocket } from '@/hooks/useSocket';
-import { isNotificationFromFriend } from '@/features/global/notifications/utils/groupNotifications';
 import { AddFriendModal } from '../components/AddFriendModal';
 import { DirectChatPane } from '../components/DirectChatPane';
 import { FriendsSidebar } from '../components/FriendsSidebar';
@@ -18,6 +19,13 @@ import type {
 
 export function DMPage() {
   const { user } = useAuth();
+  if (!user) return null;
+
+  return <DMPageContent key={user.id} user={user} />;
+}
+
+function DMPageContent({ user }: { user: User }) {
+  const userId = user.id;
   const {
     socket,
     isConnected,
@@ -29,6 +37,7 @@ export function DMPage() {
   } = useSocket();
 
   const [searchParams, setSearchParams] = useSearchParams();
+  const { state } = useLocation();
   const [friends, setFriends] = useState<FriendEntry[]>([]);
   const [friendDmPreviews, setFriendDmPreviews] = useState<
     Record<string, FriendDmPreview>
@@ -41,6 +50,12 @@ export function DMPage() {
   const requestedFriendId = searchParams.get('friendId')?.trim() ?? '';
   const requestedFriendUsername =
     searchParams.get('friendUsername')?.trim().toLowerCase() ?? '';
+  const requestedSearchUsername = searchParams.get('findUser')?.trim() ?? '';
+  const searchedUser = state?.searchedUser as OperatorProfile | undefined;
+  const initialSearchUser = searchedUser && searchedUser.username === requestedSearchUsername && searchedUser.id !== userId
+    ? searchedUser
+    : undefined;
+  const searchedUserId = initialSearchUser?.id;
 
   const selectedFriend = useMemo(() => {
     if (requestedFriendId) {
@@ -60,39 +75,66 @@ export function DMPage() {
       );
     }
 
+    if (requestedSearchUsername) {
+      return friends.find(({ friend }) => (
+        searchedUserId ? friend.id === searchedUserId : friend.username === requestedSearchUsername
+      ))?.friend ?? null;
+    }
+
     return null;
-  }, [friends, requestedFriendId, requestedFriendUsername]);
+  }, [friends, requestedFriendId, requestedFriendUsername, requestedSearchUsername, searchedUserId]);
 
-  const loadFriendsData = useCallback(
-    async (silent = false) => {
-      if (!user?.id) return;
-      if (!silent) setIsLoading(true);
-      try {
-        const [accepted, pending] = await Promise.all([
-          dmService.getAcceptedFriends(user.id),
-          dmService.getPendingRequests(),
-        ]);
+  const hasPendingSearchUser = Boolean(requestedSearchUsername) && pendingRequests.some((request) => {
+    const isOutgoing = request.senderId === userId;
+    if (searchedUserId) return (isOutgoing ? request.receiverId : request.senderId) === searchedUserId;
+    return (isOutgoing ? request.receiver : request.sender)?.username === requestedSearchUsername;
+  });
+  const showSearchModal = Boolean(requestedSearchUsername)
+    && requestedSearchUsername !== user.username
+    && !selectedFriend
+    && !hasPendingSearchUser
+    && !isLoading
+    && !rosterLoadFailed;
 
+  useEffect(() => {
+    if (!requestedSearchUsername || (!selectedFriend && !hasPendingSearchUser)) return;
+
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete('findUser');
+      if (selectedFriend) {
+        next.set('friendId', selectedFriend.id);
+        next.delete('friendUsername');
+      } else {
+        next.set('tab', 'pending');
+      }
+      return next;
+    }, { replace: true });
+  }, [hasPendingSearchUser, requestedSearchUsername, selectedFriend, setSearchParams]);
+
+  const loadFriendsData = useCallback((silent = false) => {
+    return Promise.all([
+      dmService.getAcceptedFriends(userId),
+      dmService.getPendingRequests(),
+    ])
+      .then(([accepted, pending]) => {
         setFriends(accepted);
         setPendingRequests(pending);
         setRosterLoadFailed(false);
 
-        const friendIds = accepted.map((entry) => entry.friend.id);
-        if (friendIds.length > 0) {
-          checkOnlineUsers(friendIds);
-        }
-      } catch (err) {
+        if (accepted.length === 0) setFriendDmPreviews({});
+      })
+      .catch((err) => {
         console.error('Failed to sync DM roster:', err);
         if (!silent) {
           setRosterLoadFailed(true);
           showToast.error(err instanceof Error ? err.message : 'Could not load your friends.', 'friends-roster');
         }
-      } finally {
+      })
+      .finally(() => {
         if (!silent) setIsLoading(false);
-      }
-    },
-    [user?.id, checkOnlineUsers],
-  );
+      });
+  }, [userId]);
 
   useEffect(() => {
     void loadFriendsData(false);
@@ -108,11 +150,8 @@ export function DMPage() {
   }, [loadFriendsData]);
 
   useEffect(() => {
+    if (friends.length === 0) return;
     let cancelled = false;
-    if (!user?.id || friends.length === 0) {
-      setFriendDmPreviews({});
-      return;
-    }
 
     void dmService
       .getFriendDmPreviews()
@@ -158,7 +197,7 @@ export function DMPage() {
     return () => {
       cancelled = true;
     };
-  }, [friends, user?.id]);
+  }, [friends]);
 
   useEffect(() => {
     if (!socket) return;
@@ -214,11 +253,11 @@ export function DMPage() {
       if (!message) {
         previews[friendId] = 'No messages yet';
       } else {
-        previews[friendId] = `${message.senderId === user?.id ? 'You: ' : ''}${message.content}`;
+        previews[friendId] = `${message.senderId === userId ? 'You: ' : ''}${message.content}`;
       }
     }
     return previews;
-  }, [friendDmPreviews, user?.id]);
+  }, [friendDmPreviews, userId]);
 
   useEffect(() => {
     if (!isConnected || friends.length === 0) return;
@@ -261,6 +300,7 @@ export function DMPage() {
           const next = new URLSearchParams(current);
           next.set('friendId', friend.id);
           next.delete('friendUsername');
+          next.delete('findUser');
           return next;
         },
         { replace: true },
@@ -276,6 +316,7 @@ export function DMPage() {
         const next = new URLSearchParams(current);
         next.delete('friendId');
         next.delete('friendUsername');
+        next.delete('findUser');
         return next;
       },
       { replace: true },
@@ -339,31 +380,31 @@ export function DMPage() {
 
   const pendingUserIds = useMemo(() => {
     const ids = new Set<string>();
-    if (!user?.id) return ids;
     for (const req of pendingRequests) {
       const otherId =
-        req.senderId === user.id ? req.receiverId : req.senderId;
+        req.senderId === userId ? req.receiverId : req.senderId;
       if (otherId) ids.add(otherId);
     }
     return ids;
-  }, [pendingRequests, user?.id]);
-
-  if (!user) return null;
+  }, [pendingRequests, userId]);
 
   return (
-    <div className="flex h-[calc(100vh-8rem)] w-full overflow-hidden bg-[#080C14] text-slate-100">
-      <div className={selectedFriend ? 'hidden md:flex' : 'flex w-full md:w-auto'}>
+    <div className="flex min-h-0 w-full flex-1 overflow-hidden rounded-2xl border border-slate-800/80 bg-[#080C14] text-slate-100">
+      <div className={selectedFriend ? 'hidden shrink-0 md:flex' : 'flex w-full shrink-0 md:w-auto'}>
         <FriendsSidebar
           currentUserId={user.id}
           friends={friends}
           pendingRequests={pendingRequests}
-          initialTab={searchParams.get('tab') === 'pending' ? 'PENDING' : 'FRIENDS'}
+          initialTab={hasPendingSearchUser || searchParams.get('tab') === 'pending' ? 'PENDING' : 'FRIENDS'}
           onlineUsers={onlineUsers}
           selectedFriendId={selectedFriend?.id ?? null}
           unreadCountsByFriendId={unreadCountsByFriendId}
           lastMessagePreviewsByFriendId={lastMessagePreviewsByFriendId}
           isLoading={isLoading}
-          onRetryLoad={rosterLoadFailed ? () => void loadFriendsData(false) : undefined}
+          onRetryLoad={rosterLoadFailed ? () => {
+            setIsLoading(true);
+            void loadFriendsData();
+          } : undefined}
           onSelectFriend={handleSelectFriend}
           onOpenAddModal={() => setIsAddModalOpen(true)}
           onAcceptRequest={handleAcceptRequest}
@@ -385,10 +426,12 @@ export function DMPage() {
           onBackMobile={handleCloseFriend}
         />
       ) : (
-        <div className="hidden flex-1 flex-col items-center justify-center bg-[#080C14] text-slate-500 md:flex">
-          <MessageSquareLock className="mb-3 h-10 w-10 text-slate-700" />
+        <div className="hidden min-w-0 flex-1 flex-col items-center justify-center px-6 text-center text-slate-500 md:flex">
+          <span className="mb-4 grid size-12 place-items-center rounded-xl border border-cyan-500/15 bg-cyan-500/[0.06] text-cyan-300">
+            <MessageSquareLock size={21} aria-hidden="true" />
+          </span>
           <p className="text-sm font-medium text-slate-300">
-            Select an operator to open an encrypted channel
+            Select a friend to open an encrypted channel
           </p>
           <p className="mt-1 text-xs text-slate-500">
             Messages are persisted and delivered in real time over WSS
@@ -396,14 +439,26 @@ export function DMPage() {
         </div>
       )}
 
-      <AddFriendModal
-        isOpen={isAddModalOpen}
-        currentUserId={user.id}
-        existingFriendIds={existingFriendIds}
-        pendingUserIds={pendingUserIds}
-        onClose={() => setIsAddModalOpen(false)}
-        onRequestSent={() => void loadFriendsData(true)}
-      />
+      {(isAddModalOpen || showSearchModal) && (
+        <AddFriendModal
+          key={showSearchModal ? requestedSearchUsername : 'manual-add'}
+          initialQuery={showSearchModal ? requestedSearchUsername : undefined}
+          initialUser={showSearchModal ? initialSearchUser : undefined}
+          currentUserId={user.id}
+          existingFriendIds={existingFriendIds}
+          pendingUserIds={pendingUserIds}
+          onClose={() => {
+            setIsAddModalOpen(false);
+            if (!showSearchModal) return;
+            setSearchParams((current) => {
+              const next = new URLSearchParams(current);
+              next.delete('findUser');
+              return next;
+            }, { replace: true });
+          }}
+          onRequestSent={() => void loadFriendsData(true)}
+        />
+      )}
     </div>
   );
 }

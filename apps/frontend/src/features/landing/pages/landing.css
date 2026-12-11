@@ -1,0 +1,20 @@
+.landing-page {
+    --landing-gutter: clamp(1rem, 4vw, 4rem);
+    --landing-anchor-offset: 7rem;
+}
+
+.landing-container {
+    width: min(90rem, calc(100% - 2 * var(--landing-gutter)));
+    margin-inline: auto;
+}
+
+.landing-section {
+    padding-block: clamp(2.75rem, 5vw, 4.5rem);
+    scroll-margin-top: var(--landing-anchor-offset);
+}
+
+@media (min-width: 64rem) {
+    .landing-page {
+        --landing-anchor-offset: 4.25rem;
+    }
+}

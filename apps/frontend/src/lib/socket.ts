@@ -4,6 +4,22 @@ let chatSocket: Socket | null = null;
 let chatSocketOwnerId: string | null = null;
 let chatSocketConsumers = 0;
 let pendingDisconnect: ReturnType<typeof setTimeout> | null = null;
+const chatSocketListeners = new Set<() => void>();
+
+function notifyChatSocketChange(): void {
+  chatSocketListeners.forEach((listener) => listener());
+}
+
+export function subscribeToChatSocket(listener: () => void): () => void {
+  chatSocketListeners.add(listener);
+  return () => {
+    chatSocketListeners.delete(listener);
+  };
+}
+
+export function getActiveChatSocket(userId: string): Socket | null {
+  return chatSocketOwnerId === userId ? chatSocket : null;
+}
 
 function cancelPendingDisconnect(): void {
   if (pendingDisconnect === null) return;
@@ -11,7 +27,7 @@ function cancelPendingDisconnect(): void {
   pendingDisconnect = null;
 }
 
-export function getChatSocket(): Socket {
+function getChatSocket(): Socket {
   if (!chatSocket) {
     // Connects via same-origin Nginx proxy (/socket.io -> backend-nest)
     // and passes the httpOnly JWT cookie automatically via withCredentials
@@ -24,6 +40,8 @@ export function getChatSocket(): Socket {
       reconnectionAttempts: 5,
       reconnectionDelay: 1500,
     });
+    chatSocket.on('connect', notifyChatSocketChange);
+    chatSocket.on('disconnect', notifyChatSocketChange);
   }
 
   return chatSocket;
@@ -42,6 +60,7 @@ export function acquireChatSocket(userId: string): Socket {
 
   chatSocketOwnerId = userId;
   chatSocketConsumers += 1;
+  notifyChatSocketChange();
   return socket;
 }
 
@@ -62,8 +81,9 @@ export function releaseChatSocket(socket: Socket, userId: string): void {
       chatSocketOwnerId === userId &&
       chatSocketConsumers === 0
     ) {
-      socket.disconnect();
       chatSocketOwnerId = null;
+      socket.disconnect();
+      notifyChatSocketChange();
     }
   }, 0);
 }

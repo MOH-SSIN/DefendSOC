@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Bell, CheckCheck, RefreshCw } from 'lucide-react';
+import { BellOff, CheckCheck, RefreshCw } from 'lucide-react';
+import Button from '@/components/ui/Button';
 import { showToast } from '@/components/ui/toast';
 import { useSocket } from '@/hooks/useSocket';
 import { NotificationItem } from '../components/NotificationItem';
@@ -49,65 +50,63 @@ function NotificationsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
-            <Bell className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-lg font-semibold text-slate-100">
-              Notification Center
-            </h1>
-            <p className="text-xs text-slate-400">
-              {unreadCount} unread security alerts, invites, and roster events
-            </p>
-          </div>
+    <section className="w-full min-w-0 space-y-6" aria-labelledby="notification-center-heading">
+      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1 id="notification-center-heading" className="mt-1 mb-1.5 text-[28px] leading-tight font-bold tracking-tight text-text sm:text-[34px]">
+            Notification Center
+          </h1>
+          <p className="text-text-muted tabular-nums">
+            {unreadCount} unread {unreadCount === 1 ? 'notification' : 'notifications'}
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
+        <div className="flex flex-wrap items-center gap-2 sm:mt-1">
+          <Button
+            variant="secondary"
             disabled={isSyncing || isClearingAll}
             onClick={() => void handleSync()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0F172A] px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-cyan-500/40 hover:text-cyan-300 disabled:opacity-50"
+            className="min-h-10 bg-card px-4"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RefreshCw size={16} aria-hidden="true" className={isSyncing ? 'motion-safe:animate-spin' : undefined} />
             {isSyncing ? 'Syncing…' : 'Sync'}
-          </button>
+          </Button>
 
           {unreadCount > 0 && (
-            <button
-              type="button"
+            <Button
+              variant="accent"
               disabled={isClearingAll || isSyncing}
               onClick={() => void handleMarkAllRead()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/20 px-3 py-1.5 text-xs font-medium text-cyan-300 ring-1 ring-cyan-500/40 transition hover:bg-cyan-500/30 disabled:opacity-50"
+              className="min-h-10 px-4"
             >
-              <CheckCheck className="h-3.5 w-3.5" />
+              <CheckCheck size={16} aria-hidden="true" />
               Mark all read
-            </button>
+            </Button>
           )}
         </div>
-      </div>
+      </header>
 
-      <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#0B1120]">
-        {groupedNotifications.length === 0 ? (
-          <div className="py-16 text-center text-sm text-slate-400">
-            No unread notifications in your queue.
-          </div>
-        ) : (
-          groupedNotifications.map((notification) => (
-            <NotificationItem
-              key={notification.id}
-              notification={notification}
-              workspaceNamesById={workspaceNamesById}
-              now={now}
-              onMarkAsRead={markNotificationAsRead}
-            />
-          ))
-        )}
-      </div>
-    </div>
+      {groupedNotifications.length === 0 ? (
+        <div className="grid justify-items-center gap-2 rounded-2xl border border-dashed border-primary-border/35 bg-card/50 px-4 py-12 text-center">
+          <BellOff size={22} className="text-primary-light" aria-hidden="true" />
+          <p className="text-sm font-medium text-text-muted">No unread notifications.</p>
+        </div>
+      ) : (
+        <ul aria-label="Unread notifications" className="w-full divide-y divide-border overflow-hidden rounded-2xl border border-border bg-linear-to-b from-[#0d0e29] to-card">
+          {groupedNotifications.map((notification) => (
+            <li key={notification.id} className="min-w-0">
+              <NotificationItem
+                variant="page"
+                notification={notification}
+                workspaceNamesById={workspaceNamesById}
+                now={now}
+                onMarkAsRead={markNotificationAsRead}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

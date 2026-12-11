@@ -21,6 +21,13 @@ export async function createWorkspaceChannel(workspaceId: string, name: string) 
   return response.channel;
 }
 
+export function deleteWorkspaceChannel(workspaceId: string, channelId: string) {
+  return apiFetch<void>(
+    `/api/v1/chat/workspaces/${encodeURIComponent(workspaceId)}/channels/${encodeURIComponent(channelId)}`,
+    { method: 'DELETE' },
+  );
+}
+
 export function markWorkspaceChannelRead(channelId: string, messageId: string) {
   return apiFetch<{
     success: boolean;

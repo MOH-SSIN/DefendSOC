@@ -81,7 +81,7 @@ Required content:
 10. **Modules:** selected major/minor modules, point calculation, justification, implementation description, and contributors.
 11. **Individual contributions:** specific components/features, challenges, and how they were resolved.
 
-Usage examples, limitations, credits, license, and further technical detail may also be included. The current root README's opening line contains placeholder/bracket text instead of the exact required team-login format; fix it and check the rest of the README against this list before evaluation. Do not treat this requirements document as a replacement for the root README.
+Usage examples, limitations, credits, license, and further technical detail may also be included. The [root README](../README.md) provides the team-login preamble and submission documentation. Use this checklist to review it before evaluation.
 
 ### 3.3 AI use and peer evaluation
 
@@ -156,7 +156,7 @@ Source review suggests candidates for the team to verify and justify in the root
 | Frontend + backend frameworks (Web, Major) | React/Vite and NestJS are used; Python APIs support the product. | Demonstrate the running stack and explain the framework choices. |
 | Real-time features (Web, Major) | Socket.IO chat gateway, personal/workspace/channel rooms, messages, typing, presence, and notifications. | Demonstrate cross-client behavior, reconnect/disconnect handling, and safe concurrent actions. |
 | User interaction (Web, Major) | Friendships, user search/profile data, DM REST history, and live messaging. | Demonstrate the full flows and verify profile visibility and user experience. |
-| Custom design system (Web, Minor) | The [root README](../Readme.md#defendsoc-design-system) maps shared colors, typography, icons, and reusable components to live screens. | Demonstrate the components and shared theme in evaluation. |
+| Custom design system (Web, Minor) | The [root README](../README.md#defendsoc-design-system) maps shared colors, typography, icons, and reusable components to live screens. | Demonstrate the components and shared theme in evaluation. |
 | Remote OAuth (User Management, Minor) | Google strategy and callback flow exist. | Verify configured provider credentials and complete browser login. 42 OAuth is a separate product goal and was not found in the reviewed Nest auth routes. |
 | Advanced permissions (User Management, Major) | Workspace roles, guards, role-specific controller access, and frontend role navigation exist. | Map each action to the actual role matrix, verify denied paths, and document role differences. |
 | Organization system (User Management, Major) | Workspace CRUD, membership, invitation, and member-management modules exist. | Demonstrate create/read/update, member add/remove, and scope enforcement. |

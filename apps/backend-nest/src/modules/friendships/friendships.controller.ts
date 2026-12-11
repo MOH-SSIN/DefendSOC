@@ -10,6 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { FriendshipStatus } from 'database-nest';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
@@ -19,7 +20,7 @@ import {
 } from './dto/friend-request.dto.js';
 import { FriendshipsService } from './friendships.service.js';
 
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, ThrottlerGuard)
 @Controller('friends')
 export class FriendshipsController {
   constructor(private readonly friendshipsService: FriendshipsService) { }
@@ -62,6 +63,7 @@ export class FriendshipsController {
 
   // POST /api/v1/friends/requests & POST /api/v1/friends/friend-request-send
   @Post(['requests', 'friend-request-send'])
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async sendFriendRequest(
     @CurrentUser('userId') senderId: string,
     @Body() payload: SendFriendRequestDto,

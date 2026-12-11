@@ -4,14 +4,16 @@ import {
   History,
   Loader2,
   Lock,
+  MessageSquare,
   Send,
-  ShieldCheck,
 } from 'lucide-react';
+import ViewProfileButton from '@/features/global/components/ViewProfileButton';
 import UserAvatar from '@/components/ui/UserAvatar';
 import TypingIndicator from '@/components/ui/TypingIndicator';
 import Button from '@/components/ui/Button';
 import { showToast } from '@/components/ui/toast';
 import { useSocket } from '@/hooks/useSocket';
+import { MESSAGE_LIMIT } from '@/lib/chat';
 import { dmService } from '../services/friends-dms.service';
 import type {
   ChatMessage,
@@ -240,7 +242,7 @@ export function DirectChatPane({
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     const content = draft.trim();
-    if (!content || !socket || !channelId || !isConnected) return;
+    if (!content || draft.length > MESSAGE_LIMIT || !socket || !channelId || !isConnected) return;
 
     socket.emit('send_message', {
       channelId,
@@ -302,58 +304,71 @@ export function DirectChatPane({
     }
   };
 
+  const isLive = isConnected && !isLoadingChannel && Boolean(channelId);
+  const connectionLabel = isLive
+    ? 'Live'
+    : !isConnected
+      ? 'Reconnecting…'
+      : isLoadingChannel
+        ? 'Connecting…'
+        : 'Unavailable';
+
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#080C14] text-slate-100">
       {/* Conversation Header */}
-      <header className="flex shrink-0 items-center justify-between border-b border-slate-800 bg-[#0B1120] px-4 py-3">
-        <div className="flex min-w-0 items-center gap-3">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800/70 bg-[#070B12] px-3 py-3 sm:gap-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {onBackMobile && (
             <button
               type="button"
               onClick={onBackMobile}
               aria-label="Back to friends list"
-              className="shrink-0 rounded-lg border border-slate-800 p-1.5 text-slate-300 md:hidden"
+              className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/5 hover:text-slate-100 focus-visible:outline-2 focus-visible:outline-cyan-400 md:hidden"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
           )}
 
-          <div className="relative shrink-0">
-            <UserAvatar operator={friend} size="md" />
+          <ViewProfileButton profile={friend} className="relative shrink-0">
+            <UserAvatar operator={friend} size="md" shape="rounded" />
             <span
-              className={`absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#0B1120] ${
+              aria-hidden="true"
+              className={`absolute right-0 bottom-0 size-2.5 rounded-full ring-2 ring-[#070B12] ${
                 isOnline ? 'bg-emerald-400' : 'bg-slate-600'
               }`}
             />
-          </div>
+          </ViewProfileButton>
 
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="truncate text-sm font-semibold text-slate-100">
-                {friend.username.charAt(0).toUpperCase() +
-                  friend.username.slice(1)}
-              </h3>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-cyan-500/25 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[10px] text-cyan-400">
-                <Lock className="h-2.5 w-2.5" />
-                DIRECT
+            <h3 className="truncate text-sm font-semibold text-slate-100" title={friend.username}>
+              {friend.username.charAt(0).toUpperCase() + friend.username.slice(1)}
+            </h3>
+            <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-400">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-800 bg-white/[0.025] px-1.5 py-0.5 text-[10px] text-slate-300">
+                <Lock size={10} aria-hidden="true" />
+                Direct
               </span>
+              <span>{isOnline ? 'Online' : 'Offline'}</span>
             </div>
-            <p className="truncate font-mono text-[10px] text-slate-400">
-              {isOnline ? 'ONLINE • WSS ENCRYPTED' : 'OFFLINE • STORE & FORWARD'}
-            </p>
           </div>
         </div>
 
-        <div className="hidden shrink-0 items-center gap-1.5 font-mono text-[10px] text-slate-400 sm:flex">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-          <span>{isConnected ? 'CHANNEL LOCKED' : 'RECONNECTING...'}</span>
-        </div>
+        <span
+          role="status"
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium sm:px-3 sm:py-1.5 ${isLive
+            ? 'border-emerald-400/15 bg-emerald-400/[0.06] text-emerald-300'
+            : 'border-slate-800 bg-white/[0.025] text-slate-400'
+          }`}
+        >
+          <span className={`size-1.5 rounded-full ${isLive ? 'bg-emerald-400' : 'bg-slate-500'}`} aria-hidden="true" />
+          {connectionLabel}
+        </span>
       </header>
 
       {/* Scrollable Message Feed */}
       <div
         ref={feedContainerRef}
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3 sm:px-6 sm:py-5"
       >
         {isLoadingChannel ? (
           <div className="flex h-full items-center justify-center text-xs text-slate-400">
@@ -374,7 +389,7 @@ export function DirectChatPane({
                   type="button"
                   onClick={() => void handleLoadOlder()}
                   disabled={isLoadingOlder}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0B1120] px-3 py-1.5 font-mono text-[11px] text-slate-300 transition hover:border-cyan-500/40 hover:text-cyan-300 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-[#0D1422] px-3 py-1.5 text-xs text-slate-300 transition-colors hover:border-cyan-500/35 hover:text-cyan-200 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-50"
                 >
                   {isLoadingOlder ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -388,12 +403,11 @@ export function DirectChatPane({
 
             {messages.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center text-center">
-                <p className="text-xs font-medium text-slate-300">
-                  Direct channel established with {friend.username}
-                </p>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  Messages are persisted to PostgreSQL and delivered over WSS.
-                </p>
+                <span className="mb-3 grid size-11 place-items-center rounded-xl border border-cyan-500/15 bg-cyan-500/[0.06] text-cyan-300">
+                  <MessageSquare size={18} aria-hidden="true" />
+                </span>
+                <p className="text-sm font-medium text-slate-200">No messages yet</p>
+                <p className="mt-1 text-xs text-slate-400">Send a message to start the conversation.</p>
               </div>
             ) : (
               messages.map((msg) => {
@@ -401,25 +415,33 @@ export function DirectChatPane({
                 return (
                   <div
                     key={msg.id}
-                    className={`flex flex-col ${
+                    className={`mx-auto flex w-full max-w-6xl flex-col gap-1.5 ${
                       isOwn ? 'items-end' : 'items-start'
                     }`}
                   >
+                    <div className={`flex max-w-full items-center gap-2 ${isOwn ? 'flex-row-reverse' : ''}`}>
+                      <ViewProfileButton profile={isOwn ? currentUser : friend} className={`flex min-w-0 items-center gap-2 text-xs font-medium text-slate-300 hover:underline ${isOwn ? 'flex-row-reverse' : ''}`}>
+                        <UserAvatar operator={isOwn ? currentUser : friend} size="xs" />
+                        <span className="truncate">{isOwn ? 'You' : friend.username}</span>
+                      </ViewProfileButton>
+                      <div className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 ${isOwn ? 'justify-end' : ''}`}>
+                        <span className="rounded-md border border-slate-800 px-1.5 py-0.5 text-[10px] font-medium leading-none text-slate-400">DM</span>
+                        <time dateTime={msg.createdAt} className="text-[11px] whitespace-nowrap tabular-nums text-slate-400">
+                          {formatMessageTime(msg.createdAt)}
+                        </time>
+                      </div>
+                    </div>
                     <div
-                      className={`max-w-[78%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-sm ${
+                      className={`max-w-[88%] rounded-2xl px-3.5 py-2 text-sm leading-6 sm:max-w-[78%] sm:px-4 ${
                         isOwn
-                          ? 'rounded-br-sm border border-cyan-500/35 bg-cyan-500/15 text-slate-100'
-                          : 'rounded-bl-sm border border-slate-800 bg-[#0F172A] text-slate-200'
+                          ? 'rounded-tr-sm bg-blue-600 text-white'
+                          : 'rounded-tl-sm border border-slate-800/90 bg-[#111827] text-slate-200'
                       }`}
                     >
-                      <p className="whitespace-pre-wrap break-words">
+                      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
                         {msg.content}
                       </p>
                     </div>
-                    <span className="mt-1 px-1 font-mono text-[10px] text-slate-500">
-                      {isOwn ? 'You' : friend.username} &bull;{' '}
-                      {formatMessageTime(msg.createdAt)}
-                    </span>
                   </div>
                 );
               })
@@ -433,31 +455,42 @@ export function DirectChatPane({
       {/* Composer */}
       <form
         onSubmit={handleSendMessage}
-        className="shrink-0 border-t border-slate-800 bg-[#0B1120] p-3"
+        className="shrink-0 border-t border-slate-800/70 bg-[#080C14] px-3 pt-3 pb-2.5 sm:px-6 sm:pt-4 sm:pb-3"
       >
-        <div className="flex items-center gap-2">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 rounded-xl border border-slate-800/90 bg-[#0D1422] p-1.5 transition-colors focus-within:border-blue-500/45">
           <input
             ref={inputRef}
             type="text"
+            aria-label={`Message ${friend.username}`}
+            maxLength={MESSAGE_LIMIT}
             value={draft}
             disabled={!channelId || !isConnected}
             onChange={(e) => handleDraftChange(e.target.value)}
             placeholder={
               isConnected
-                ? `Transmit encrypted message to ${friend.username}...`
-                : 'Reconnecting to WebSocket gateway...'
+                ? `Message ${friend.username}…`
+                : 'Reconnecting…'
             }
-            className="min-w-0 flex-1 rounded-xl border border-slate-800 bg-[#080C14] px-3.5 py-2.5 text-xs text-slate-100 placeholder-slate-500 transition focus:border-cyan-500/60 focus:outline-none disabled:opacity-50"
+            className="min-h-9 min-w-0 flex-1 bg-transparent px-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none disabled:opacity-50 sm:px-3"
           />
 
           <button
             type="submit"
-            disabled={!draft.trim() || !channelId || !isConnected}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-cyan-500/20 px-4 py-2.5 text-xs font-semibold text-cyan-300 ring-1 ring-cyan-500/50 transition hover:bg-cyan-500/30 disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={!draft.trim() || draft.length > MESSAGE_LIMIT || !channelId || !isConnected}
+            aria-label="Send message"
+            title="Send message"
+            className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-600 text-white transition-colors enabled:hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 disabled:cursor-not-allowed disabled:bg-slate-800/70 disabled:text-slate-500"
           >
-            <Send className="h-3.5 w-3.5" />
-            Send
+            <Send size={16} aria-hidden="true" />
           </button>
+        </div>
+        <div className="mx-auto mt-1.5 flex max-w-6xl flex-wrap items-center justify-between gap-x-3 px-1 text-[11px] text-slate-400">
+          <p>Press Enter to send · Never share credentials or classified secrets in chat.</p>
+          {draft.length >= MESSAGE_LIMIT - 50 && (
+            <span className={`ml-auto tabular-nums ${draft.length === MESSAGE_LIMIT ? 'text-warning' : ''}`}>
+              {draft.length} / {MESSAGE_LIMIT} characters
+            </span>
+          )}
         </div>
       </form>
     </section>

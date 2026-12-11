@@ -4,7 +4,6 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { JwtService } from '@nestjs/jwt';
 import {
   ConnectedSocket,
   MessageBody,
@@ -21,7 +20,7 @@ import {
   WorkspaceMemberStatus,
   WorkspaceRole,
 } from 'database-nest';
-import { Server } from 'socket.io';
+import type { Namespace } from 'socket.io';
 import {
   INTERNAL_EVENTS,
   WS_EVENTS,
@@ -29,6 +28,7 @@ import {
 import { WsUser } from '../../common/decorators/ws-user.decorator.js';
 import { WsAllExceptionsFilter } from '../../common/filters/all-exceptions.filter.js';
 import * as wsJwtGuard from '../../common/guards/ws-jwt.guard.js';
+import { corsOriginCallback } from '../../common/utils/allowed-origins.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ChatService } from './chat.service.js';
 import {
@@ -40,23 +40,23 @@ import {
 @UseFilters(new WsAllExceptionsFilter())
 @WebSocketGateway({
   namespace: '/chat',
-  cors: { origin: true, credentials: true },
+  cors: { origin: corsOriginCallback, credentials: true },
 })
 export class ChatGateway
-  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
+  implements OnGatewayInit<Namespace>, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
-  server!: Server;
+  server!: Namespace;
 
   private readonly activeSessions = new Map<string, Set<string>>();
 
   constructor(
-    private readonly jwtService: JwtService,
+    private readonly auth: wsJwtGuard.WsJwtGuard,
     private readonly prisma: PrismaService,
     private readonly chatService: ChatService,
   ) { }
 
-  afterInit(server: Server) {
-    server.use(wsJwtGuard.createWsJwtMiddleware(this.jwtService));
+  afterInit(server: Namespace) {
+    server.use(this.auth.bindSocketUser);
   }
 
   async handleConnection(client: wsJwtGuard.AuthenticatedSocket) {
@@ -177,9 +177,7 @@ export class ChatGateway
     }
   }
 
-  // =========================================================================
   // Internal EventEmitter2 -> Socket.IO Room Bridges
-  // =========================================================================
 
   @OnEvent(INTERNAL_EVENTS.NOTIFICATION_CREATED)
   handleNotificationCreated(payload: {
@@ -284,6 +282,11 @@ export class ChatGateway
       .emit(WS_EVENTS.NOTIFICATION_REMOVED, payload);
   }
 
+  @OnEvent(INTERNAL_EVENTS.NOTIFICATION_HISTORY_UPDATED)
+  handleNotificationHistoryUpdated({ targetUserId }: { targetUserId: string }) {
+    this.server.to(`user_${targetUserId}`).emit(WS_EVENTS.NOTIFICATION_HISTORY_UPDATED);
+  }
+
   @OnEvent(INTERNAL_EVENTS.FRIENDSHIP_REMOVED)
   handleFriendshipRemoved(payload: {
     targetUserIds: string[];
@@ -323,6 +326,15 @@ export class ChatGateway
     }
   }
 
+  @OnEvent(INTERNAL_EVENTS.CHANNEL_DELETED)
+  handleChannelDeleted(payload: { workspaceId: string; channelId: string }) {
+    const channelRoom = `channel_${payload.channelId}`;
+    this.server.in(channelRoom).socketsLeave(channelRoom);
+    this.server
+      .to(`workspace_${payload.workspaceId}`)
+      .emit(WS_EVENTS.CHANNEL_DELETED, payload);
+  }
+
   @OnEvent(INTERNAL_EVENTS.CHANNEL_READ)
   handleChannelRead(payload: {
     userId: string;
@@ -333,9 +345,7 @@ export class ChatGateway
     this.server.to(`user_${payload.userId}`).emit(WS_EVENTS.CHANNEL_READ, payload);
   }
 
-  // =========================================================================
   // Client -> Server WebSocket Handlers
-  // =========================================================================
   @SubscribeMessage(WS_EVENTS.CHECK_ONLINE_USERS)
   handleCheckOnlineUsers(
     @MessageBody() payload: { userIdsToCheck?: string[]; userIds?: string[] },

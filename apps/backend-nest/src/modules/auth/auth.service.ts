@@ -297,7 +297,7 @@ export class AuthService
                 10,
             );
         }
-        catch(error)
+        catch
         {
             await this.usersService.clearPasswordResetCode(user.id);
 

@@ -44,15 +44,11 @@ apps/backend-nest/dist/
 apps/frontend/dist/
 apps/frontend/dist-ssr/
 
-# =========================
 # Testing & Coverage
-# =========================
 coverage/
 .nyc_output/
 
-# =========================
 # OS & IDE Files
-# =========================
 # Finder (MacOS) folder config
 .DS_Store
 .AppleDouble
@@ -74,13 +70,9 @@ ehthumbs.db
 apps/backend-fastapi/dev_setup.sh
 apps/backend-fastapi/seed.py
 
-# =========================
 # Uploaded User Files
-# =========================
 uploads
 *.tsbuildinfo
 
-// =========================
-// Python Virtual Environment
-// =========================
+# Python Virtual Environment
 source ../python/.venv/bin/activate

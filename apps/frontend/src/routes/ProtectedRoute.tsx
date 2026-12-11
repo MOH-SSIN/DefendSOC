@@ -1,10 +1,10 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { SocketProvider } from '@/contexts/SocketContext';
+import { SocketProvider } from '@/contexts/SocketProvider';
 import Loading from '@/components/ui/Loading';
 
 function ProtectedRoute() {
-	const { isAuthenticated, isLoading } = useAuth();
+	const { user, isLoading } = useAuth();
 
 	if (isLoading)
 	{
@@ -13,11 +13,11 @@ function ProtectedRoute() {
 		);
 	}
 
-	if (!isAuthenticated)
+	if (!user)
 		return <Navigate to="/login" replace />;
 
 	return (
-		<SocketProvider>
+		<SocketProvider key={user.id} userId={user.id}>
 		<Outlet />
 		</SocketProvider>
 	);

@@ -23,13 +23,16 @@ import { User } from 'database-nest';
 import { WorkspacesService } from '../workspaces/workspaces.service.js';
 import { WorkspaceMembersService } from '../workspace-members/workspace-members.service.js';
 
-//les Donnees public sans exposer Password ,...
-export const userPublicSelect = {
+const directoryProfileSelect = {
     id: true,
     email: true,
     username: true,
     avatarUrl: true,
     bio: true,
+} as const;
+
+export const userPublicSelect = {
+    ...directoryProfileSelect,
     isTwoFactorEnabled: true,
     createdAt: true,
     updatedAt: true,
@@ -78,6 +81,15 @@ export class UsersService {
         return user;
     }
 
+    async getDirectoryProfile(id: string) {
+        const profile = await this.prisma.user.findUnique({
+            where: { id },
+            select: directoryProfileSelect,
+        });
+        if (!profile) throw new NotFoundException('User not found.');
+        return profile;
+    }
+    
     async deleteAccount(userId: string)
     {
         const user = await this.prisma.user.findUnique(
@@ -594,7 +606,7 @@ export class UsersService {
                 2,
             )
         }
-        catch (error) 
+        catch
         {
             await this.clearOtp(userId);
 
@@ -710,13 +722,7 @@ export class UsersService {
                         : []),
                 ],
             },
-            select: {
-                id: true,
-                username: true,
-                email: true,
-                avatarUrl: true,
-                bio: true,
-            },
+            select: directoryProfileSelect,
             take: 10, // to prevent massive payloads (10 is a reasonable limit for a dropdown search)
             orderBy: {
                 username: 'asc', // the results are sorted alphabetically ascending by username

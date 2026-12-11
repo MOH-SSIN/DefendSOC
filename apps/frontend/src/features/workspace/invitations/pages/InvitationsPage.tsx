@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
+import { useAuth } from "@/hooks/useAuth";
 import { useWorkspace } from "@/hooks/useWorkspace";
 
 import InviteMemberButton from "../components/InviteMemberButton";
@@ -15,57 +17,38 @@ import {
 	cancelWorkspaceInvitation,
 } from "../services/workspace-invitations.service";
 
-import type {
-	Invitation,
-	CreateInvitationDto,
-	GetWorkspaceInvitationsResponse,
-} from "../types/workspace-invitations.types";
+import type { CreateInvitationDto } from "../types/workspace-invitations.types";
 
 function InvitationsPage() {
 	const workspace = useWorkspace();
+	const { user } = useAuth();
 
 	const currentRole = workspace.members[0].role;
-
-	const [invitations, setInvitations] = useState<Invitation[]>([]);
-	const [count, setCount] = useState(0);
-
-	const [isLoading, setIsLoading] = useState(true);
-	const [loadFailed, setLoadFailed] = useState(false);
-
 	const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
 
-	const loadInvitations = useCallback(async () => {
-		try {
-			setLoadFailed(false);
-
-			const response: GetWorkspaceInvitationsResponse =
-				await getWorkspaceInvitations(workspace.id);
-
-			setInvitations(response.invitations);
-			setCount(response.count);
-		} catch (error) {
-			setLoadFailed(true);
-			showToast.error(
-				error instanceof Error
-					? error.message
-					: "Failed to load invitations.",
-				"workspace-invitations-load"
-			);
-		} finally {
-			setIsLoading(false);
-		}
-	}, [workspace.id]);
+	const { data, error, isPending: isLoading, isError: loadFailed, refetch } = useQuery({
+		queryKey: ["workspace-invitations", user?.id, workspace.id],
+		queryFn: () => getWorkspaceInvitations(workspace.id),
+		retry: false,
+		refetchOnWindowFocus: false,
+		refetchOnReconnect: false,
+	});
+	const { invitations = [], count = 0 } = data ?? {};
 
 	useEffect(() => {
-		loadInvitations();
-	}, [loadInvitations]);
+		if (!error) return;
+		showToast.error(
+			error instanceof Error ? error.message : "Failed to load invitations.",
+			"workspace-invitations-load"
+		);
+	}, [error]);
 
 	useEffect(() => {
 		const handleInvitationsUpdated = (event: Event) => {
 			const detail = (event as CustomEvent<{ workspaceId?: string }>).detail;
 			if (detail?.workspaceId && detail.workspaceId !== workspace.id) return;
 
-			void loadInvitations();
+			void refetch();
 		};
 
 		window.addEventListener(
@@ -78,7 +61,7 @@ function InvitationsPage() {
 				handleInvitationsUpdated
 			);
 		};
-	}, [loadInvitations, workspace.id]);
+	}, [refetch, workspace.id]);
 
 	const handleSearchUsers = useCallback(
 		(query: string) => {
@@ -90,14 +73,14 @@ function InvitationsPage() {
 	const handleSendInvitation = async (payload: CreateInvitationDto) => {
 		await createInvitation(workspace.id, payload);
 		showToast.success("Invitation sent successfully.");
-		await loadInvitations();
+		await refetch();
 	};
 
 	const handleCancelInvitation = async (invitationId: string) => {
 		try {
 			await cancelWorkspaceInvitation(workspace.id, invitationId);
 			showToast.success("Invitation cancelled successfully.");
-			await loadInvitations();
+			await refetch();
 		} catch (error) {
 			showToast.error(
 				error instanceof Error
