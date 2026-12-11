@@ -18,7 +18,7 @@ router = APIRouter()
 
 @router.get("/logs")
 def get_logs(
-    q: Optional[str] = Query(default=None, min_length=2, max_length=100),
+    q: Optional[str] = Query(default=None, min_length=1, max_length=100),
     event_type: Optional[str] = Query(default=None),
     source: Optional[str] = Query(default=None),
     minutes: Optional[int] = Query(default=None, ge=1),
