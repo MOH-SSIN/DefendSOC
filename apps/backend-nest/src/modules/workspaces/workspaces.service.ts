@@ -314,6 +314,20 @@ export class WorkspacesService {
         };
     }
 
+    async removeAllOwnedByUser(userId: string): Promise<void>
+    {
+        const workspaces = await this.prisma.workspace.findMany(
+            {
+                where: { ownerId: userId },
+                select: { id: true },
+            });
+
+        for (const workspace of workspaces)
+        {
+            await this.remove(workspace.id);
+        }
+    }
+
 
     async generatePersonalizedScript(workspaceId: string) : Promise<string> {
         const workspace = await this.prisma.workspace.findUnique({
