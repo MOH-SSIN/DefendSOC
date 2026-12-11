@@ -6,6 +6,7 @@ import { PrismaModule } from '../../prisma/prisma.module.js';
 @Module({
   imports: [PrismaModule],
   controllers: [WorkspacesController],
-  providers: [WorkspacesService]
+  providers: [WorkspacesService],
+  exports: [WorkspacesService],
 })
 export class WorkspacesModule {}

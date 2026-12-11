@@ -20,6 +20,8 @@ import { OAuthProfile } from '../../common/interfaces/oauth-profile.interface.js
 import { VerifyEmailChangeDto } from './dto/verify-email-change.dto.js'
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { User } from 'database-nest';
+import { WorkspacesService } from '../workspaces/workspaces.service.js';
+import { WorkspaceMembersService } from '../workspace-members/workspace-members.service.js';
 
 //les Donnees public sans exposer Password ,...
 export const userPublicSelect = {
@@ -38,6 +40,8 @@ export class UsersService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly emailService: EmailService,
+        private readonly workspacesService: WorkspacesService,
+        private readonly workspaceMembersService: WorkspaceMembersService,
     ) { }
 
     //==================================================//
@@ -72,6 +76,26 @@ export class UsersService {
             throw new NotFoundException();
 
         return user;
+    }
+
+    async deleteAccount(userId: string)
+    {
+        const user = await this.prisma.user.findUnique(
+            {
+                where: { id: userId },
+                select: { id: true },
+            });
+
+        if (!user)
+            throw new NotFoundException('User not found');
+
+        await this.workspaceMembersService.evictMembershipFromFastApi(userId);
+
+        await this.workspacesService.removeAllOwnedByUser(userId);
+
+        await this.prisma.user.delete({ where: { id: userId } });
+
+        return { message: 'Account deleted successfully.' };
     }
 
     async findByIdForTwoFactor(userId: string)

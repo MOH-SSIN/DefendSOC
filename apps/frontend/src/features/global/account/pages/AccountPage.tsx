@@ -1,4 +1,8 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { showToast } from "@/components/ui/toast";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 import AccountCard from "../components/accountCard";
 import ProfileSection from "../components/profile-section/ProfileSection";
@@ -6,10 +10,30 @@ import ProfileSection from "../components/profile-section/ProfileSection";
 import ChangePasswordSection from "../components/password-section/ChangePasswordSection";
 
 import ChangeEmailSection from "../components/email-section/ChangeEmailSection";
+import { deleteAccount } from "../services/account.service";
 
 function AccountPage()
 {
-    const { user, isLoading } = useAuth();
+    const { user, isLoading, setUser } = useAuth();
+    const navigate = useNavigate();
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    const handleDeleteAccount = async () => {
+        setIsDeleting(true);
+        try
+        {
+            await deleteAccount();
+            setUser(null);
+            showToast.success("Your account has been deleted.");
+            navigate("/login", { replace: true });
+        }
+        catch
+        {
+            showToast.error("Could not delete your account. Please try again.");
+            setIsDeleting(false);
+        }
+    };
 
     if (isLoading) {
         return (
@@ -64,7 +88,30 @@ function AccountPage()
                     <ChangeEmailSection />
                 </AccountCard>
 
+                <AccountCard title="Delete account">
+                    <p className="mb-5 text-sm leading-relaxed text-text-muted">
+                        Deleting your account permanently removes your profile and related data. Any workspaces you own, including their channels and messages, will also be deleted.
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => setIsDeleteDialogOpen(true)}
+                        className="rounded-lg bg-[#ef4444] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#dc2626]"
+                    >
+                        Delete my account
+                    </button>
+                </AccountCard>
+
             </div>
+
+            <ConfirmDialog
+                isOpen={isDeleteDialogOpen}
+                title="Delete your account?"
+                message="This action cannot be undone. Your account, owned workspaces, and related data will be permanently deleted."
+                confirmText="Delete account"
+                loading={isDeleting}
+                onCancel={() => setIsDeleteDialogOpen(false)}
+                onConfirm={handleDeleteAccount}
+            />
         </div>
     );
 }

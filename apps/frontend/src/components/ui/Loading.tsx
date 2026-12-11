@@ -1,4 +1,3 @@
-
 function Loading({ message = "Loading DefendSOC..." })
 {
     const rays = Array.from({ length: 12 }, (_, i) => i * 30);
