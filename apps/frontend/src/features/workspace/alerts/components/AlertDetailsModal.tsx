@@ -103,6 +103,16 @@ export default function AlertDetailsModal({
                 {alert.full_log ?? "—"}
               </pre>
             </div>
+            {alert.alert && (
+              <details className="mt-5">
+                <summary className="cursor-pointer select-none text-[11px] uppercase tracking-[0.12em] text-[#6b73a8] hover:text-[#9aa0c3]">
+                  Raw event (JSON)
+                </summary>
+                <pre className="m-0 mt-2 max-h-[280px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-white/[0.08] bg-[#050514] p-[14px_16px] font-mono text-[12px] text-[#c4c9ec]">
+                  {JSON.stringify(alert.alert, null, 2)}
+                </pre>
+              </details>
+            )}
           </>
         )}
       </div>

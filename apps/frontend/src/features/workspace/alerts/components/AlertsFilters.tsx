@@ -2,21 +2,29 @@ import { Download } from "lucide-react";
 import SearchBar from "@/components/ui/SearchBar";
 import FilterDropdown from "@/components/ui/FilterDropdown";
 import { SEVERITIES, TIME_RANGES } from "../types/alerts.types";
-import type { AlertEntry } from "../types/alerts.types";
+import type { AlertEntry , AlertFiltersResponse } from "../types/alerts.types";
 
 interface Props {
   search: string;
   onSearchChange: (v: string) => void;
+  eventType: string;
+  onEventTypeChange: (v: string) => void;
   severity: string;
   onSeverityChange: (v: string) => void;
   timeMinutes: number | null;
   onTimeChange: (v: number | null) => void;
+  filters?: AlertFiltersResponse;
   items?: AlertEntry[];
 }
 
 export default function AlertsFilters({
-  search, onSearchChange, severity, onSeverityChange, timeMinutes, onTimeChange, items,
+  search, onSearchChange, eventType, onEventTypeChange,
+  severity, onSeverityChange, timeMinutes, onTimeChange, filters, items,
 }: Props) {
+    const typeOptions = [
+    { value: "", label: "All" },
+    ...(filters?.event_types ?? []).map((t) => ({ value: t, label: t })),
+  ];
   const timeOptions = TIME_RANGES.map((t) => ({
     value: t.value === null ? "" : String(t.value),
     label: t.label,
@@ -45,6 +53,13 @@ export default function AlertsFilters({
         onChange={onSearchChange}
         placeholder="Search rule, IP, or rule ID…"
         className="min-w-[220px] flex-1"
+      />
+
+      <FilterDropdown
+        label="Type"
+        value={eventType}
+        options={typeOptions}
+        onChange={onEventTypeChange}
       />
 
       <FilterDropdown
