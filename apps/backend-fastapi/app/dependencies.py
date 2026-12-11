@@ -33,6 +33,10 @@ def evict_user(user_id: str) -> int:
         del _auth_cache[k]
     return len(keys)
 
+def evict_users_of_an_removed_workspace(auth_token: str) -> None:
+    keys = [k for k, (ctx, _) in _auth_cache.items() if ctx.auth_token == auth_token]
+    for k in keys:
+        del _auth_cache[k]
 
 def _cache_set(key: str, ctx: WorkspaceCtx) -> None:
     if len(_auth_cache) >= AUTH_CACHE_MAX_SIZE:
