@@ -3,12 +3,12 @@ import { ChevronDown, LoaderCircle, X } from "lucide-react";
 
 import type {
     InvitationCandidate,
-    InvitationRole,
     CreateInvitationDto,
 } from "../types/workspace-invitations.types";
 
 import UserAvatar from "@/components/ui/UserAvatar";
 import { showToast } from "@/components/ui/toast";
+import type { InvitationRole } from "@/features/global/invitations/types/invitation.types";
 
 type WorkspaceRole = "OWNER" | "SOC_ADMIN";
 
@@ -20,48 +20,52 @@ interface InviteMemberModalProps {
     onSendInvitation: (payload: CreateInvitationDto) => Promise<void>;
 }
 
-function InviteMemberModal({ isOpen, ...props }: InviteMemberModalProps) {
-    return isOpen ? <InviteMemberForm {...props} /> : null;
-}
-
-type SearchResult =
-    | { query: string; status: "searching" }
-    | { query: string; status: "complete"; suggestions: InvitationCandidate[] };
-
-function InviteMemberForm({
+function InviteMemberModal({
+    isOpen,
     workspaceRole,
     onClose,
     onSearchUsers,
     onSendInvitation,
-}: Omit<InviteMemberModalProps, "isOpen">) {
+}: InviteMemberModalProps) {
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedUser, setSelectedUser] = useState<InvitationCandidate | null>(null);
+    const [suggestions, setSuggestions] = useState<InvitationCandidate[]>([]);
     const [selectedRole, setSelectedRole] = useState<InvitationRole>("ANALYST");
     const [message, setMessage] = useState("");
-    const [searchResult, setSearchResult] = useState<SearchResult | null>(null);
+
+    const [isSearching, setIsSearching] = useState(false);
+    const [hasSearched, setHasSearched] = useState(false);
+    const [searchError, setSearchError] = useState("");
+
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const showRoleSelector = workspaceRole === "OWNER";
-    const query = searchQuery.trim();
-    const currentSearch = searchResult?.query === query ? searchResult : null;
-    const isSearching = currentSearch?.status === "searching";
-    const hasSearched = currentSearch?.status === "complete";
-    const suggestions = hasSearched ? currentSearch.suggestions : [];
 
     // Search users with a debounce
     useEffect(() => {
-        if (selectedUser || query.length < 2) return;
+        const query = searchQuery.trim();
+
+        if (!isOpen || selectedUser || query.length < 2) {
+            setSuggestions([]);
+            setIsSearching(false);
+            setHasSearched(false);
+            setSearchError("");
+            return;
+        }
 
         let ignore = false;
 
         const timeoutId = setTimeout(async () => {
-            setSearchResult({ query, status: "searching" });
+            setIsSearching(true);
+            setHasSearched(false);
+            setSearchError("");
 
             try {
-                const suggestions = await onSearchUsers(query);
+                const results = await onSearchUsers(query);
 
                 if (!ignore) {
-                    setSearchResult({ query, status: "complete", suggestions });
+                    setSuggestions(results);
+                    setHasSearched(true);
                 }
             } catch (error) {
                 if (!ignore) {
@@ -69,8 +73,12 @@ function InviteMemberForm({
                         error instanceof Error
                             ? error.message
                             : "Failed to search users.";
-                    setSearchResult(null);
+                    setSearchError(message);
                     showToast.error(message, "invite-search");
+                }
+            } finally {
+                if (!ignore) {
+                    setIsSearching(false);
                 }
             }
         }, 300);
@@ -79,21 +87,37 @@ function InviteMemberForm({
             ignore = true;
             clearTimeout(timeoutId);
         };
-    }, [query, selectedUser, onSearchUsers]);
+    }, [searchQuery, selectedUser, isOpen, onSearchUsers]);
 
-    function handleSearchChange(value: string) {
-        setSearchQuery(value);
-        if (value.trim() !== query) setSearchResult(null);
+    // Reset form when modal closes
+    useEffect(() => {
+        if (!isOpen) {
+            setSearchQuery("");
+            setSelectedUser(null);
+            setSuggestions([]);
+            setSelectedRole("ANALYST");
+            setMessage("");
+            setIsSearching(false);
+            setHasSearched(false);
+            setSearchError("");
+            setIsSubmitting(false);
+        }
+    }, [isOpen]);
+
+    if (!isOpen) {
+        return null;
     }
 
     function handleSelectUser(user: InvitationCandidate) {
         setSelectedUser(user);
         setSearchQuery("");
-        setSearchResult(null);
+        setSuggestions([]);
+        setSearchError("");
     }
 
     function handleRemoveUser() {
         setSelectedUser(null);
+        setSearchQuery("");
     }
 
     async function handleSubmit() {
@@ -219,7 +243,7 @@ function InviteMemberForm({
                                 id="invite-user"
                                 type="text"
                                 value={searchQuery}
-                                onChange={(event) => handleSearchChange(event.target.value)}
+                                onChange={(event) => setSearchQuery(event.target.value)}
                                 placeholder="Enter an email or username..."
                                 autoComplete="off"
                                 className="
@@ -230,7 +254,6 @@ function InviteMemberForm({
                                     placeholder:text-text-faint
                                     transition
                                     focus:border-primary
-                                    focus:ring-4 focus:ring-primary/20
                                 "
                             />
 
@@ -282,10 +305,16 @@ function InviteMemberForm({
                             )}
 
                             {/* Search messages */}
-                            {hasSearched && suggestions.length === 0 && (
-                                <p className="mt-2 text-xs text-text-muted">
-                                    No users found.
-                                </p>
+                            {!isSearching && searchQuery.trim().length >= 2 && (
+                                <>
+                                    {!searchError &&
+                                        hasSearched &&
+                                        suggestions.length === 0 && (
+                                            <p className="mt-2 text-xs text-text-muted">
+                                                No users found.
+                                            </p>
+                                        )}
+                                </>
                             )}
                         </div>
                     )}
@@ -317,12 +346,11 @@ function InviteMemberForm({
                                     text-sm text-text outline-none
                                     transition
                                     focus:border-primary
-                                    focus:ring-4 focus:ring-primary/20
                                     disabled:cursor-not-allowed
                                 "
                             >
                                 <option value="SOC_ADMIN">SOC Admin</option>
-                                <option value="ANALYST">Analyst</option>
+                                <option value="ANALYST">SOC Analyst</option>
                             </select>
 
                             <ChevronDown
@@ -341,7 +369,7 @@ function InviteMemberForm({
                                 text-sm text-role-analyst
                             "
                         >
-                            Analyst
+                            SOC Analyst
                         </div>
                     )}
                 </div>
@@ -377,7 +405,6 @@ function InviteMemberForm({
                             placeholder:text-text-faint
                             transition
                             focus:border-primary
-                            focus:ring-4 focus:ring-primary/20
                             disabled:cursor-not-allowed
                         "
                     />

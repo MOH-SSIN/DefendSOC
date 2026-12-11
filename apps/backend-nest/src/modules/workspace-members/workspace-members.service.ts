@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { INTERNAL_EVENTS } from '../../common/constants/events.constant.js';
@@ -14,10 +14,10 @@ export class WorkspaceMembersService {
 
     private readonly logger = new Logger(WorkspaceMembersService.name);
 
-    /** Best effort: tell FastAPI to forget this user's cached membership. */
-    private async evictMembershipFromFastApi(userId: string) {
+    // tell FastAPI to forget this user's cached membership.
+    async evictMembershipFromFastApi(userId: string) {
         const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://backend-fastapi:8000';
-        const internalSecret = process.env.INTERNAL_WEBHOOK_SECRET;
+        const internalSecret = process.env.INTERNAL_API_SECRET;
 
         try {
             const response = await fetch(`${fastapiUrl}/api/internal/evict-membership`, {
@@ -51,14 +51,11 @@ export class WorkspaceMembersService {
         });
 
         if (!membership) {
-            throw new NotFoundException(
-                `User with ID '${userId}' is not a member of this workspace.`,
-            );
+            throw new NotFoundException('User is not a member of this workspace.');
         }
 
         return membership;
     }
-
 
 	async findAll(workspaceId: string, requesterRole: WorkspaceRole) {
 		const where: Prisma.WorkspaceMemberWhereInput = {
@@ -71,12 +68,11 @@ export class WorkspaceMembersService {
 			};
 		} else if (requesterRole === 'SOC_ADMIN') {
 			where.role = 'ANALYST';
-		} else if (requesterRole === 'ANALYST') {
-			where.role = {
-				in: ['SOC_ADMIN', 'ANALYST'],
-			};
-			where.status = 'ACTIVE';
-		}
+        } else {
+            throw new ForbiddenException(
+                'Only workspace owners and SOC Admins can view the member management list.',
+            );
+        }
 
 		const members = await this.prisma.workspaceMember.findMany({
 			where,
@@ -90,6 +86,7 @@ export class WorkspaceMembersService {
 						id: true,
 						username: true,
 						email: true,
+						avatarUrl: true,
 					},
 				},
 			},
@@ -132,7 +129,7 @@ export class WorkspaceMembersService {
 
         if (targetMember.role === 'OWNER') {
             throw new BadRequestException(
-                'The workspace OWNER cannot be modified.',
+                'The workspace Owner cannot be modified.',
             );
         }
 
@@ -140,20 +137,20 @@ export class WorkspaceMembersService {
 
             if (dto.role !== undefined) {
                 throw new BadRequestException(
-                    'SOC_ADMIN cannot change member roles.',
+                    'SOC Admin cannot change member roles.',
                 );
             }
 
             if (targetMember.role !== 'ANALYST') {
                 throw new BadRequestException(
-                    'SOC_ADMIN can only modify ANALYST members.',
+                    'SOC Admin can only modify Analyst members.',
                 );
             }
         }
 
         if (requesterRole === 'OWNER' && dto.role === 'OWNER') {
             throw new BadRequestException(
-                'You cannot assign the OWNER role to another member.',
+                'You cannot assign the Owner role to another member.',
             );
         }
 
@@ -179,7 +176,7 @@ export class WorkspaceMembersService {
 
             if (existingAdmin) {
                 throw new BadRequestException(
-                    'This workspace already has an active SOC_ADMIN.',
+                    'This workspace already has an active SOC Admin.',
                 );
             }
 
@@ -192,7 +189,7 @@ export class WorkspaceMembersService {
 
             if (pendingAdminInvitation) {
                 throw new BadRequestException(
-                    'A SOC_ADMIN invitation is pending for this workspace. Cancel it first before assigning a SOC_ADMIN.',
+                    'A SOC Admin invitation is pending for this workspace. Cancel it first before assigning a SOC Admin.',
                 );
             }
         }
@@ -217,6 +214,7 @@ export class WorkspaceMembersService {
                                     id: true,
                                     username: true,
                                     email: true,
+                                    avatarUrl: true,
                                 },
                             },
                         },
@@ -310,7 +308,7 @@ export class WorkspaceMembersService {
                 error.code === 'P2002'
             ) {
                 throw new ConflictException(
-                    'This workspace already has an active SOC_ADMIN.',
+                    'This workspace already has an active SOC Admin.',
                 );
             }
             throw error;
@@ -336,7 +334,7 @@ export class WorkspaceMembersService {
 
         if (targetMember.role === 'OWNER') {
             throw new BadRequestException(
-                'The workspace OWNER cannot be removed.',
+                'The workspace Owner cannot be removed.',
             );
         }
 
@@ -345,7 +343,7 @@ export class WorkspaceMembersService {
             targetMember.role !== 'ANALYST'
         ) {
             throw new BadRequestException(
-                'SOC_ADMIN can only remove ANALYST members.',
+                'SOC Admin can only remove Analyst members.',
             );
         }
 

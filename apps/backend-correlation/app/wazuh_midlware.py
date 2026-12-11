@@ -31,7 +31,7 @@ def extract_fields(rec: dict) -> dict:
         "username":   data.get("srcuser") or data.get("dstuser") or data.get("user")
                        or win.get("targetUserName"),
         "event_type": data.get("event_type") or dec,
-        "source":     dec or (rec.get("rule", {}).get("groups") or [None])[0],
+        "source": dec or ((rec.get("rule") or {}).get("groups") or [None])[0],
     }
 
 def strip_nul(value):
@@ -64,8 +64,14 @@ def strip_token(rec: dict) -> None:
 
 
 def store_archive(session, rec, token_id) -> int:
+    rid = rec.get("id")
+    wid = str(rid) if rid is not None else None
+    if wid is not None and session.exec(select(Log.id).where(Log.wazuh_log_id == wid)).first() is not None:
+        return 0
+
     f = extract_fields(rec)
     session.add(Log(
+        wazuh_log_id=wid,
         token_id=token_id,
         agent_id=rec["agent"]["id"],
         event_time=parse_time(rec.get("timestamp")),
@@ -80,8 +86,9 @@ def store_archive(session, rec, token_id) -> int:
 
 
 def store_alert(session, rec, token_id) -> int:
-    wid = str(rec.get("id"))
-    if session.exec(select(Alert.id).where(Alert.wazuh_alert_id == wid)).first() is not None:
+    rid = rec.get("id")
+    wid = str(rid) if rid is not None else None
+    if wid is not None and session.exec(select(Alert.id).where(Alert.wazuh_alert_id == wid)).first() is not None:
         return 0
 
     rule = rec.get("rule") or {}
@@ -116,14 +123,14 @@ def set_cursor(session, name, inode, offset):
     session.add(cur)
 
 
-def token_id_for(session, cache, token_hash):
+def token_id_for(session, cache, token_value):
 
-    if token_hash in cache:
-        return cache[token_hash]
-    tok = session.exec(select(AuthToken).where(AuthToken.token_hash == token_hash)).first()
+    if token_value in cache:
+        return cache[token_value]
+    tok = session.exec(select(AuthToken).where(AuthToken.token == token_value)).first()
     if tok is None:
         return None
-    cache[token_hash] = tok.id
+    cache[token_value] = tok.id
     return tok.id
 
 
@@ -172,9 +179,8 @@ def process(name, token_cache):
                     if token_id is None:
                         skipped += 1          
                     else:
-                        strip_token(rec)
+                        sp = session.begin_nested()
                         try:
-                            sp = session.begin_nested()  
                             stored += handler(session, rec, token_id)
                             sp.commit()
                         except Exception as exc:
@@ -191,7 +197,7 @@ def process(name, token_cache):
 
 def main():
     if len(sys.argv) != 2 or sys.argv[1] not in SOURCES:
-        sys.exit("usage: wazuh_reader.py archives|alerts")
+        sys.exit("usage: wazuh_midlware.py archives|alerts")
     create_db()
     name = sys.argv[1]
     token_cache = {}
@@ -209,3 +215,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    

@@ -1,5 +1,2 @@
-/* ghadi i centralise les exports plus ghadi ifacilite le import
-    ex: import { JwtPayload } from 'src/common/interfaces';
-*/
-
+//facilitates the import of all interfaces from a single file
 export * from './jwt-payload.interface.js'

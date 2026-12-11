@@ -36,15 +36,11 @@ export class GoogleAuthGuard extends AuthGuard('google')
         {
             const receivedState = req.query.state;
             const savedState = req.cookies?.oauth_state;
-
-            // res.clearCookie('oauth_state');
-            // if (!receivedState || receivedState !== savedState)
-            //     throw new UnauthorizedException('Invalid OAuth state');
             
             if (!receivedState || receivedState !== savedState)
             {
                 req.oauthError = 'invalid_state';
-                return true;// hna bach n3awd raj3o page login !!! ila kan state ghalate
+                return true;
             }
             res.clearCookie('oauth_state');
         }
@@ -64,7 +60,7 @@ export class GoogleAuthGuard extends AuthGuard('google')
         return { state: req.oauthState };
     }
 
-    // voila hna ila kan chi error technique wala user anuler ou acessmakin alors kan redirger apers ver slogin via une error 
+    // Handle the result of the authentication process
     handleRequest(err: any, user: any, _info: any, context: ExecutionContext)
     {
         if (err || !user)

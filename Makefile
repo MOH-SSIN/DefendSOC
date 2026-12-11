@@ -4,24 +4,9 @@ NAME = DefendSOC
 
 all: up
 
-# up: wazuh-certs
-# 	@echo "📁 Ensuring persistent data directories exist..."
-# 	mkdir -p $(HOME)/Desktop/Data/nest
-# 	mkdir -p $(HOME)/Desktop/Data/fastapi
-# 	@echo "🚀 Booting up the DefendSOC environment..."
-# 	docker compose up --build -d
-
 up:
 	@echo "🚀 Booting up the DefendSOC environment..."
 	docker compose up --build -d
-
-# Generate Wazuh TLS certs once (indexer <-> manager/filebeat)
-wazuh-certs:
-	@if [ ! -f apps/wazuh-indexer/certs/root-ca.pem ]; then \
-		echo "🔐 Generating Wazuh certificates..."; \
-		docker compose --profile setup run --rm wazuh-certs-generator && \
-		chown -R 1000:1000 apps/wazuh-indexer/certs && chmod 644 apps/wazuh-indexer/certs/*; \
-	fi
 
 # 2. Hybrid Dev Mode (Only Postgres in Docker, run NestJS & Vite on Host)
 up-database:
@@ -65,4 +50,4 @@ clean-repo:
 
 re: fclean up
 
-.PHONY: wazuh-certs all up up-database show-database-logs exec-database logs down clean fclean clean-repo re
+.PHONY: all up up-database show-database-logs exec-database logs down clean fclean clean-repo re

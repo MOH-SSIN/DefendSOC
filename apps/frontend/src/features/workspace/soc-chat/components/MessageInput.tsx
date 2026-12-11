@@ -1,8 +1,7 @@
 import { useRef } from 'react';
 import { Send } from 'lucide-react';
 import Button from '@/components/ui/Button';
-
-const MESSAGE_LIMIT = 4000;
+import { MESSAGE_LIMIT } from '@/lib/chat';
 
 export default function MessageInput({
   recipientLabel,
@@ -22,8 +21,8 @@ export default function MessageInput({
   onBlur: () => void;
 }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const canSend = !disabled && !sending && value.trim().length > 0;
-  const nearLimit = value.length >= MESSAGE_LIMIT - 400;
+  const canSend = !disabled && !sending && value.trim().length > 0 && value.length <= MESSAGE_LIMIT;
+  const nearLimit = value.length >= MESSAGE_LIMIT - 50;
   return (
     <form
       className="shrink-0 border-t border-white/[0.06] bg-[#080c14] px-4 py-4 sm:px-7 sm:py-5"

@@ -1,4 +1,4 @@
-import { useState, type ImgHTMLAttributes, type ReactNode } from "react";
+import { useState, type ImgHTMLAttributes } from "react";
 import { useAuth } from "@/hooks/useAuth";
 
 interface AvatarProps
@@ -10,12 +10,23 @@ interface AvatarProps
 type AvatarImageProps = Pick<
     ImgHTMLAttributes<HTMLImageElement>,
     "alt" | "className" | "referrerPolicy"
-> & { src: string; fallback: ReactNode };
+> & { src?: string | null };
 
-export function AvatarImage({ fallback, ...imageProps }: AvatarImageProps) {
-    const [hasError, setHasError] = useState(false);
+export function AvatarImage({ src, ...imageProps }: AvatarImageProps) {
+    const [failedSrc, setFailedSrc] = useState<string | null>(null);
+    const defaultSrc = `${import.meta.env.BASE_URL}default-avatar.jpg`;
+    const avatarSrc = src?.trim() || defaultSrc;
+    const resolvedSrc = failedSrc === avatarSrc ? defaultSrc : avatarSrc;
 
-    return hasError ? fallback : <img {...imageProps} onError={() => setHasError(true)} />;
+    return (
+        <img
+            {...imageProps}
+            src={resolvedSrc}
+            onError={() => {
+                if (resolvedSrc !== defaultSrc) setFailedSrc(avatarSrc);
+            }}
+        />
+    );
 }
 
 export default function Avatar({
@@ -32,26 +43,17 @@ export default function Avatar({
         md: "h-10 w-10 text-sm",
         lg: "h-12 w-12 text-base",
     };
-    const fallback = (
-        <div className="flex h-full w-full items-center justify-center bg-[#6b34ca] text-[13px] font-bold text-white">
-            <img src={`${import.meta.env.BASE_URL}default-avatar.jpg`} alt="DefendSOC Logo" className="h-full w-full object-cover" />
-        </div>
-    );
 
     return (
         <div
             className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full ${sizeClasses[size]} ${className}`}
         >
-            {user?.avatarUrl ? (
-                <AvatarImage
-                    key={user.avatarUrl}
-                    src={user.avatarUrl}
-                    alt={`${username}'s avatar`}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                    fallback={fallback}
-                />
-            ) : fallback}
+            <AvatarImage
+                src={user?.avatarUrl}
+                alt={username ? `${username}'s avatar` : "Default user avatar"}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+            />
         </div>
     );
 }

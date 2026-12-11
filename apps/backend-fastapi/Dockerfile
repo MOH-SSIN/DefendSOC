@@ -2,17 +2,17 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-COPY common/ /common/
+COPY packages/database-fastapi/ /common/
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-COPY backend-fastapi/requirements.txt .
+COPY apps/backend-fastapi/requirements.txt .
 
 RUN pip install --no-cache-dir --default-timeout=120 --retries 10 /common
 RUN pip install --no-cache-dir --default-timeout=120 --retries 10 -r requirements.txt
 
-COPY backend-fastapi/app/ ./app/
+COPY apps/backend-fastapi/app/ ./app/
 
 EXPOSE 8000
 

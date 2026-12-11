@@ -10,11 +10,12 @@ import { useFriendshipActions } from '@/features/global/dm/hooks/useFriendshipAc
 import { useAuth } from '@/hooks/useAuth';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import type { WorkspaceChatMember } from '../types/chat.types';
+import { getWorkspaceRoleLabel } from '@/features/global/workspaces/utils/workspace-role-label';
 
-const roleMarkers: Record<WorkspaceChatMember['role'], { label: string; ringClass: string }> = {
-  OWNER: { label: 'Owner', ringClass: 'ring-role-owner' },
-  SOC_ADMIN: { label: 'SOC Admin', ringClass: 'ring-role-admin' },
-  ANALYST: { label: 'Analyst', ringClass: 'ring-role-analyst' },
+const roleMarkers: Record<WorkspaceChatMember['role'], { ringClass: string }> = {
+  OWNER: { ringClass: 'ring-role-owner' },
+  SOC_ADMIN: { ringClass: 'ring-role-admin' },
+  ANALYST: { ringClass: 'ring-role-analyst' },
 };
 
 export default function WorkspaceMemberList({
@@ -213,7 +214,7 @@ export default function WorkspaceMemberList({
                   className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
                 >
                   <span
-                    title={`${roleMarker.label} role`}
+                    title={`${getWorkspaceRoleLabel(member.role)} role`}
                     className={`relative shrink-0 rounded-full ring-2 ${roleMarker.ringClass}`}
                   >
                     <UserAvatar operator={member} size="xs" />

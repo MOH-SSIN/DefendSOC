@@ -19,7 +19,7 @@ const roleOptions = [
 	{ label: "All", value: "ALL" },
 	{ label: "SOC Admin", value: "SOC_ADMIN" },
 	{ label: "Owner", value: "OWNER" },
-	{ label: "Analyst", value: "ANALYST" },
+	{ label: "SOC Analyst", value: "ANALYST" },
 ];
 
 function WorkspacesPage() {

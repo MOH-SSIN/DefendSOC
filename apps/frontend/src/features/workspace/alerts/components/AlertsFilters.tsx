@@ -1,14 +1,12 @@
 import { Download } from "lucide-react";
 import SearchBar from "@/components/ui/SearchBar";
 import FilterDropdown from "@/components/ui/FilterDropdown";
-import { ALERT_STATUSES, SEVERITIES, TIME_RANGES } from "../types/alerts.types";
+import { SEVERITIES, TIME_RANGES } from "../types/alerts.types";
 import type { AlertEntry } from "../types/alerts.types";
 
 interface Props {
   search: string;
   onSearchChange: (v: string) => void;
-  status: string;
-  onStatusChange: (v: string) => void;
   severity: string;
   onSeverityChange: (v: string) => void;
   timeMinutes: number | null;
@@ -17,7 +15,7 @@ interface Props {
 }
 
 export default function AlertsFilters({
-  search, onSearchChange, status, onStatusChange, severity, onSeverityChange, timeMinutes, onTimeChange, items,
+  search, onSearchChange, severity, onSeverityChange, timeMinutes, onTimeChange, items,
 }: Props) {
   const timeOptions = TIME_RANGES.map((t) => ({
     value: t.value === null ? "" : String(t.value),
@@ -26,7 +24,7 @@ export default function AlertsFilters({
 
   const handleExport = () => {
     if (!items?.length) return;
-    const q = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+    const q = (v: string) => { let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`;};
     const header = "id,time,level,rule_id,rule,source_ip,status,message";
     const rows = items.map((a) =>
       [a.id, a.event_time ?? "", a.rule_level ?? "", a.rule_id ?? "", a.rule_description ?? "", a.src_ip ?? "", a.status, a.full_log ?? ""]
@@ -45,15 +43,8 @@ export default function AlertsFilters({
       <SearchBar
         value={search}
         onChange={onSearchChange}
-        placeholder="Search alerts, host, IP…"
+        placeholder="Search rule, IP, or rule ID…"
         className="min-w-[220px] flex-1"
-      />
-
-      <FilterDropdown
-        label="Status"
-        value={status}
-        options={ALERT_STATUSES}
-        onChange={onStatusChange}
       />
 
       <FilterDropdown
@@ -62,15 +53,12 @@ export default function AlertsFilters({
         options={SEVERITIES}
         onChange={onSeverityChange}
       />
-
-      <div className="relative inline-block">
-        <FilterDropdown
-          label="Time"
-          value={timeMinutes === null ? "" : String(timeMinutes)}
-          options={timeOptions}
-          onChange={(v) => onTimeChange(v ? Number(v) : null)}
-        />
-      </div>
+      <FilterDropdown
+        label="Time"
+        value={timeMinutes === null ? "" : String(timeMinutes)}
+        options={timeOptions}
+        onChange={(v) => onTimeChange(v ? Number(v) : null)}
+      />
 
       <button
         type="button"

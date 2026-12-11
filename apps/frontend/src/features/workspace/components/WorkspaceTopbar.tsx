@@ -6,6 +6,7 @@ import { ChevronRight, House } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { workspaceNavigation } from "@/features/workspace/navigation/workspace-navigation";
+import { getWorkspaceRoleLabel } from "@/features/global/workspaces/utils/workspace-role-label";
 
 export default function WorkspaceTopbar() {
 	const { user } = useAuth();
@@ -68,7 +69,7 @@ export default function WorkspaceTopbar() {
 						</span>
 
 						<span className="text-[11.5px] font-medium text-text-muted">
-							{role}
+							{getWorkspaceRoleLabel(role)}
 						</span>
 					</div>
 				</Link>

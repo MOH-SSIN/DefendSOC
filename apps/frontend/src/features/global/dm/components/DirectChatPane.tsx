@@ -13,6 +13,7 @@ import TypingIndicator from '@/components/ui/TypingIndicator';
 import Button from '@/components/ui/Button';
 import { showToast } from '@/components/ui/toast';
 import { useSocket } from '@/hooks/useSocket';
+import { MESSAGE_LIMIT } from '@/lib/chat';
 import { dmService } from '../services/friends-dms.service';
 import type {
   ChatMessage,
@@ -241,7 +242,7 @@ export function DirectChatPane({
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     const content = draft.trim();
-    if (!content || !socket || !channelId || !isConnected) return;
+    if (!content || draft.length > MESSAGE_LIMIT || !socket || !channelId || !isConnected) return;
 
     socket.emit('send_message', {
       channelId,
@@ -461,6 +462,7 @@ export function DirectChatPane({
             ref={inputRef}
             type="text"
             aria-label={`Message ${friend.username}`}
+            maxLength={MESSAGE_LIMIT}
             value={draft}
             disabled={!channelId || !isConnected}
             onChange={(e) => handleDraftChange(e.target.value)}
@@ -474,7 +476,7 @@ export function DirectChatPane({
 
           <button
             type="submit"
-            disabled={!draft.trim() || !channelId || !isConnected}
+            disabled={!draft.trim() || draft.length > MESSAGE_LIMIT || !channelId || !isConnected}
             aria-label="Send message"
             title="Send message"
             className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-600 text-white transition-colors enabled:hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 disabled:cursor-not-allowed disabled:bg-slate-800/70 disabled:text-slate-500"
@@ -482,7 +484,14 @@ export function DirectChatPane({
             <Send size={16} aria-hidden="true" />
           </button>
         </div>
-        <p className="mx-auto mt-1.5 max-w-6xl px-1 text-[11px] text-slate-400">Press Enter to send · Never share credentials or classified secrets in chat.</p>
+        <div className="mx-auto mt-1.5 flex max-w-6xl flex-wrap items-center justify-between gap-x-3 px-1 text-[11px] text-slate-400">
+          <p>Press Enter to send · Never share credentials or classified secrets in chat.</p>
+          {draft.length >= MESSAGE_LIMIT - 50 && (
+            <span className={`ml-auto tabular-nums ${draft.length === MESSAGE_LIMIT ? 'text-warning' : ''}`}>
+              {draft.length} / {MESSAGE_LIMIT} characters
+            </span>
+          )}
+        </div>
       </form>
     </section>
   );

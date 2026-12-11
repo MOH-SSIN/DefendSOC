@@ -54,7 +54,7 @@ function toLocalDatetime(iso: string): string {
 }
 
 export default function AlertGlobal() {
-    const { members, slug, name } = useWorkspace();
+    const { members, slug } = useWorkspace();
     const role = members[0].role;
 
     const [rangeIdx, setRangeIdx] = useState(2);
@@ -143,12 +143,10 @@ export default function AlertGlobal() {
     }, [s]);
 
     if (isError) return <DataError title="Failed to load dashboard" message="Could not fetch dashboard statistics. The backend service might be unavailable or your session may have expired." queryKey={["dashboard", slug]} />;
-    if (isPending || !s) return <DataLoader message="Loading dashboard..." rows={3} />;
+    if (isPending || !s) return <DataLoader message="Loading dashboard..." rows={0} />;
 
     return (
         <div className="w-full pt-8">
-            <p className="text-[13px] text-text-faint">{name} / Dashboard</p>
-
             <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div>
                     <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-white">Dashboard</h1>

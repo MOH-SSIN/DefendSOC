@@ -51,7 +51,7 @@ function SignupForm({ onSignupSuccess } : SignupFormProps)
                     }
                 );
 
-                //Informer SignupPage que le compte bli cree
+                //Informer SignupPage que le compte cree
                 onSignupSuccess(normalizedEmail);
             }
             catch(error)

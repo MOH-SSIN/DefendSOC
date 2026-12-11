@@ -51,13 +51,13 @@ write_config() {
 <ossec_config>
   <client>
     <server>
-      <address>100.83.244.125</address>
+      <address>127.0.0.1</address>
       <port>1517</port>
       <protocol>tcp</protocol>
     </server>
     <enrollment>
       <enabled>yes</enabled>
-      <manager_address>100.83.244.125</manager_address>
+      <manager_address>127.0.0.1</manager_address>
       <port>1518</port>
     </enrollment>
   </client>
@@ -65,6 +65,16 @@ write_config() {
   <labels>
     <label key="auth_token">{{AUTH_TOKEN}}</label>
   </labels>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/auth.log</location>
+  </localfile>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/kern.log</location>
+  </localfile>
 </ossec_config>
 CONF
 

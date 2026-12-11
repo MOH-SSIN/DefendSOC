@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -18,7 +17,7 @@ export default function SignupPage()
     const [email, setEmail] = useState("");
     const [isVerified, setIsVerified] = useState(false);
 
-    // Apres la création syl compte
+    // Apres la création de compte
     const handleSignupSuccess = (userEmail: string) => {
         setEmail(userEmail);
         setIsModalOpen(true);

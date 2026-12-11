@@ -21,12 +21,11 @@ export function getAlerts(
 ): Promise<AlertsResponse> {
   return apiFetch<AlertsResponse>(
     `/api/v1/workspace/${slug}/alerts${qs({
-      status: params.status,
       q: params.q,
       severity: params.severity,
       minutes: params.minutes,
-      page: params.page ?? 1,
-      per_page: params.per_page ?? 25,
+      page: params.page,
+      per_page: params.per_page,
     })}`,
   );
 }

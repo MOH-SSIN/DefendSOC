@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 
 import Logo from "@/components/ui/Logo";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function LandingFooter()
 {
+    const { user } = useAuth();
     return (
         <footer className="pt-9 pb-6 sm:pt-11">
             <div className="landing-container">
@@ -95,8 +97,8 @@ export default function LandingFooter()
 
                         <ul className="space-y-2 text-sm text-text-muted">
                             <li>
-                                <Link to="/login" className="hover:text-white">
-                                    Sign in
+                                <Link to={user ? "/workspaces" : "/sign in"} className="hover:text-white">
+                                    {user ? "Go to workspaces" : "Sign in"}
                                 </Link>
                             </li>
                             <li>

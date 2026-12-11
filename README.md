@@ -2,240 +2,424 @@
 
 # DefendSOC
 
+**A collaborative Security Operations Center platform for real-time threat monitoring, incident triage, and team communication.**
+
+[![42 project](https://img.shields.io/badge/42-ft__transcendence-161616)](https://42.fr/)
+[![Stack](https://img.shields.io/badge/stack-React%20%7C%20NestJS%20%7C%20FastAPI-3558c8)](#technical-stack)
+[![Database](https://img.shields.io/badge/database-PostgreSQL-336791)](#database-schema)
+[![Deployment](https://img.shields.io/badge/deployment-Docker%20Compose-2496ED)](#instructions)
+
+> **Project context:** DefendSOC is our team's implementation of the 42 **ft_transcendence** web application project. The selected module plan in the project brief totals **6 major modules + 6 minor modules = 18 proposed points**. The official subject requires **14 validated points**; claimed modules must be demonstrated and accepted during peer evaluation. The score is not an official evaluation result.
+
+![DefendSOC workspace dashboard](apps/frontend/public/Dashbord.png)
+
+## Contents
+
+- [Description](#description)
+- [Features List](#features)
+- [Architecture](#architecture)
+- [Technical stack](#technical-stack)
+- [Instructions](#instructions)
+- [Database schema](#database-schema)
+- [Modules](#42-modules-and-point-breakdown)
+- [Team information](#team-information)
+- [Project management](#project-management)
+- [Individual contributions](#individual-contributions)
+- [Security, limitations and evaluation](#security-limitations-and-evaluation)
+- [Resources and AI usage](#resources-and-ai-usage)
+- [License](#license)
+
 ## Description
 
-DefendSOC is a Security Information and Event Management (SIEM) web application for the 42 `ft_transcendence` project. It brings Wazuh telemetry, alert triage, and team communication into a shared Security Operations Center (SOC) workspace.
+**DefendSOC** is a web-based **Security Information and Event Management (SIEM)** and collaboration platform built for **Security Operations Center (SOC)** teams. In conventional security operations, an analyst may have to jump between a Wazuh console, a log search tool, a database, and a separate messaging application to investigate one incident. DefendSOC consolidates those tasks behind a single HTTPS interface.
 
-- **Security operations** with alert dashboards, searchable logs, severity and time filters, pagination, triage statuses, and CSV export.
-- **Workspace administration** with owners, SOC admins, analysts, invitations, membership management, and an agent setup script.
-- **Collaboration** with real-time channels, private messages, friends, presence, typing, conversation unread counts, and notification history.
-- **Account security** with email verification, password recovery, Google OAuth, and optional TOTP two-factor authentication.
+Each team works inside an isolated **workspace** with role-based permissions. Wazuh agents send security events from authorized machines to the Wazuh Manager; a separate correlation worker ingests and normalizes those events. Analysts explore logs and alerts, investigate severity and trends, update triage status, and discuss findings using built-in channels and direct messages.
 
-![Example workspace dashboard with alert counts and triage metrics](apps/frontend/public/Dashbord.png)
+**Objectives**
+
+1. **Centralize visibility:** aggregate events, alerts, and dashboard metrics from monitored hosts.
+2. **Preserve tenancy:** scope users, workspaces, agents, logs, and alerts to the correct organization.
+3. **Shorten investigation time:** put alert triage, historical search, and team communication together.
+4. **Support live teamwork:** deliver messages, presence, membership updates, and notifications using Socket.IO.
+5. **Demonstrate full-stack engineering:** secure authentication, database modeling, typed APIs, Docker deployment, and multi-user operation.
+
+### Typical incident workflow
+
+1. A Wazuh agent forwards endpoint events to the Wazuh Manager.
+2. The correlation service reads the manager's alert and archive files, tracks file offsets/rotation, and writes normalized records to the SIEM database.
+3. A user signs in and opens an authorized workspace dashboard.
+4. The analyst filters alerts by time, severity, rule group, and investigation status.
+5. The team discusses the finding in a workspace channel or direct message and updates the alert's triage status.
+6. Other authorized users see the updated state through refreshed dashboard data and relevant live notifications.
+
+## Features List
+
+| Area | Capabilities | Primary contributors |
+| --- | --- | --- |
+| Identity and profile | Registration, email OTP verification, login, password reset, Google OAuth 2.0, TOTP 2FA and backup codes, avatar and profile management | `mez-zahi` |
+| Workspaces and RBAC | Workspace create/update/delete, invitations, member management, roles (`OWNER`, `SOC_ADMIN`, `SOC_ANALYST`), permission-driven views | `idahhan` |
+| Real-time collaboration | Workspace channels, workspace DMs, global friend DMs, typing indicators, online presence, unread counts, Socket.IO membership-aware rooms | `bchafi` |
+| Friends and notifications | Friend request/accept/reject/remove, friends roster, persisted notifications, actionable links, socket delivery | `bchafi` |
+| Alerts and incident triage | Rule-group classification, severity filtering, new/investigating/resolved/false-positive triage workflow | `manter`, `ielouarr` |
+| Logs and analytics | Dashboard metrics, timeline/charts, full-text and advanced filters, sorting, pagination, CSV export, periodic refresh | `ielouarr`, `manter` |
+| Ingestion | Wazuh agent collection, correlation worker, inode/offset tracking and workspace token mapping | `manter`, `ielouarr` |
+| UI | Responsive SPA, reusable component system, stateful views, role-aware navigation | `idahhan`, other frontend contributors |
+
+The table describes the capabilities documented in the DefendSOC project brief. For evaluation, each function must be demonstrated against the submitted code and deployment.
+
+### Design system
+
+The application uses Tailwind CSS, a shared color palette, severity colors, Lucide icons, and reusable interface components including Button, Input, Select, Checkbox, Modal, Card, Badge, Table, Tabs, Toast, Avatar, StatCard, Pagination, SidebarNav, DatePicker, and DonutChart. The profile avatar supports a default image when the user has not uploaded one, and the avatar image component supports a fallback when loading fails.
+
+## Architecture
+
+DefendSOC separates the **core collaboration API** from the **security telemetry API**, avoiding coupling normal user activity to the Wazuh ingestion pipeline.
+
+```mermaid
+flowchart TB
+    Client["Browser · React SPA"] -->|HTTPS / Socket.IO| Nginx["nginx · TLS gateway"]
+    Nginx -->|Core API + Socket.IO| Nest["NestJS · Identity / Workspaces / Chat"]
+    Nginx -->|SIEM endpoints| Fast["FastAPI · Logs / Alerts / Dashboard"]
+    Nest --> CoreDB[("PostgreSQL · Core")]
+    Fast --> SiemDB[("PostgreSQL · SIEM")]
+    Nest <-->|"Internal secured REST"| Fast
+    Agents["Authorized machines · Wazuh agents"] --> Manager["Wazuh Manager"]
+    Manager -->|"archives.json / alerts.json"| Worker["Python correlation worker"]
+    Worker --> SiemDB
+```
+
+**Responsibilities:**
+
+- **nginx:** serves one HTTPS entry point and routes browser traffic to the frontend and the relevant APIs.
+- **NestJS:** owns users, sessions, workspace membership, invitations, friendships, chat, Socket.IO rooms, and notifications.
+- **FastAPI:** serves workspace-scoped SIEM queries, alert triage, and dashboard aggregates.
+- **Correlation worker:** incrementally reads Wazuh output, handles file rotation, maps agent labels/tokens to workspaces, and persists telemetry.
+- **Separate PostgreSQL databases:** keep core account/collaboration records separate from higher-volume log and alert records.
+
+## Technical stack
+
+| Layer | Main technologies | Why we use them |
+| --- | --- | --- |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, TanStack Query, Recharts, Socket.IO Client | Responsive SPA, typed features, cached server state, interactive metrics, real-time client updates |
+| Core backend | NestJS, TypeScript, Passport/JWT, Socket.IO | Structured modules and dependency injection for secure user and collaboration workflows |
+| SIEM backend | Python, FastAPI, Pydantic, SQLModel/SQLAlchemy | Dedicated typed endpoints and queries for security events and analytics |
+| Log processing | Wazuh Manager, Python correlation worker | Host event collection, continuous normalization, file cursor tracking |
+| Data | PostgreSQL 16, Prisma ORM, SQLModel | Relational integrity, migrations, JSONB/array telemetry support |
+| Infrastructure | Docker Compose, nginx, TLS/HTTPS | Reproducible multi-service deployment behind a single gateway |
+
+The project brief mentions React 18; the supplied working README describes a newer React-based checkout. Refer to the active `apps/frontend/package.json` and the lockfile for exact installed versions.
 
 ## Instructions
 
 ### Prerequisites
 
-Install Git, OpenSSL, and Docker Engine or Docker Desktop with a Compose plugin that supports `docker compose up --wait`. The images provide Node.js 22, pnpm 12.23.0, Python 3.12, and PostgreSQL 16. Install Node.js and pnpm on the host for hot-reload development.
+- Git and OpenSSL.
+- Docker Desktop or Docker Engine with the Compose v2 plugin; enough RAM/disk for the full Wazuh stack.
+- A recent Chrome browser for evaluation.
+- **Optional for native hot-reload:** Node.js and the pnpm version pinned by the root `package.json` (the provided backend Dockerfile uses Node.js 22 and pnpm 12.23.0).
+- Valid SMTP and Google OAuth credentials **only** when demonstrating those integrations.
 
-### 1. Configure the environment
+> **Never commit `.env`, tokens, passwords, private keys, or exported user/security data.** Start only the services needed for your development task, and use disposable test accounts and data.
 
-```sh
+### 1. Get the source
+
+```bash
 git clone https://github.com/bchafi/DefendSOC.git
 cd DefendSOC
-test -f .env || cp .env.example .env
 ```
 
-Edit the root `.env` before starting Compose. Keep populated environment files local. [Example environment](.env.example)
+If the repository is already cloned, open its existing directory in VS Code. Run `git status` before switching branches or pulling updates; do not discard uncommitted work.
 
-| Settings | Local values and purpose |
+### 2. Configure environment variables
+
+```bash
+cp -n .env.example .env
+```
+
+Review `.env.example` and populate the local `.env` file. The relevant configuration groups are:
+
+| Variable(s) | Purpose |
 | --- | --- |
-| `PG1_PASS` and `PG2_PASS` | Generate a different password for each database with `openssl rand -hex 24`. The example publishes the core and telemetry databases on host ports `5432` and `5433`. |
-| `JWT_SECRET`, `INTERNAL_WEBHOOK_SECRET`, and `TWO_FACTOR_ENCRYPTION_KEY` | Use a distinct `openssl rand -hex 32` value for each. The 2FA key requires 64 hexadecimal characters. |
-| `NODE_ENV`, `FRONTEND_URL`, and `ALLOWED_ORIGINS` | Use `NODE_ENV=production` and `FRONTEND_URL=https://localhost:4433` for local Compose. Include the exact browser origin, with its scheme and port, in the comma-separated allowlist. The HTTP API and Socket.IO share this list. |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, and `EMAIL_APP_PASSWORD` | SMTP credentials for signup verification, password recovery, and email changes. |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`, and `VITE_GOOGLE_AUTH_URL` | Keep the Google variables populated for NestJS startup. The template values support a password-only local demo. For Google sign-in, supply valid credentials and register the exact callback `https://localhost:4433/api/v1/auth/google/callback`. Rebuild the frontend after changing `VITE_GOOGLE_AUTH_URL`. |
+| `UPG_1`, `PG1_PASS`, `PG1_DB`, `PG1_PORT` | Core PostgreSQL credentials and host port |
+| `UPG_2`, `PG2_PASS`, `PG2_DB`, `PG2_PORT` | SIEM PostgreSQL credentials and host port |
+| `JWT_SECRET` | Auth token signing secret |
+| `INTERNAL_API_SECRET` | Authenticated internal service communication |
+| `TWO_FACTOR_ENCRYPTION_KEY` | Encryption material for 2FA secrets |
+| `NODE_ENV`, `FRONTEND_URL`, `ALLOWED_ORIGINS` | Runtime configuration and accepted browser origins |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_APP_PASSWORD` | Email OTP, password reset and account mail |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`, `VITE_GOOGLE_AUTH_URL` | Google OAuth provider and redirect settings |
 
-### 2. Start the production-mode stack
+Generate separate local development secrets as needed:
 
-```sh
-docker compose up --build --wait
-docker compose ps
+```bash
+openssl rand -hex 32  # JWT_SECRET
+openssl rand -hex 32  # INTERNAL_API_SECRET
+openssl rand -hex 32  # TWO_FACTOR_ENCRYPTION_KEY
+openssl rand -hex 24  # One database password
+```
+
+For a local HTTPS Compose deployment, the supplied README documents the frontend at `https://localhost:4433`, with the corresponding exact origin in `ALLOWED_ORIGINS`. Obtain or generate the local TLS certificates required by the project's nginx configuration before starting the complete stack. Review the actual nginx/Docker configuration if your checkout differs.
+
+### 3. Check configuration before running
+
+The Makefile loads the root `.env` file and provides the project commands used below. Confirm that required variables are set and that the configured PostgreSQL host ports do not conflict before starting the stack. Avoid sharing secrets from `.env`.
+
+### 4. Start the application
+
+Use the Makefile target to build and start the full stack in the background:
+
+```bash
+make up
+```
+
+The supplied project README documents these local HTTPS health checks:
+
+```bash
 curl -kfsS https://localhost:4433/api/v1/health
 curl -kfsS https://localhost:4433/api/v1/workspace/health
 ```
 
-Open [DefendSOC on localhost](https://localhost:4433) once Compose reports the services ready. The local gateway uses a self-signed TLS certificate. Port `8080` redirects HTTP to `4433`. NestJS applies Prisma migrations before listening, and the correlation worker initializes the telemetry database. The gateway waits for the frontend and both APIs.
+Then open **https://localhost:4433**. The `-k` flag is for a local self-signed certificate only; do not disable TLS certificate verification in production. Running the full stack requires Wazuh, database, gateway, and application services to be configured correctly. The core backend's Docker start command applies Prisma migrations before serving requests.
 
-Run `docker compose down` to stop the stack while preserving databases, uploads, and Wazuh data in named volumes.
+Stop the containers while retaining named data volumes:
 
-### 3. Set up demo accounts
-
-With SMTP configured, register and verify two accounts in separate browser profiles. For a local demo without SMTP, run the seed once on a fresh disposable database. It creates four verified accounts and prints their demo credentials. [Seed implementation](packages/database-nest/prisma/BaderSeeding.ts)
-
-```sh
-docker compose exec -w /app/packages/database-nest backend-nest pnpm exec tsx prisma/BaderSeeding.ts
+```bash
+make down
 ```
 
-### Evaluation walkthrough
+**Do not run `make fclean` if you need to preserve database data.** That target removes containers, volumes, images, and also runs `docker system prune --volumes`.
 
-1. **Account security.** Log in, change the profile or avatar, and enable TOTP. Use the configured SMTP and Google OAuth providers to demonstrate email verification, password recovery, and Google sign-in.
-2. **Workspaces.** Create a workspace with the first account, invite the second account as an Analyst, and accept the invitation. Compare the role-specific screens and check that removing a membership revokes access.
-3. **Real-time collaboration.** Send messages in `#general-ops` and a workspace DM. Check typing, presence, unread badges, and message history after refreshing. In **Friends & DMs**, accept a friend request and exchange a global DM.
-4. **Telemetry.** Use a workspace with a registered telemetry token and data from an authorized test agent. As a SOC Admin, open an Alerts sidebar badge to see new alerts of that severity. Triage one and check the updated badge. Search and page through logs, filter the dashboard by time and severity, and export a CSV.
-5. **Public pages.** Follow the **Privacy Policy** and **Terms of Service** links in the landing page footer.
+### 5. Core-only / hot-reload development
 
-### Connect a Wazuh agent
+For frontend or NestJS work, you can start only the core database and run the application directly on your machine after setting the host-oriented database URL. The repository's root scripts include `dev:backend`, `dev:frontend` and `db:generate`.
 
-The owner downloads `defendsoc-agent.sh` from the workspace dashboard. The current template includes a fixed manager address. Review the downloaded script and set both manager address fields to the reachable Wazuh deployment before running it on an authorized Linux host with `systemd`. The script installs the agent and backs up its existing configuration before replacing it. It uses host port `1517` for agent traffic and `1518` for enrollment. [Agent template](apps/backend-nest/templates/script.sh) · [Compose ports](docker-compose.yml)
+```bash
+make up-database
+pnpm install --frozen-lockfile
+pnpm db:generate
+```
 
-FastAPI exposes token-management endpoints. The calls that invoke them during workspace creation and deletion are commented out in NestJS. Core workspace and chat features work independently of telemetry. For the analytics demo, use an already provisioned workspace. [Workspace service](apps/backend-nest/src/modules/workspaces/workspaces.service.ts) · [Telemetry access checks](apps/backend-fastapi/app/dependencies.py)
+Set up `DATABASE_URL` for the host-side Prisma client using `localhost` and the configured `PG1_PORT`; the Docker network hostname `database-nest` works **inside containers**, not directly on macOS. Set local `NODE_ENV`, `FRONTEND_URL` and `ALLOWED_ORIGINS` accordingly. Review existing Prisma migrations before applying them to your own database.
+
+Run in **two terminals**:
+
+```bash
+pnpm dev:backend
+```
+
+```bash
+pnpm dev:frontend
+```
+
+The supplied README documents the Vite development app at `http://localhost:5173` and NestJS on port `3166`. Telemetry screens also need the SIEM API and an appropriately provisioned Wazuh data source.
+
+### 6. Basic verification and demonstration
+
+1. Register and verify a user, log in, edit a profile, and test avatar fallback.
+2. Enable TOTP, review backup-code recovery, and test Google OAuth only with configured credentials.
+3. Create a workspace, invite another account, change a member role, and verify tenant isolation.
+4. Open two browser sessions and test workspace channel chat, DMs, typing, presence, and unread notifications.
+5. Use a test Wazuh agent to populate a workspace's authorized security logs and investigate an alert.
+6. Test log filters, pagination, dashboard date ranges, and CSV export.
+7. Verify accessible **Privacy Policy** and **Terms of Service** pages and inspect the browser console for warnings/errors.
 
 ### Troubleshooting
 
-| Symptom | What to check |
+| Symptom | Check |
 | --- | --- |
-| Sign-in returns `502` | Run `docker compose ps` and `docker compose logs --tail=100 backend-nest nginx`. If Prisma reports `P3015`, inspect the migration directories for missing `migration.sql` files. Restore required SQL from version control and clear any empty leftover directory before rebuilding. Keep applied migrations and database volumes intact. |
-| Login works but chat cannot connect | Match `ALLOWED_ORIGINS` to the browser origin, including the scheme and port. Check the `/socket.io/` request and the NestJS logs. |
-| Google rejects the callback | Match `GOOGLE_CALLBACK_URL` to the provider’s authorized redirect URI. Rebuild the frontend if `VITE_GOOGLE_AUTH_URL` changed. |
-| Logs or dashboard data fail to load | Run `docker compose logs --tail=100 backend-fastapi backend-correlation`. Check workspace telemetry registration, agent reachability, and the signed-in user's role. |
-
-### Verification
-
-Production checks exercised both HTTPS health routes and the Google redirect. An isolated Compose run also verified a successful password login, a `Secure` and `HttpOnly` session cookie, access to the authenticated profile and Socket.IO, and continued access after replacing the NestJS container. Complete provider-dependent and telemetry demonstrations in the configured evaluation environment.
-
-### Additional browser support
-
-Firefox and Safari are the two browsers selected for this optional one-point minor. The checks below ran against a production build over HTTPS with disposable users and synthetic telemetry on December 11, 2026.
-
-| Browser | Platform | Evidence |
-| --- | --- | --- |
-| Chrome 158.0.8127.108 | macOS, baseline | Password login and session after reload, workspace search, dashboard and alert details, log search and CSV download, two-session live channel delivery, and desktop and compact navigation. |
-| Firefox ESR 153.9.0 | Debian ARM64 | Password login and session after reload, profile avatar, workspace search, dashboard and alert details, log search and CSV download, channel sending and history after reload, and desktop and compact navigation. |
-| Safari 27.2 | macOS | Native Safari verification is pending. Safari WebDriver requires the local **Allow remote automation** setting. |
-| Playwright WebKit 27.2 | macOS, Safari engine coverage | Passed the same checks as Chrome, including live channel delivery and CSV download. |
-
-For the live evaluation, open the same HTTPS origin in Chrome, Firefox, and Safari. Use an owner account and a SOC Admin account in a workspace with a public channel and registered telemetry. Use the same viewport sizes and data in each browser.
-
-1. Sign in, reload, and verify the default avatar on a nested workspace route. Search for the workspace and open its dashboard.
-2. Send a message from Firefox and confirm it arrives in Safari without a refresh. Reply in Safari and check that both messages remain after a reload.
-3. Open the Critical badge, use the alert title to inspect its details, and change the status. Confirm the count of new alerts updates. Search Logs and open the exported CSV in both browsers.
-4. Repeat the account security, workspace and invitation actions, private messaging, and notification actions in the [evaluation walkthrough](#evaluation-walkthrough). Run signup, recovery, and Google sign-in with configured providers.
-5. Compare navigation, table scrolling, keyboard focus, and the chat composer at regular and compact widths. The Chrome and WebKit runs used widths of 1,360 and 720 CSS pixels.
-
-Tailwind CSS v4 sets a baseline of Firefox 128 and Safari 16.4. These versions are framework requirements. The table lists the versions actually exercised. The test stack used a self-signed certificate accepted by the isolated test clients. Use a trusted HTTPS certificate for a deployment demo. [Tailwind browser requirements](https://tailwindcss.com/docs/compatibility) · [Safari WebDriver setup](https://developer.apple.com/documentation/safari-developer-tools/macos-enabling-webdriver) · [Playwright browser builds](https://playwright.dev/docs/browsers)
-
-### Hot-reload development
-
-Set `NODE_ENV=development` and `FRONTEND_URL=http://localhost:5173` in the root `.env`, and include `http://localhost:5173` in `ALLOWED_ORIGINS`. Set `DATABASE_URL` to the core database's host connection string in both the root `.env` and `packages/database-nest/.env`. Use your configured `PG1_PORT` and PostgreSQL credentials. [Prisma environment example](packages/database-nest/.env.example)
-
-```sh
-docker compose up -d database-nest
-pnpm install --frozen-lockfile
-pnpm db:generate
-pnpm --filter database-nest exec prisma migrate deploy
-```
-
-Run `pnpm dev:backend` and `pnpm dev:frontend` in separate terminals and open [http://localhost:5173](http://localhost:5173). Vite proxies core API requests and Socket.IO to port `3166` and analytics requests to port `8000`. Use the full Compose setup for the Wazuh telemetry workflow.
-
-```sh
-pnpm --filter frontend lint
-pnpm --filter backend-nest lint
-pnpm --filter frontend build
-pnpm --filter backend-nest build
-```
-
-## Technical stack
-
-| Layer | Technology and purpose |
-| --- | --- |
-| Web application | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, and Recharts for responsive screens, cached requests, and interactive charts |
-| Core API | NestJS 12, Passport, Prisma 6, and Socket.IO for accounts, workspace permissions, collaboration, and real-time rooms |
-| Telemetry API | Python 3.12, FastAPI, SQLModel, and SQLAlchemy for workspace-scoped logs, alerts, and dashboard statistics |
-| Collection | Wazuh Manager collects events. A separate Python worker reads archives and alerts incrementally using persisted file offsets. |
-| Storage | Two PostgreSQL 16 databases keep account and workspace data separate from indexed telemetry and JSONB events. |
-| Gateway | Nginx and TLS provide one browser origin for the SPA, both REST APIs, and Socket.IO. Docker Compose starts the stack. |
-
-```mermaid
-flowchart LR
-    Browser --> Gateway["Nginx HTTPS gateway"]
-    Gateway --> Web["React frontend"]
-    Gateway --> Core["NestJS core"]
-    Gateway --> Telemetry["FastAPI telemetry"]
-    Core --> CoreDB[("Core PostgreSQL")]
-    Telemetry -->|Validate session and workspace access| Core
-    Telemetry --> DataDB[("Telemetry PostgreSQL")]
-    Wazuh["Wazuh Manager"] --> Reader["Correlation worker"]
-    Reader --> DataDB
-```
-
-Nginx routes core requests under `/api/v1/` and `/socket.io/` to NestJS. The more specific `/api/v1/workspace/` prefix goes to FastAPI. Docker DNS lets the gateway refresh a service address after a container replacement. FastAPI asks NestJS to verify workspace access before querying telemetry. The correlation worker reads Wazuh archives and alerts and stores events associated with registered tokens. [Gateway routes](apps/nginx/nginx.conf) · [Compose services](docker-compose.yml) · [Correlation worker](apps/backend-correlation/app/wazuh_midlware.py)
+| Docker daemon unavailable | Start Docker Desktop, then run `make up`. |
+| PostgreSQL host-port conflict | Check `PG1_PORT`/`PG2_PORT` and stop any host service already using those ports. |
+| NestJS health route fails | Run `make logs` to inspect service output, or `make show-nestDB-logs` to inspect core database logs; check Prisma migrations and environment. |
+| Browser sees `502` | Run `make logs` to inspect the gateway and backend service output. |
+| WebSocket connection blocked | Check Socket.IO route, browser origin in `ALLOWED_ORIGINS`, authentication, and gateway logs. |
+| Empty dashboard | Confirm Wazuh agent reachability, workspace token mapping, and correlation/FastAPI logs. |
+| OAuth/OTP fails | Check provider redirect settings and SMTP configuration without printing sensitive values. |
 
 ## Database schema
 
-| Database | Models and relationships |
+DefendSOC uses **two PostgreSQL databases** with ORM-managed models. The overview below describes the architecture and relationships rather than reproducing every migration.
+
+### Core database — Prisma
+
+```mermaid
+erDiagram
+    User ||--o{ WorkspaceMember : joins
+    Workspace ||--o{ WorkspaceMember : contains
+    Workspace ||--o{ Invitation : invites
+    User ||--o{ Invitation : receives
+    Workspace ||--o{ Channel : owns
+    Channel ||--o{ ChannelMember : includes
+    User ||--o{ ChannelMember : participates
+    Channel ||--o{ Message : stores
+    User ||--o{ Message : sends
+    User ||--o{ Notification : receives
+    User ||--o{ Friendship : requests_or_receives
+    User ||--o{ RevokedToken : owns
+    User ||--o{ TwoFactorBackupCode : owns
+```
+
+| Model | Representative fields and purpose |
 | --- | --- |
-| Core | `User` has unique email and username. `RevokedToken` and `TwoFactorBackupCode` reference users. |
-| Core | `Workspace` stores a unique slug and telemetry token. `WorkspaceMember` is unique per user and workspace and stores role and status. `Invitation` links a workspace, sender, and invited user. |
-| Core | `Friendship` links a sender and receiver and stores the request status. `Channel` can belong to a workspace. `ChannelMember` links users and channels with read cursors. `Message` links sender and channel and is indexed for chronological history. |
-| Core | `Notification` stores the recipient, event type, message, read status, and optional workspace or invitation relationships. |
-| Telemetry | `AuthToken` scopes `Log` and `Alert` records. Telemetry rows use numeric IDs, timestamps, indexed normalized fields, and JSONB payloads. `FileCursor` stores the file inode and byte offset. |
+| `User` | UUID identifier, unique email/username, profile and authentication attributes |
+| `Workspace` | UUID, unique slug, workspace configuration, telemetry/agent linkage |
+| `WorkspaceMember` | User + workspace references, role, membership status; uniqueness per membership |
+| `Invitation` | Workspace, sender/recipient, status and timestamps |
+| `Channel` / `ChannelMember` | Workspace or direct conversation context, membership and read progress |
+| `Message` | Sender, channel, content, creation timestamp; chronological history |
+| `Friendship` | Requester, recipient, request state |
+| `Notification` | Recipient, notification type, linked context, read state |
+| `RevokedToken` / `TwoFactorBackupCode` | Session revocation and one-time account recovery data |
 
-Core application records use UUID strings for primary keys. [Prisma schema](packages/database-nest/prisma/schema.prisma) · [Prisma migrations](packages/database-nest/prisma/migrations) · [Telemetry models](apps/common/common/models.py)
+See [`packages/database-nest/prisma/schema.prisma`](packages/database-nest/prisma/schema.prisma) and the migration directory for exact current keys, types, constraints, and indexes.
 
-## Features
+### SIEM database - SQLModel / SQLAlchemy
 
-| Feature | Behavior | Contributors |
-| --- | --- | --- |
-| Accounts | Signup, login, email verification and recovery, Google OAuth, 2FA, editable profiles, and avatars | mez-zahi, bchafi |
-| Workspaces | Workspace lifecycle, invitations, role management, member status, and agent setup | idahhan, ielouarr, bchafi |
-| SOC chat | Public workspace channels, workspace DMs, paginated history, presence, typing, and unread counts | bchafi |
-| Friends and DMs | User search and profiles, friend request lifecycle, accepted-friend direct messages, and previews | bchafi, mez-zahi |
-| Notifications | Live delivery, history, unread state, deep links, and single or batch actions for workspace and social events | bchafi, idahhan |
-| Wazuh and alerts | Workspace-scoped collection, triage, false-positive handling, and sidebar counts for new alerts by rule level | manter, ielouarr, bchafi |
-| Analytics and search | Dashboard timeline, severity and date filters, log search, server-side pagination, and CSV exports | ielouarr, manter |
-| Request protection | Per-route HTTP rate limits, session validation, authenticated WebSocket rooms, and workspace membership checks | mez-zahi, idahhan, bchafi |
+```mermaid
+erDiagram
+    AuthToken ||--o{ Log : scopes
+    AuthToken ||--o{ Alert : scopes
 
-Owners manage workspace settings and agent setup. Owners and SOC Admins manage eligible members, invitations, and public chat channels. SOC Admins and Analysts can read logs and alerts. SOC Admins can also change an alert's status. [Workspace role permissions](apps/frontend/src/features/workspace/navigation/role-permissions.ts)
+    AuthToken {
+        BIGINT id PK
+        TEXT token UK
+        TIMESTAMPTZ created_at
+    }
+    Log {
+        BIGINT id PK
+        BIGINT token_id FK
+        TEXT agent_id
+        TIMESTAMPTZ event_time
+        TEXT decoder
+        TEXT location
+        TEXT full_log
+        TEXT source
+        TEXT event_type
+        TEXT src_ip
+        TEXT dst_ip
+        TEXT username
+        JSONB event
+        TIMESTAMPTZ received_at
+    }
+    Alert {
+        BIGINT id PK
+        TEXT wazuh_alert_id UK
+        BIGINT token_id FK
+        TEXT agent_id
+        TEXT rule_id
+        SMALLINT rule_level
+        TEXT rule_description
+        TEXT_ARRAY rule_groups
+        TIMESTAMPTZ event_time
+        TEXT full_log
+        TEXT src_ip
+        TEXT event_type
+        TEXT status
+        JSONB alert
+        TIMESTAMPTZ received_at
+    }
+    FileCursor {
+        TEXT name PK
+        BIGINT file_inode
+        BIGINT file_offset
+        TIMESTAMPTZ updated_at
+    }
+```
 
-### DefendSOC design system
+`AuthToken` has a one-to-many relationship with `Log` and `Alert` through their `token_id` foreign keys; deleting a token cascades to its logs and alerts. `FileCursor` is an independent table with no foreign key to `AuthToken` or the event tables. It records the source file position used by the Wazuh reader.
 
-The frontend uses Inter Variable, Lucide icons, and a shared Tailwind palette with dark workspace surfaces, role colors, and severity colors. SOC Chat, Members, Invitations, and Notifications reuse buttons, badges, avatars, user avatars, dialogs, filter dropdowns, search bars, loaders, error states, and typing indicators. [Theme](apps/frontend/src/index.css) · [Shared UI](apps/frontend/src/components/ui)
+| Model | Key fields and types |
+| --- | --- |
+| `AuthToken` | `id` BIGINT primary key; `token` unique TEXT; `created_at` timezone-aware timestamp. |
+| `Log` | `id` BIGINT primary key; `token_id` BIGINT foreign key; `agent_id` TEXT; optional event time, decoder, location, full log, source, event type, IP addresses, and username; `event` JSONB; `received_at` timezone-aware timestamp. |
+| `Alert` | `id` BIGINT primary key; `wazuh_alert_id` unique TEXT; `token_id` BIGINT foreign key; `agent_id` TEXT; optional rule ID, SMALLINT rule level, rule description, TEXT array of rule groups, event time, full log, source IP, and event type; status TEXT; `alert` JSONB; `received_at` timezone-aware timestamp. |
+| `FileCursor` | `name` TEXT primary key; `file_inode` and `file_offset` BIGINT; `updated_at` timezone-aware timestamp. No foreign keys. |
+
+See the current models in [`packages/database-fastapi/common/models.py`](packages/database-fastapi/common/models.py). The NestJS core database and this SIEM database are separate; workspace authorization is validated through the NestJS service rather than a cross-database foreign key.
 
 ## Modules
 
-The full bonus target is **19 points** under the v21.2 subject. This submission plan lists **7 majors (14 points) and 5 minors (5 points)**. Peer evaluation awards points based on each working demonstration. The table identifies the known gaps to address before presenting those modules.
+The **DefendSOC project brief** selects the following modules under the **ft_transcendence v21.2** subject. **Major = 2 points; minor = 1 point**. The brief marks the selected modules complete, but the actual score depends on a live, successful defense.
 
-**Additional browser support** is a one-point alternative to a planned minor once the complete Firefox and native Safari walkthrough passes. [Browser evidence and demo steps](#additional-browser-support)
+| Category | Module | Type | Points | Implementation / evaluation evidence | Contributors |
+| --- | --- | --- | ---: | --- | --- |
+| Web | Framework for frontend and backend | Major | 2 | React SPA, NestJS core, FastAPI SIEM; show working full-stack flows | All five |
+| Web | Real-time features | Major | 2 | Socket.IO messaging, presence, typing, unread badges, membership updates, disconnect handling | `bchafi` |
+| Web | User interaction | Major | 2 | Profiles, friend list/request lifecycle, user-to-user messaging | `bchafi`, `mez-zahi` |
+| User Management | Standard user management and authentication | Major | 2 | Signup/login, profile and avatar management, friend presence | `mez-zahi`, `bchafi` |
+| User Management | Organization system | Major | 2 | Workspace lifecycle, member actions, scoped access | `idahhan` |
+| Data and Analytics | Advanced analytics dashboard | Major | 2 | Live statistics, charts, date filters, export | `ielouarr` |
+| Web | ORM for the database | Minor | 1 | Prisma schema/migrations and SQLModel telemetry models | All five |
+| Web | Notification system for creation/update/deletion actions | Minor | 1 | Stored and delivered workspace/social change notifications and actionable links | `bchafi` |
+| Web | Custom-made design system | Minor | 1 | Palette, typography, Lucide icons, 16 described reusable components | `idahhan`, frontend contributors |
+| Web | Advanced search, sorting, filtering and pagination | Minor | 1 | Logs/alerts/members views and exported filter parity | `ielouarr`, `manter`, `idahhan` |
+| User Management | OAuth 2.0 | Minor | 1 | Google OAuth login with Passport and configured callback | `mez-zahi` |
+| User Management | Complete 2FA | Minor | 1 | TOTP enrollment, login verification and backup recovery | `mez-zahi` |
+| **Total** | **6 major + 6 minor** | | **18** | **Subject threshold: 14 validated points** | |
 
-| Category | Module | Points | Implementation and demo | Contributors |
-| --- | --- | ---: | --- | --- |
-| Web | Frontend and backend frameworks | 2 | React/Vite application, NestJS core API, and FastAPI telemetry API | All five |
-| Web | Real-time features | 2 | Two-browser chat, presence, typing, room updates, and reconnection over Socket.IO | bchafi |
-| Web | User interaction | 2 | Directory profiles, friend lifecycle, and live DMs | bchafi, mez-zahi |
-| User Management | Standard accounts and authentication | 2 | Account lifecycle, profile updates, avatars, and friend presence | mez-zahi, bchafi |
-| User Management | Organization system | 2 | Create, edit, delete, and work within workspaces with role-based membership | idahhan, bchafi |
-| DevOps | Backend microservices | 2 | Separate NestJS, FastAPI, and correlation processes with independent responsibilities, private REST contracts, and two databases | All five |
-| Data and Analytics | Analytics dashboard | 2 | Interactive charts, date and severity filters, periodic queries, and CSV export. The live-update demonstration still needs a rolling time window and a provisioned telemetry workspace. | ielouarr, manter |
-| Web | ORM | 1 | Prisma and SQLModel map the two databases and their relationships | All five |
-| Web | Custom design system | 1 | Shared palette, typography, icons, and at least ten reusable UI components | idahhan, bchafi, mez-zahi, ielouarr |
-| Web | Advanced search | 1 | Search, filters, and pagination on Logs. Results have a fixed order in this checkout. The sorting criterion remains pending. | ielouarr, manter |
-| User Management | Remote OAuth 2.0 | 1 | Google login using Passport and a configured OAuth provider | mez-zahi |
-| User Management | 2FA | 1 | TOTP enrollment and login with eight single-use backup codes | mez-zahi |
+**Why these modules?** The major modules cover DefendSOC's full-stack SOC workflows, concurrent analyst interactions, secure user accounts, organization isolation, and data visualization. The minor modules make the same experience usable and secure: structured data access, actionable notifications, consistent UI, meaningful search, delegated sign-in, and stronger account security. This combination addresses both incident investigation and day-to-day multi-user collaboration.
 
 ## Team information
 
-| 42 login | Role | Responsibilities |
+Roles are those recorded in the team's DefendSOC brief; all five members contribute as developers.
+
+| 42 login | Assigned role(s) | Responsibilities |
 | --- | --- | --- |
-| manter | Product Owner and Developer | Alert workflow, Wazuh deployment, and correlation |
-| bchafi | Product Manager and Developer | Feature integration and reviews, chat, friends, and notifications |
-| ielouarr | Technical Lead and Developer | SIEM API and analytics, agent setup, and security reviews |
-| idahhan | Developer | Visual identity, workspace administration, invitations, and role-based pages |
-| mez-zahi | Developer | Identity, authentication, profiles, and account security |
+| `manter` | **Product Owner**, Developer | Alert pipeline and triage, Wazuh Manager deployment/maintenance, correlation processing |
+| `bchafi` | **Product Manager**, Developer | Team coordination/integration, Socket.IO, channels, DMs, friends, presence and notifications |
+| `ielouarr` | **Technical Lead**, Developer | FastAPI SIEM, analytics UI, agent provisioning, security reviews and integration decisions |
+| `idahhan` | Developer | UI/design system, workspace CRUD, role-based access, invitations and member management |
+| `mez-zahi` | Developer | Signup/login, verification and recovery, Google OAuth, 2FA, JWT sessions and throttling |
 
 ## Project management
 
-The team split implementation by feature area, used Discord for everyday coordination, and met live to track progress and resolve blockers. Feature branches and pull requests documented changes, testing, and integration into `main`. [PR template](.github/pull_request_template.md)
+The work is split by responsibility boundaries and integrated through shared contracts and feature branches:
+
+- **Planning:** feature-based task distribution, issue/backlog tracking, coordination on dependencies (auth → workspace access → collaboration → telemetry display).
+- **Team communication:** Discord and live coordination sessions, with GitHub discussions and pull requests for code-level feedback.
+- **Development workflow:** short-lived feature branches, meaningful Git commits, PR review, testing and integration into `main`.
+- **Integration points:** JWT/session contracts between auth and Socket.IO; membership events between workspace management and room authorization; workspace-scoped telemetry tokens across NestJS, FastAPI and ingestion.
+- **Quality gates:** run lint/build/tests, exercise role/tenant boundaries, test multi-user concurrency, and review Docker/HTTPS behavior before defense.
 
 ## Individual contributions
 
-| Member | Contributions and challenges |
-| --- | --- |
-| manter | Configured Wazuh Manager and developed the Wazuh event reader and alerts pipeline. Implemented alert listing, triage, status tracking, and false-positive handling. [Telemetry PR](https://github.com/bchafi/DefendSOC/pull/71) |
-| bchafi | Built room-based Socket.IO chat, workspace channels and DMs, global friends and DMs, presence, unread badges, and notifications. Coordinated integration and used persisted history and authenticated rooms for recovery and access control. [Collaboration PR](https://github.com/bchafi/DefendSOC/pull/74) |
-| ielouarr | Built FastAPI dashboard and log endpoints, Recharts, date filters, exports, and agent provisioning. Stabilized dashboard query inputs and reviewed role enforcement across merged changes. [Analytics PR](https://github.com/bchafi/DefendSOC/pull/76) |
-| idahhan | Designed the shared visual identity and built workspace CRUD, invitations, and member management. Added permission-driven navigation and handled access being revoked during a session. [Workspace PR](https://github.com/bchafi/DefendSOC/pull/68) |
-| mez-zahi | Built registration, email OTP, password recovery, Google OAuth, TOTP, backup codes, and JWT session revocation. Aligned client and API validation and added throttling for sensitive authentication endpoints. [Auth PR](https://github.com/bchafi/DefendSOC/pull/75) |
+| Contributor | Components delivered / responsibilities | Engineering challenge addressed |
+| --- | --- | --- |
+| `manter` | Wazuh deployment, correlation and alert categorization, triage/false-positive flow | Reliable collection from heterogeneous hosts and conversion into actionable alerts |
+| `bchafi` | Chat gateway, workspace/public channels and DMs, global friends, presence, typing, notifications/unread state | Secure multi-user broadcasts, persistence, reconnection and revoking room access on membership changes |
+| `ielouarr` | FastAPI query endpoints, charting, search/date filters, CSV export, agent setup scripts and security review | Fast workspace-scoped analytics and integration between telemetry and browser dashboards |
+| `idahhan` | Visual system, workspace lifecycle, invitations, roles and member UI | Consistent permission-aware workspace operations and membership state transitions |
+| `mez-zahi` | OTP email, JWT authentication and session checks, OAuth, TOTP, backup codes and account recovery | Secure identity lifecycle, provider integration, throttling and account recovery |
 
-## Resources
+These descriptions are based on the team's project brief, not a line-by-line authorship audit. Preserve the Git history and be ready to explain and demonstrate each person's actual changes.
 
-- Application frameworks and real-time transport. [React](https://react.dev/learn) · [NestJS](https://docs.nestjs.com/) · [FastAPI](https://fastapi.tiangolo.com/) · [Socket.IO](https://socket.io/docs/v4/)
-- Storage, deployment, and collection. [Prisma ORM](https://www.prisma.io/docs/orm) · [Docker Compose](https://docs.docker.com/compose/) · [Wazuh](https://documentation.wazuh.com/current/)
-- Project and evaluation references. The team brief `DefendSOC.pdf` provides the product scope. The 42 subject `en.subject.pdf` v21.2 defines the evaluation criteria. [42 subject checklist](Readme_img/Projet.md) · [Collaboration flows](Readme_img/Readme.md)
+## Resources and AI usage
 
-AI assistance was used to compare the implementation with the 42 subject, draft and check documentation, debug frontend builds and route loading, and assist with collaboration UI, API rate limiting, session hardening, telemetry provisioning, and verification across the React, NestJS, and FastAPI code.
+### Official documentation and learning references
+
+- [42 School](https://42.fr/) — curriculum context; see the provided **ft_transcendence, version 21.2** subject for grading and README rules.
+- [React](https://react.dev/learn), [Vite](https://vite.dev/guide/), [Tailwind CSS](https://tailwindcss.com/docs) — frontend architecture and styling.
+- [NestJS](https://docs.nestjs.com/), [Socket.IO](https://socket.io/docs/v4/), [Passport](https://www.passportjs.org/) — core API, authentication and real-time collaboration.
+- [FastAPI](https://fastapi.tiangolo.com/), [SQLModel](https://sqlmodel.tiangolo.com/), [SQLAlchemy](https://docs.sqlalchemy.org/) — SIEM endpoints and data modeling.
+- [Prisma ORM](https://www.prisma.io/docs/orm), [PostgreSQL](https://www.postgresql.org/docs/) — relational schemas, migrations and queries.
+- [Docker Compose](https://docs.docker.com/compose/), [nginx](https://nginx.org/en/docs/), [Wazuh](https://documentation.wazuh.com/current/) — deployment, proxying and threat collection.
+
+### Use of AI tools
+
+AI tools supported design exploration, technical investigation, and documentation. They were used as assistants; the team reviewed suggestions and decided what to adapt or use.
+
+| Task | How AI was used | Project areas affected |
+|---|---|---|
+| UI design exploration | Generated interface mockups and layout ideas to explore information hierarchy, dashboard cards, navigation, and reusable visual patterns. The team treated these as references and adapted the chosen ideas into the implemented interface. | Landing page, workspace views, SOC dashboard, and the shared React/Tailwind visual system. |
+| Technical investigation | Helped explain architecture and investigate configuration or integration questions, including Prisma setup and how frontend features connect to backend services. It also suggested debugging approaches and review points. | NestJS authentication and workspace APIs, Prisma/database configuration, FastAPI/SQLModel telemetry services, Wazuh processing, and Socket.IO collaboration. |
+| Review and verification planning | Suggested potential edge cases and manual scenarios for reviewing behavior. These suggestions were used as prompts for the team, not as evidence that a feature works. | Authentication and recovery flows, workspace membership and roles, multi-user chat, and SIEM log/alert views. |
+| Documentation | Helped organize and edit project explanations and compare README content with the subject's documentation requirements. | Root README, setup guidance, architecture overview, and database documentation. |
+
+AI-generated mockups and technical suggestions were not treated as final implementation. The team reviewed the material against the project, chose what was useful, and remains responsible for validating the resulting UI and behavior.
 
 ## License
 
-DefendSOC is available under the [MIT License](LICENSE).
+DefendSOC is provided under the repository's [MIT License](LICENSE).
+
+---
+
+**DefendSOC** · 42 School · `ft_transcendence` · *Monitor together. Investigate faster.*

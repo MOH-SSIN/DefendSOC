@@ -24,10 +24,9 @@ interface AuthProviderProps
 
 export function AuthProvider( {children }: AuthProviderProps)
 {
-	//etat global dyl USer
+
 	const [user, setUser] = useState<User | null>(null);
 
-	//verification initiale dyl session
 	const [isLoading, setIsLoading] = useState(true);
 
 	useEffect(() => {
@@ -46,8 +45,7 @@ export function AuthProvider( {children }: AuthProviderProps)
 					setSessionExpiredHandler(null);
 				};
 	}, [user]);
-
-	//si une session existe au demarrage(montage)
+	
 	useEffect(() => {
 
 		const restoreSession = async () => {
@@ -68,7 +66,7 @@ export function AuthProvider( {children }: AuthProviderProps)
 		void restoreSession();
 	}, []);
 
-	//wach si user est connecté
+
 	const isAuthenticated = user !== null;
 
 	// Connexion
@@ -83,7 +81,7 @@ export function AuthProvider( {children }: AuthProviderProps)
 		}
         else
 		{
-            // Le login nécessite une vérification 2FA
+			//2fa
             setUser(null);
         }
 

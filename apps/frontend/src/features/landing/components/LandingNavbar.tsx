@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Logo from "@/components/ui/Logo";
+import { useAuth } from "@/hooks/useAuth";
 
 const sections = [
     { href: "#how", label: "How it works" },
@@ -10,6 +11,7 @@ const sections = [
 const navLinkClass = "inline-flex min-h-10 items-center rounded-sm text-sm font-medium transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-light";
 
 export default function LandingNavbar() {
+    const { user } = useAuth();
     return (
         <header className="sticky top-0 z-50 border-b border-border bg-page/95 backdrop-blur-md">
             <div className="landing-container grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[4rem_auto] items-center gap-x-3 lg:grid-cols-[1fr_auto_1fr] lg:grid-rows-[4.25rem]">
@@ -31,8 +33,11 @@ export default function LandingNavbar() {
                 </nav>
 
                 <div className="col-start-2 row-start-1 flex items-center gap-3 sm:gap-5 lg:col-start-3 lg:justify-self-end">
-                    <Link to="/login" className={`${navLinkClass} whitespace-nowrap text-text-secondary`}>
-                        Sign in
+                    <Link
+                        to={user ? "/workspaces" : "/login"}
+                        className={`${navLinkClass} whitespace-nowrap text-text-secondary`}
+                    >
+                        {user ? "Go to workspaces" : "Sign in"}
                     </Link>
                     <Link
                         to="/signup"

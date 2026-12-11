@@ -13,13 +13,11 @@ volumes:
     name: wazuh_alerts_volume
   wazuh-archives:
     name: wazuh_archives_volume
-  wazuh-indexer-data:
-    name: wazuh_indexer_data
   uploads_nest:
     name: defendsoc_uploads_nest
 
 services:
-  # --- API GATEWAY ---
+
   nginx:
     build:
       context: .
@@ -41,7 +39,6 @@ services:
       frontend:
         condition: service_healthy
 
-  # --- PLANE A: CORE (NestJS) ---
   database-nest:
     image: postgres:16-alpine
     container_name: defendsoc-db-nest
@@ -68,17 +65,17 @@ services:
       DATABASE_URL: postgresql://${UPG_1}:${PG1_PASS}@database-nest:5432/${PG1_DB}
       JWT_SECRET: ${JWT_SECRET}
       NODE_ENV: ${NODE_ENV}
-      INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET}
       TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY}
       BACKEND_FASTAPI_URL: http://backend-fastapi:8000
 
-      # Email configuration
+
       EMAIL_HOST: ${EMAIL_HOST}
       EMAIL_PORT: ${EMAIL_PORT}
       EMAIL_USER: ${EMAIL_USER}
       EMAIL_APP_PASSWORD: ${EMAIL_APP_PASSWORD}
 
-      # Google OAuth
+
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
@@ -116,7 +113,6 @@ services:
     depends_on:
       - backend-nest
 
-  # --- PLANE B: SIEM & CORRELATION (FastAPI) ---
   database-fastapi:
     image: postgres:16-alpine
     container_name: defendsoc-db
@@ -137,16 +133,15 @@ services:
 
   backend-fastapi:
     build:
-      context: ./apps
-      dockerfile: backend-fastapi/Dockerfile
+      context: .
+      dockerfile: apps/backend-fastapi/Dockerfile
     container_name: defendsoc-backend-fastapi
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}
       JWT_SECRET: ${JWT_SECRET}
-      INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET}
       NESTJS_BACKEND_URL: http://backend-nest:3166
-      INTERNAL_API_SECRET: ${INTERNAL_WEBHOOK_SECRET}
     networks:
       - defendsoc-network
     healthcheck:
@@ -160,14 +155,14 @@ services:
 
   backend-correlation:
     build:
-      context: ./apps
-      dockerfile: backend-correlation/Dockerfile
+      context: .
+      dockerfile: apps/backend-correlation/Dockerfile
     container_name: defendsoc-correlation
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://${UPG_2}:${PG2_PASS}@database-fastapi:5432/${PG2_DB}
       JWT_SECRET: ${JWT_SECRET}
-      INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET}
     volumes:
       - wazuh-alerts:/wazuh-logs/alerts:ro
       - wazuh-archives:/wazuh-logs/archives:ro

@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import OTPInput from "./OTPInput";
 import ResendOTP from "./ResendOTP";
@@ -14,20 +13,27 @@ interface VerificationModalProps
     onResend: () => Promise<void>;
 }
 
-export default function VerificationModal({ isOpen, ...props }: VerificationModalProps) {
-    return isOpen ? <VerificationForm key={props.email} {...props} /> : null;
-}
-
-function VerificationForm(
+export default function VerificationModal(
     {
+        isOpen,
         email,
         onClose,
         onVerify,
         onResend,
-    }: Omit<VerificationModalProps, "isOpen">)
+    }: VerificationModalProps) 
 {
     const [code, setCode] = useState("");
     const [isLoading, setIsLoading] = useState(false);
+
+    useEffect(() => {
+        if (isOpen)
+            {
+                setCode("");
+            }
+        }, [isOpen, email]);
+
+    if (!isOpen)
+        return null;
 
     const handleVerify = async () => {
         if (isLoading)
@@ -69,7 +75,7 @@ function VerificationForm(
             className="fixed inset-0 z-50 flex items-center justify-center
                 bg-black/70 px-4 backdrop-blur-sm"
             onClick={() => {
-                if (!isLoading)//eviter de fermer okina une verification.
+                if (!isLoading)
                     onClose();
             }}
         >

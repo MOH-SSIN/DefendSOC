@@ -1,4 +1,4 @@
-// Same rules as the backend DTOs (signup, reset password, change password, profile)
+// faire le meme ergle pour  (signup, reset password, change password, profile)
 export function getUsernameError(username: string): string | null
 {
     if (username.length < 3 || username.length > 20)

@@ -1,6 +1,5 @@
 import type { WorkspaceRole } from "@/features/global/workspaces/types/workspace.types";
-
-export type InvitationRole = "SOC_ADMIN" | "ANALYST";
+import type { InvitationRole } from "@/features/global/invitations/types/invitation.types";
 
 export interface InvitationCandidate {
     id: string;

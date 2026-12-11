@@ -7,10 +7,13 @@ import {
     Query,
     Body,
     Patch,
+    Delete,
+    Res,
 
     UseInterceptors,
     UploadedFile,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { UsersService } from './users.service.js'
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import {CurrentUser} from '../../common/decorators/current-user.decorator.js'
@@ -33,6 +36,28 @@ export class UsersController
     async getMe(@CurrentUser('userId') userId: string)
     {
         return this.userService.findById(userId);
+    }
+
+    @Delete('me')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 3, ttl: 60 * 60_000, getTracker: byUser } })
+    async deleteMyAccount(
+        @CurrentUser('userId') userId: string,
+        @Res({ passthrough: true }) res: Response,
+    ) {
+        const result = await this.userService.deleteAccount(userId);
+
+        const cookieOptions = {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax' as const,
+            path: '/',
+        };
+
+        res.clearCookie('access_token', cookieOptions);
+        res.clearCookie('two_factor_token', cookieOptions);
+
+        return result;
     }
 
     @Patch('profile')
@@ -62,7 +87,6 @@ export class UsersController
         return this.userService.updatePassword(userId, dto);
     }
 
-    //kan verifier password actuel, enregistre pendingEmail et envoie OTP code
     @Patch('email')
     @UseGuards(ThrottlerGuard)
     @Throttle({ default: { limit: 3, ttl: 15 * 60_000, getTracker: byUser } })
@@ -74,7 +98,7 @@ export class UsersController
         return this.userService.updateEmail(userId, dto);
     }
 
-    //kan verifier OTP code et confirme le changement d'email
+
     @Patch('email/verify')
     @UseGuards(ThrottlerGuard)
     @Throttle({ default: { limit: 5, ttl: 15 * 60_000, getTracker: byUser } })
@@ -92,8 +116,9 @@ export class UsersController
     async search(
         @Query('search') query: string
     )
-{
-        if (!query || query.trim() === '') {
+    {
+        if (!query || query.trim() === '')
+        {
             return [];
         }
         return await this.userService.searchUsers(query);

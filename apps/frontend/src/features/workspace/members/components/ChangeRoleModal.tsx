@@ -81,7 +81,7 @@ function ChangeRoleModal({
                         "
                     >
                         <option value="SOC_ADMIN">SOC Admin</option>
-                        <option value="ANALYST">Analyst</option>
+                        <option value="ANALYST">SOC Analyst</option>
                     </select>
                 </div>
 

@@ -6,7 +6,6 @@ import { JwtPayloadDecoded } from '../../../common/interfaces/index.js';
 import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 
-//hade fichier(qui represente le stategy) indique a Passport comment lire et valider le token :
 @Injectable()
 export class  JwtStrategy extends PassportStrategy(Strategy)
 {
@@ -27,7 +26,6 @@ export class  JwtStrategy extends PassportStrategy(Strategy)
         });
     }
 
-    //voila une fois token valide cette methode appelee auto
     async validate(payload: JwtPayloadDecoded)
     {
         if (payload.purpose === '2fa')
@@ -54,8 +52,3 @@ export class  JwtStrategy extends PassportStrategy(Strategy)
         };
     }
 }
-
-/*
-    Pour l'instant, le changement concerne uniquement la lecture du JWT.
-    Nous traiterons ensuite le logout pour révoquer le token et effacer le cookie.
-*/

@@ -28,7 +28,6 @@ export default function AlertRow({
       className="cursor-pointer transition-colors hover:bg-white/[0.03]"
       onClick={() => onSelect(alert.id)}
     >
-      {/* Severity (with the left accent bar that distinguishes Alerts from Logs) */}
       <td className={`${cell} pl-0 pr-[18px]`}>
         <div className="flex items-stretch">
           <span className={`mr-3 w-1 rounded-full ${sev.bar}`} />
@@ -38,7 +37,6 @@ export default function AlertRow({
         </div>
       </td>
 
-      {/* Alert name + host */}
       <td className={`${cell} px-[18px]`}>
         <div className="flex items-center gap-3">
           <ShieldAlert size={18} className="shrink-0 text-[#ff5c8a]" />
@@ -54,25 +52,17 @@ export default function AlertRow({
         </div>
       </td>
 
-      {/* Source IP */}
       <td className={`${cell} whitespace-nowrap px-[18px]`}>
         <span className="rounded-md bg-white/5 px-2 py-[3px] font-mono text-[12.5px] text-[#c4c9ec]">
           {alert.src_ip ?? "—"}
         </span>
       </td>
 
-      {/* Events (v1: the alert is a single event; real counts come with correlation) */}
-      <td className={`${cell} whitespace-nowrap px-[18px] text-sm text-[#c4c9ec]`}>
-        <b className="text-white">1</b> <span className="text-[#6b73a8]">event</span>
-      </td>
-
-      {/* Last seen */}
       <td className={`${cell} whitespace-nowrap px-[18px] font-mono text-[12.5px] text-[#c4c9ec]`}>
         {time}
         <small className="block text-[11.5px] text-[#6b73a8]">{date}</small>
       </td>
 
-      {/* Status */}
       <td className={`${cell} whitespace-nowrap px-[18px]`}>
         <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-[3px] text-[12px] font-semibold capitalize ${statusStyle(alert.status)}`}>
           <span className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -80,7 +70,6 @@ export default function AlertRow({
         </span>
       </td>
 
-      {/* Open chevron (opens the modal, unlike Logs' inline expand) */}
       <td className={`${cell} px-[18px]`}>
         <ChevronRight size={16} className="text-[#6b73a8]" />
       </td>

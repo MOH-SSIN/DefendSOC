@@ -1,10 +1,10 @@
-
 import { useEffect, useState } from "react";
 import { X, CalendarDays, UserRound, Mail } from "lucide-react";
 
 import { showToast } from "@/components/ui/toast";
 import { getWorkspaceDetails } from "../services/workspace.service";
 import type { WorkspaceDetails, WorkspaceRole } from "../types/workspace.types";
+import { getWorkspaceRoleLabel } from "../utils/workspace-role-label";
 
 interface WorkspaceDetailsModalProps {
 	workspaceId: string;
@@ -116,7 +116,7 @@ function WorkspaceDetailsModal({
 							<span
 								className={`inline-block rounded-full border px-[11px] py-1 text-[11px] font-bold tracking-[0.08em] ${roleBadge[role]}`}
 							>
-								{role}
+								{getWorkspaceRoleLabel(role)}
 							</span>
 						)}
 

@@ -24,7 +24,7 @@ function useDebounce(value: string, ms: number): string {
 }
 
 export default function LogDetailsPage() {
-    const { slug, name } = useWorkspace();
+    const { slug } = useWorkspace();
 
     const [search, setSearch] = useState("");
     const [eventType, setEventType] = useState("");
@@ -83,7 +83,7 @@ export default function LogDetailsPage() {
 
     const handleExport = useCallback(() => {
         if (!data?.items.length) return;
-        const q = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+        const q = (v: string) => { let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`;};
         const header = "id,timestamp,source,event_type,src_ip,dst_ip,username,message";
         const rows = data.items.map((l) =>
             [l.id, l.event_time ?? "", l.source ?? "", l.event_type ?? "", l.src_ip ?? "", l.dst_ip ?? "", l.username ?? "", l.full_log ?? ""]
@@ -102,8 +102,6 @@ export default function LogDetailsPage() {
 
     return (
         <div className="w-full pt-8">
-            <p className="text-[13px] text-text-faint">{name} / Logs</p>
-
             <div className="flex items-center gap-[14px] flex-wrap">
                 <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-white">
                     Logs
@@ -137,7 +135,7 @@ export default function LogDetailsPage() {
             />
 
             {isPending && !data ? (
-                <DataLoader message="Loading logs..." rows={5} />
+                <DataLoader message="Loading logs..." rows={10} />
             ) : data ? (
                 <LogsTable
                     logs={data.items}

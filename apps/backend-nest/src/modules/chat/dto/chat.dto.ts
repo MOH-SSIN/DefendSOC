@@ -39,7 +39,7 @@ export class SendMessageInChannelDto {
 
   @IsString()
   @IsNotEmpty()
-  @MaxLength(4000, { message: 'Message cannot exceed 4000 characters.' })
+  @MaxLength(500, { message: 'Message cannot exceed 500 characters.' })
   content!: string;
 }
 

@@ -2,12 +2,15 @@ import type {
 	WorkspaceRole,
 } from "@/features/global/workspaces/types/workspace.types";
 
-export type WorkspaceMemberStatus = "ACTIVE" | "DISABLED";
+import type {
+	WorkspaceMemberStatus,
+} from "@/features/global/workspaces/types/workspace.types";
 
 export interface WorkspaceMemberUser {
 	id: string;
 	username: string;
 	email: string;
+	avatarUrl: string | null;
 }
 
 export interface WorkspaceMember {

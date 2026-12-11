@@ -8,10 +8,10 @@ export class InternalSecretGuard implements CanActivate
 
     constructor(configService: ConfigService)
     {
-        this.secret = configService.getOrThrow<string>('INTERNAL_WEBHOOK_SECRET');
+        this.secret = configService.getOrThrow<string>('INTERNAL_API_SECRET');
 
         if (!this.secret)
-            throw new Error('INTERNAL_WEBHOOK_SECRET must not be empty');
+            throw new Error('INTERNAL_API_SECRET must not be empty');
     }
 
     canActivate(context: ExecutionContext): boolean

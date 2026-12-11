@@ -95,7 +95,7 @@ export default function WorkspaceSidebar({ isNotificationsOpen }: { isNotificati
 									strokeWidth={1.7}
 									className="shrink-0"
 								/>
-
+	
 								<span className="max-[860px]:hidden">
 									{item.label}
 								</span>

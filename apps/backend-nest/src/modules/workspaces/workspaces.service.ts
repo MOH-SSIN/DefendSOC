@@ -36,23 +36,23 @@ export class WorkspacesService {
         return randomBytes(32).toString('hex');
     }
 
-    private async sendTokenToFastApi(_authToken: string) {
-        const _fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://backend-fastapi:8000';
-        const internalSecret = process.env.INTERNAL_WEBHOOK_SECRET;
+    private async sendTokenToFastApi(authToken: string) {
+        const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://backend-fastapi:8000';
+        const internalSecret = process.env.INTERNAL_API_SECRET;
 
         if (!internalSecret) {
-            throw new InternalServerErrorException('INTERNAL_WEBHOOK_SECRET is not configured.');
+            throw new InternalServerErrorException('INTERNAL_API_SECRET is not configured.');
         }
 
         try {
-            const response = await fetch(`${_fastapiUrl}/api/internal/auth-token`, {
+            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'authorization': 'Bearer ' + internalSecret,
                 },
                 body: JSON.stringify({
-                    authToken: _authToken,
+                    authToken: authToken,
                 }),
             });
 
@@ -65,23 +65,23 @@ export class WorkspacesService {
         }
     }
 
-    private async removeTokenFromFastApi(_authToken: string) {
-        const _fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://backend-fastapi:8000';
-        const internalSecret = process.env.INTERNAL_WEBHOOK_SECRET;
+    private async removeTokenFromFastApi(authToken: string) {
+        const fastapiUrl = process.env.BACKEND_FASTAPI_URL || 'http://backend-fastapi:8000';
+        const internalSecret = process.env.INTERNAL_API_SECRET;
 
         if (!internalSecret) {
-            throw new InternalServerErrorException('INTERNAL_WEBHOOK_SECRET is not configured.');
+            throw new InternalServerErrorException('INTERNAL_API_SECRET is not configured.');
         }
 
         try {
-            const response = await fetch(`${_fastapiUrl}/api/internal/auth-token`, {
+            const response = await fetch(`${fastapiUrl}/api/internal/auth-token`, {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
                     'authorization': 'Bearer ' + internalSecret,
                 },
                 body: JSON.stringify({
-                    authToken: _authToken,
+                    authToken: authToken,
                 }),
             });
 
@@ -219,7 +219,7 @@ export class WorkspacesService {
         });
 
         if (!workspace) {
-            throw new NotFoundException(`Workspace with ID '${workspaceId}' not found.`);
+            throw new NotFoundException(`Workspace not found.`);
         }
 
         return {
@@ -242,7 +242,7 @@ export class WorkspacesService {
 
         if (!existingWorkspace) {
             throw new NotFoundException(
-                `Workspace with ID '${workspaceId}' not found.`,
+                `Workspace not found.`,
             );
         }
 
@@ -301,7 +301,7 @@ export class WorkspacesService {
                 error.code === 'P2025'
             ) {
                 throw new NotFoundException(
-                    `Workspace with ID '${workspaceId}' not found.`,
+                    `Workspace not found.`,
                 );
             }
             
@@ -312,6 +312,20 @@ export class WorkspacesService {
             message: 'Workspace deleted successfully',
             id: workspaceId,
         };
+    }
+
+    async removeAllOwnedByUser(userId: string): Promise<void>
+    {
+        const workspaces = await this.prisma.workspace.findMany(
+            {
+                where: { ownerId: userId },
+                select: { id: true },
+            });
+
+        for (const workspace of workspaces)
+        {
+            await this.remove(workspace.id);
+        }
     }
 
 

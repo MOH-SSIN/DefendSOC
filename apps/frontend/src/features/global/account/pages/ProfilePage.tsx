@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 import Button from '@/components/ui/Button';
-import UserAvatar from '@/components/ui/UserAvatar';
 import WorkspaceRoleBadge from '@/features/workspace/components/WorkspaceRoleBadge';
 import { useAuth } from '@/hooks/useAuth';
 import { getWorkspaces } from '../../workspaces/services/workspace.service';
+import Avatar from '@/components/ui/Avatar';
 
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -35,7 +35,7 @@ export default function ProfilePage() {
       </header>
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="flex items-center gap-4 border-b border-border bg-card-alt px-5 py-6 sm:px-7">
-          <UserAvatar operator={user} size="lg" />
+          <Avatar size="lg" className="w-16 h-16" />
           <div className="min-w-0">
             <h2 className="text-xl font-semibold [overflow-wrap:anywhere]">{user.username}</h2>
             <p className="mt-1 text-sm text-text-muted [overflow-wrap:anywhere]">{user.email}</p>
@@ -49,17 +49,17 @@ export default function ProfilePage() {
           <h2 className="mb-2 font-semibold">Workspace roles</h2>
           {isPending ? <p role="status" className="text-sm text-text-muted">Loading workspaces…</p>
             : isError ? <Button variant="secondary" onClick={() => void refetch()}>Retry loading workspaces</Button>
-            : memberships.length === 0 ? <p className="text-sm text-text-muted">No active workspace memberships.</p>
-            : (
-              <ul className="divide-y divide-border">
-                {memberships.map(({ id, name, slug, members }) => (
-                  <li key={id} className="flex items-center justify-between gap-3 py-2">
-                    <Link to={`/workspaces/${encodeURIComponent(slug)}/dashboard`} className="min-w-0 truncate text-sm text-text-secondary hover:underline">{name}</Link>
-                    <WorkspaceRoleBadge role={members[0].role} />
-                  </li>
-                ))}
-              </ul>
-            )}
+              : memberships.length === 0 ? <p className="text-sm text-text-muted">No active workspace memberships.</p>
+                : (
+                  <ul className="divide-y divide-border">
+                    {memberships.map(({ id, name, slug, members }) => (
+                      <li key={id} className="flex items-center justify-between gap-3 py-2">
+                        <Link to={`/workspaces/${encodeURIComponent(slug)}/dashboard`} className="min-w-0 truncate text-sm text-text-secondary hover:underline">{name}</Link>
+                        <WorkspaceRoleBadge role={members[0].role} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
         </section>
       </div>
     </article>

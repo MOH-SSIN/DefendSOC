@@ -8,14 +8,14 @@ import { corsOriginCallback } from './common/utils/allowed-origins.js';
 import { ChatIoAdapter } from './common/adapters/chat-io.adapter.js';
 import { WsJwtGuard } from './common/guards/ws-jwt.guard.js';
 
-async function bootstrap() {
-	// const app = await NestFactory.create(AppModule);
+async function bootstrap()
+{
 	const app = await NestFactory.create<NestExpressApplication>(
 		AppModule);
 
-  app.enableShutdownHooks();
+	app.enableShutdownHooks();
 
-  app.setGlobalPrefix('api/v1');
+	app.setGlobalPrefix('api/v1');
 
 	// Expose uploaded avatars through HTTP
 	app.useStaticAssets(
@@ -39,7 +39,7 @@ async function bootstrap() {
 	// trust proxy for rate limiting
 	app.set('trust proxy', 1);
 
-  app.disable('x-powered-by');
+	app.disable('x-powered-by');
 
 	// Use the same explicit origin allowlist for HTTP and Socket.IO.
 	app.enableCors({

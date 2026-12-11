@@ -1,8 +1,6 @@
 import type { WorkspaceMember } from "../types/members.types";
-import Badge from "@/components/ui/Badge";
-import WorkspaceRoleBadge from "@/features/workspace/components/WorkspaceRoleBadge";
-import ViewProfileButton from "@/features/global/components/ViewProfileButton";
-import { useWorkspace } from "@/hooks/useWorkspace";
+import { getWorkspaceRoleLabel } from "@/features/global/workspaces/utils/workspace-role-label";
+import UserAvatar from "@/components/ui/UserAvatar";
 import MemberActions from "./MemberActions";
 
 interface MemberRowProps {
@@ -22,45 +20,61 @@ function MemberRow({
     onChangeRole,
     disabled = false,
 }: MemberRowProps) {
-    const workspace = useWorkspace();
+
+    const roleStyles = {
+        OWNER: "text-role-owner",
+        SOC_ADMIN: "text-role-admin",
+        ANALYST: "text-role-analyst",
+    };
+
     const isActive = member.status === "ACTIVE";
 
     return (
         <tr className="border-b border-white/[0.06] transition-colors hover:bg-white/[0.02]">
             {/* Member */}
             <td className="px-[22px] py-4">
-                <div className="flex flex-col gap-1">
-                    <ViewProfileButton
-                        profile={member.user}
-                        workspace={{ name: workspace.name, role: showRole ? member.role : undefined }}
-                        className="w-fit text-left text-sm font-semibold text-text hover:underline"
-                    >
-                        {member.user.username}
-                    </ViewProfileButton>
+                <div className="flex items-center gap-3">
+                    <UserAvatar operator={member.user} size="sm" />
+                    <div className="flex min-w-0 flex-col gap-1">
+                        <span className="truncate text-sm font-semibold text-text">
+                            {member.user.username}
+                        </span>
 
-                    <span className="text-[13px] text-text-muted">
-                        {member.user.email}
-                    </span>
+                        <span className="truncate text-[13px] text-text-muted">
+                            {member.user.email}
+                        </span>
+                    </div>
                 </div>
             </td>
 
             {/* Role: OWNER view only */}
             {showRole && (
                 <td className="px-[22px] py-4">
-                    <WorkspaceRoleBadge role={member.role} />
+                    <span
+                        className={`text-sm font-semibold ${roleStyles[member.role]}`}
+                    >
+                        {getWorkspaceRoleLabel(member.role)}
+                    </span>
                 </td>
             )}
 
             {/* Status */}
             <td className="px-[22px] py-4">
-                <Badge tone={isActive ? "success" : "neutral"}>
+                <div className="flex items-center gap-2">
                     <span
-                        className="size-1.5 rounded-full bg-current"
-                        aria-hidden="true"
+                        className={`h-[7px] w-[7px] rounded-full ${
+                            isActive ? "bg-success" : "bg-text-muted"
+                        }`}
                     />
 
-                    {isActive ? "Active" : "Disabled"}
-                </Badge>
+                    <span
+                        className={`text-sm ${
+                            isActive ? "text-success" : "text-text-muted"
+                        }`}
+                    >
+                        {isActive ? "Active" : "Disabled"}
+                    </span>
+                </div>
             </td>
 
             {/* Actions */}

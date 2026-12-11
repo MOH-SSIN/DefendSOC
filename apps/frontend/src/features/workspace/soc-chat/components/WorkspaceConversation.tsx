@@ -4,6 +4,7 @@ import { Hash, Loader2, LockKeyhole } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { showToast } from '@/components/ui/toast';
 import UserAvatar from '@/components/ui/UserAvatar';
+import TypingIndicator from '@/components/ui/TypingIndicator';
 import ViewProfileButton from '@/features/global/components/ViewProfileButton';
 import WorkspaceRoleBadge from '@/features/workspace/components/WorkspaceRoleBadge';
 import { useSocket } from '@/hooks/useSocket';
@@ -367,21 +368,13 @@ export default function WorkspaceConversation({
       )}
       {!data && !isPending && <div className="flex-1" aria-hidden="true" />}
       <div
-        role="status"
         className={isTyping
-          ? 'flex min-h-9 shrink-0 items-center gap-3 overflow-hidden px-6 sm:px-10'
+          ? 'shrink-0 bg-[#080c14] px-4 py-2 sm:px-7'
           : 'sr-only'}
       >
-        {isTyping && (
-          <>
-            <span className="truncate text-xs text-slate-500">{typingLabel}</span>
-            <span className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
-              <span className="size-1.5 rounded-full bg-cyan-400 motion-safe:animate-bounce [animation-delay:-0.2s]" />
-              <span className="size-1.5 rounded-full bg-cyan-400/80 motion-safe:animate-bounce [animation-delay:-0.1s]" />
-              <span className="size-1.5 rounded-full bg-cyan-400/60 motion-safe:animate-bounce" />
-            </span>
-          </>
-        )}
+        <div className="mx-auto w-full max-w-6xl">
+          <TypingIndicator label={isTyping ? typingLabel : null} />
+        </div>
       </div>
       <MessageInput
         recipientLabel={recipientLabel}
