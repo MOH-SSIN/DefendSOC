@@ -1,11 +1,8 @@
-import { useState } from "react";
-import SearchBar from "@/components/ui/SearchBar";
+import GlobalUserSearch from "./GlobalUserSearch";
 import ProfileDropdown from "./ProfileDropdown";
 import { NotificationBell } from "../notifications/components/NotificationBell";
 
 export default function GlobalTopbar() {
-    const [searchQuery, setSearchQuery] = useState("");
-
     return (
         <header
             className="
@@ -14,13 +11,7 @@ export default function GlobalTopbar() {
                 border-border backdrop-blur-xl max-[860px]:px-4
             "
         >
-            <SearchBar
-                value={searchQuery}
-                onChange={setSearchQuery}
-                placeholder="Search users by email or username"
-                aria-label="Search users"
-                className="max-w-[420px] flex-1 !bg-card px-[14px]"
-            />
+            <GlobalUserSearch />
 
             <div className="ml-auto flex shrink-0 items-center gap-[14px]">
                 <NotificationBell />

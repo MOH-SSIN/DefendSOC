@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   DefaultValuePipe,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -12,6 +13,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
@@ -23,7 +25,7 @@ import {
 } from './dto/chat.dto.js';
 
 @Controller('chat')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, ThrottlerGuard)
 export class ChatController {
   constructor(private readonly chatService: ChatService) {}
 
@@ -50,6 +52,18 @@ export class ChatController {
       dto.name,
     );
     return { success: true, channel };
+  }
+
+  @Delete('workspaces/:workspaceId/channels/:channelId')
+  @UseGuards(WorkspaceRolesGuard)
+  @Roles('OWNER', 'SOC_ADMIN')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteWorkspaceChannel(
+    @CurrentUser('userId') userId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('channelId', ParseUUIDPipe) channelId: string,
+  ) {
+    await this.chatService.deleteWorkspaceChannel(workspaceId, userId, channelId);
   }
 
   @Get('workspaces/:workspaceId/members')

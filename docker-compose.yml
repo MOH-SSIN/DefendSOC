@@ -7,10 +7,10 @@ volumes:
     name: pg_data_nest
   pg_data_fastapi:
     name: defendsoc_pg_data_fastapi
-  wazuh-alerts:
-    name: wazuh_alerts_volume
   defendsoc_sec_data:
     name: defendsoc_sec_data
+  wazuh-alerts:
+    name: wazuh_alerts_volume
   wazuh-archives:
     name: wazuh_archives_volume
   uploads_nest:
@@ -32,9 +32,12 @@ services:
     networks:
       - defendsoc-network
     depends_on:
-      - backend-nest
-      - backend-fastapi
-      - backend-correlation
+      backend-nest:
+        condition: service_healthy
+      backend-fastapi:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
 
   database-nest:
     image: postgres:16-alpine
@@ -44,10 +47,6 @@ services:
       POSTGRES_USER: ${UPG_1}
       POSTGRES_PASSWORD: ${PG1_PASS}
       POSTGRES_DB: ${PG1_DB}
-    ports:
-      - "${PG1_PORT:-5432}:5432"
-    volumes:
-      - pg_data_nest:/var/lib/postgresql/data
     networks:
       - defendsoc-network
     healthcheck:
@@ -81,12 +80,17 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
       FRONTEND_URL: ${FRONTEND_URL}
-      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:5173,https://localhost}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:5173,https://localhost:4433}"
 
     volumes:
       - uploads_nest:/app/apps/backend-nest/uploads
     networks:
       - defendsoc-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3166/api/v1/health').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     depends_on:
       database-nest:
         condition: service_healthy
@@ -101,6 +105,11 @@ services:
     restart: unless-stopped
     networks:
       - defendsoc-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     depends_on:
       - backend-nest
 
@@ -135,6 +144,11 @@ services:
       NESTJS_BACKEND_URL: http://backend-nest:3166
     networks:
       - defendsoc-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/workspace/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     depends_on:
       database-fastapi:
         condition: service_healthy

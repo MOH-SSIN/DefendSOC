@@ -1,4 +1,3 @@
-
 export class ApiError extends Error
 {
     public readonly code?: string;
@@ -62,7 +61,7 @@ export async function apiFetch<T>(
         const errorData = raw?.detail && typeof raw.detail === "object" ? raw.detail : raw;
         const message = errorData?.message;
 
-        // expired session, but not /login 2fa/login 
+        // expired session, exclude /login 2fa/login 
         const isSessionError =
             response.status === 401 &&
             !url.includes("/auth/login") &&

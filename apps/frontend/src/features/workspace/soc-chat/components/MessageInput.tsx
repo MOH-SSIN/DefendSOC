@@ -1,8 +1,7 @@
 import { useRef } from 'react';
 import { Send } from 'lucide-react';
 import Button from '@/components/ui/Button';
-
-const MESSAGE_LIMIT = 4000;
+import { MESSAGE_LIMIT } from '@/lib/chat';
 
 export default function MessageInput({
   recipientLabel,
@@ -22,8 +21,8 @@ export default function MessageInput({
   onBlur: () => void;
 }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const canSend = !disabled && !sending && value.trim().length > 0;
-  const nearLimit = value.length >= MESSAGE_LIMIT - 400;
+  const canSend = !disabled && !sending && value.trim().length > 0 && value.length <= MESSAGE_LIMIT;
+  const nearLimit = value.length >= MESSAGE_LIMIT - 50;
   return (
     <form
       className="shrink-0 border-t border-white/[0.06] bg-[#080c14] px-4 py-4 sm:px-7 sm:py-5"
@@ -65,7 +64,7 @@ export default function MessageInput({
         </Button>
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 px-1 text-[11px] text-slate-600">
-        <p>Press Enter to send · Never share credentials or classified secrets in chat.</p>
+        <p className="mx-auto mt-1.5 max-w-6xl px-1 text-[11px] text-slate-400">Press Enter to send · Never share credentials or classified secrets in chat.</p>
         {nearLimit && (
           <span className={`ml-auto tabular-nums ${value.length === MESSAGE_LIMIT ? 'text-warning' : ''}`}>
             {value.length} / {MESSAGE_LIMIT} characters

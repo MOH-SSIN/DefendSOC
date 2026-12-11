@@ -32,6 +32,7 @@ interface NotificationItemProps {
   now: number;
   onMarkAsRead: MarkNotificationAsRead;
   onClose?: () => void;
+  variant?: 'compact' | 'page';
 }
 
 function getCategoryStyle(type: NotificationType) {
@@ -136,6 +137,7 @@ export function NotificationItem({
   now,
   onMarkAsRead,
   onClose,
+  variant = 'compact',
 }: NotificationItemProps) {
   const navigate = useNavigate();
   const [activeAction, setActiveAction] = useState<'ACCEPT' | 'REJECT' | null>(
@@ -144,6 +146,7 @@ export function NotificationItem({
   const [isMarkingRead, setIsMarkingRead] = useState(false);
 
   const isProcessing = activeAction !== null || isMarkingRead;
+  const isPage = variant === 'page';
   const style = getCategoryStyle(notification.type);
   const Icon = style.icon;
   const conversationLabel = notification.type !== 'CHAT_MENTION'
@@ -336,36 +339,45 @@ export function NotificationItem({
     }
   };
 
+  const rowClasses = isPage
+    ? 'gap-3 px-4 py-4 hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:gap-4 sm:px-[22px] sm:py-[18px]'
+    : `gap-3 border-b border-slate-800/80 border-l-2 px-4 py-3.5 hover:bg-[#131C31] ${isUnread
+      ? `${style.accentBorder} bg-[#11182D]`
+      : 'border-l-transparent bg-[#0B1120]/70 opacity-70'}`;
+
   return (
     <div
       role="button"
       tabIndex={0}
       onClick={() => void handleRowClick()}
       onKeyDown={handleKeyDown}
-      className={`relative flex cursor-pointer items-start gap-3 border-b border-slate-800/80 border-l-2 px-4 py-3.5 transition-colors hover:bg-[#131C31] ${isUnread
-        ? `${style.accentBorder} bg-[#11182D]`
-        : 'border-l-transparent bg-[#0B1120]/70 opacity-70'
-      }`}
+      className={`relative flex cursor-pointer items-start transition-colors ${rowClasses}`}
     >
       {/* Category Icon */}
       <div
-        className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${style.badgeBg}`}
+        className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg border ${isPage ? 'sm:size-10' : ''} ${style.badgeBg}`}
       >
         <Icon className="h-4 w-4" />
       </div>
 
       {/* Content */}
       <div className="min-w-0 flex-1">
-        <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-          <span className="min-w-0 truncate font-mono text-[10px] font-semibold tracking-wider text-cyan-400/90 uppercase">
+        <div className={`grid min-w-0 items-center ${isPage
+          ? 'gap-x-4 gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_auto]'
+          : 'grid-cols-[minmax(0,1fr)_auto] gap-3'}`}>
+          <span className={isPage
+            ? 'min-w-0 text-sm font-semibold text-text [overflow-wrap:anywhere]'
+            : 'min-w-0 truncate font-mono text-[10px] font-semibold tracking-wider text-cyan-400/90 uppercase'}>
             {notification.type === 'CHAT_MENTION' ? messageTitle : notification.title || style.label}
           </span>
 
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className={`flex shrink-0 items-center gap-2 ${isPage ? 'sm:ml-auto' : 'ml-auto'}`}>
             <time
               dateTime={notification.createdAt}
               title={formatNotificationTime(notification.createdAt, now)}
-              className="inline-flex min-w-[4.5rem] items-center justify-center whitespace-nowrap rounded-full border border-slate-700/70 bg-slate-900/60 px-2 py-1 text-[10px] text-slate-400"
+              className={isPage
+                ? 'whitespace-nowrap text-xs text-text-muted tabular-nums'
+                : 'inline-flex min-w-[4.5rem] items-center justify-center whitespace-nowrap rounded-full border border-slate-700/70 bg-slate-900/60 px-2 py-1 text-[10px] text-slate-400'}
             >
               {formatNotificationTime(notification.createdAt, now)}
             </time>
@@ -383,22 +395,28 @@ export function NotificationItem({
         </div>
 
         {conversationLabel ? (
-          <div className="mt-1 flex min-w-0 items-center gap-1.5">
+          <div className={`mt-1 flex min-w-0 items-center gap-1.5 ${isPage ? 'flex-wrap' : ''}`}>
             <span
               title={conversationLabel}
-              className="max-w-28 shrink-0 truncate rounded-full border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-cyan-300"
+              className={isPage
+                ? 'max-w-full shrink-0 truncate rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary-text'
+                : 'max-w-28 shrink-0 truncate rounded-full border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-cyan-300'}
             >
               {conversationLabel}
             </span>
             <p
               title={notification.message}
-              className="min-w-0 flex-1 truncate text-[11px] leading-relaxed font-normal text-slate-400"
+              className={isPage
+                ? 'line-clamp-2 max-w-[80ch] flex-1 basis-40 text-sm leading-relaxed text-text-muted [overflow-wrap:anywhere]'
+                : 'min-w-0 flex-1 truncate text-[11px] leading-relaxed font-normal text-slate-400'}
             >
               {notification.message}
             </p>
           </div>
         ) : (
-          <p className="mt-1 line-clamp-1 text-[11px] leading-relaxed font-normal break-words text-slate-400">
+          <p className={isPage
+            ? 'mt-1.5 line-clamp-2 max-w-[80ch] text-sm leading-relaxed text-text-muted [overflow-wrap:anywhere]'
+            : 'mt-1 line-clamp-1 text-[11px] leading-relaxed font-normal break-words text-slate-400'}>
             {notification.message}
           </p>
         )}

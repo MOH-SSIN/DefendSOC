@@ -4,8 +4,8 @@ import type {
     MyPendingInvitationsResponse,
 } from "../types/invitation.types";
 
-export async function getMyPendingInvitations(): Promise<MyPendingInvitationsResponse> {
-    return apiFetch<MyPendingInvitationsResponse>("/api/v1/users/me/invitations");
+export async function getMyPendingInvitations(signal?: AbortSignal): Promise<MyPendingInvitationsResponse> {
+    return apiFetch<MyPendingInvitationsResponse>("/api/v1/users/me/invitations", { signal });
 }
 
 export async function acceptInvitation(

@@ -1,12 +1,11 @@
 import { createPortal } from "react-dom";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import { disableTwoFactor } from "@/features/auth/services/auth.service";
 import { showToast } from "@/components/ui/toast";
 
 interface TwoFactorDisableModalProps
 {
-    isOpen: boolean;
     onClose: () => void;
     onSuccess: (message: string) => void;
 }
@@ -25,7 +24,6 @@ const disableButtonClass =
     "rounded-lg bg-danger px-5 py-3 text-sm font-semibold text-text transition-colors hover:bg-danger/85 disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function TwoFactorDisableModal({
-    isOpen,
     onClose,
     onSuccess,
 }: TwoFactorDisableModalProps)
@@ -34,14 +32,6 @@ export default function TwoFactorDisableModal({
     const [password, setPassword] = useState("");
 
     const [isLoading, setIsLoading] = useState(false);
-
-    // Reset fields when the modal opens
-    useEffect(() => {
-        if (isOpen) {
-            setCode("");
-            setPassword("");
-        }
-    }, [isOpen]);
 
     // Handle 2FA deactivation
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -79,8 +69,6 @@ export default function TwoFactorDisableModal({
             setIsLoading(false);
         }
     };
-
-    if (!isOpen) return null;
 
     return createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">

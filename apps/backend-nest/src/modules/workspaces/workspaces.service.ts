@@ -60,7 +60,7 @@ export class WorkspacesService {
                 const errorBody = await response.text();
                 throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`)
             }
-        } catch (error) {
+        } catch {
             throw new InternalServerErrorException('Failed to initialize workspace ingestion service.');
         }
     }
@@ -89,7 +89,7 @@ export class WorkspacesService {
                 const errorBody = await response.text();
                 throw new Error(`FastAPI responded with status ${response.status}: ${errorBody}`);
             }
-        } catch (error) {
+        } catch {
             throw new InternalServerErrorException('Failed to clean up workspace ingestion data.');
         }
     }
@@ -345,7 +345,7 @@ export class WorkspacesService {
             scriptTemplate = scriptTemplate.replace('{{AUTH_TOKEN}}', workspace.authToken);
 
             return scriptTemplate;
-        } catch (error) {
+        } catch {
             throw new InternalServerErrorException('Could not generate ingestion script.');
         }
     }

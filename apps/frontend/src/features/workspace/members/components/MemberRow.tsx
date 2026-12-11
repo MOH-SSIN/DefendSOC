@@ -35,7 +35,6 @@ function MemberRow({
             <td className="px-[22px] py-4">
                 <div className="flex items-center gap-3">
                     <UserAvatar operator={member.user} size="sm" />
-
                     <div className="flex min-w-0 flex-col gap-1">
                         <span className="truncate text-sm font-semibold text-text">
                             {member.user.username}

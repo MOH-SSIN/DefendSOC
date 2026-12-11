@@ -3,12 +3,12 @@ import { ChevronDown, LoaderCircle, X } from "lucide-react";
 
 import type {
     InvitationCandidate,
-    InvitationRole,
     CreateInvitationDto,
 } from "../types/workspace-invitations.types";
 
 import UserAvatar from "@/components/ui/UserAvatar";
 import { showToast } from "@/components/ui/toast";
+import type { InvitationRole } from "@/features/global/invitations/types/invitation.types";
 
 type WorkspaceRole = "OWNER" | "SOC_ADMIN";
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { showToast } from "@/components/ui/toast";
@@ -14,33 +14,38 @@ function MyInvitationsPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [loadFailed, setLoadFailed] = useState(false);
 
-    const loadInvitations = useCallback(async () => {
-        try {
-            setLoadFailed(false);
-            const response = await getMyPendingInvitations();
-            setInvitations(response.invitations);
-        } catch (err) {
-            setLoadFailed(true);
-            showToast.error(
-                err instanceof Error ? err.message : "Failed to load invitations.",
-                "my-invitations-load"
-            );
-        } finally {
-            setIsLoading(false);
-        }
-    }, []);
-
     useEffect(() => {
-        void loadInvitations();
+        let activeRequest: AbortController | undefined;
+        const loadInvitations = () => {
+            activeRequest?.abort();
+            const request = new AbortController();
+            activeRequest = request;
 
-        const handleInvitationUpdate = () => {
-            void loadInvitations();
+            void getMyPendingInvitations(request.signal).then(
+                ({ invitations }) => {
+                    if (request.signal.aborted) return;
+                    setInvitations(invitations);
+                    setLoadFailed(false);
+                    setIsLoading(false);
+                },
+                (err) => {
+                    if (request.signal.aborted) return;
+                    setLoadFailed(true);
+                    setIsLoading(false);
+                    showToast.error(
+                        err instanceof Error ? err.message : "Failed to load invitations.",
+                        "my-invitations-load"
+                    );
+                },
+            );
         };
-        window.addEventListener("defendsoc:invitations-updated", handleInvitationUpdate);
+        window.addEventListener("defendsoc:invitations-updated", loadInvitations);
+        loadInvitations();
         return () => {
-            window.removeEventListener("defendsoc:invitations-updated", handleInvitationUpdate);
+            activeRequest?.abort();
+            window.removeEventListener("defendsoc:invitations-updated", loadInvitations);
         };
-    }, [loadInvitations]);
+    }, []);
 
     const handleResolved = (invitationId: string, action: "accept" | "reject") => {
         setInvitations((prev) => prev.filter((inv) => inv.id !== invitationId));

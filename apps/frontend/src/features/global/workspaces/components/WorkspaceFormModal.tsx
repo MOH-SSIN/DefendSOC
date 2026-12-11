@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 
 import type { SubmitEvent } from "react";
@@ -29,11 +29,6 @@ function WorkspaceFormModal({
 		workspace?.description ?? ""
 	);
 	const [loading, setLoading] = useState(false);
-
-	useEffect(() => {
-		setName(workspace?.name ?? "");
-		setDescription(workspace?.description ?? "");
-	}, [workspace]);
 
 	const isEditing = mode === "edit";
 

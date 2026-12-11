@@ -15,8 +15,9 @@ RUN pnpm install --frozen-lockfile
 COPY packages/database-nest ./packages/database-nest
 COPY apps/backend-nest ./apps/backend-nest
 
-# Generate Prisma Client and Build NestJS
-RUN cd packages/database-nest && pnpm run generate
+# Prisma needs a URL for config validation during generation. Migrations use the runtime URL.
+RUN cd packages/database-nest && \
+    DATABASE_URL=postgresql://build:build@localhost:5432/build pnpm run generate
 RUN cd apps/backend-nest && pnpm run build
 
 # --- Stage 2: Runner ---

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Check,
   Clock,
@@ -54,14 +54,16 @@ export function FriendsSidebar({
   onCancelOrRemove,
 }: FriendsSidebarProps) {
   const [activeTab, setActiveTab] = useState<'FRIENDS' | 'PENDING'>(initialTab);
+  const [previousInitialTab, setPreviousInitialTab] = useState(initialTab);
   const [filterText, setFilterText] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const normalizedUserId = currentUserId?.trim();
 
-  useEffect(() => {
+  if (previousInitialTab !== initialTab) {
+    setPreviousInitialTab(initialTab);
     setActiveTab(initialTab);
-  }, [initialTab]);
+  }
 
   const inboundRequests = pendingRequests.filter((r) => {
     const receiverId = r.receiverId ?? r.receiver?.id;
@@ -92,23 +94,18 @@ export function FriendsSidebar({
   };
 
   return (
-    <aside className="flex w-full flex-col border-b border-slate-800/80 bg-[#0B101B] md:w-80 md:shrink-0 md:border-r md:border-b-0">
+    <aside className="flex min-h-0 w-full flex-col bg-[#0B1221] md:w-72 md:shrink-0 md:border-r md:border-slate-800/80 lg:w-80">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-800/80 bg-[#080C14] px-4 py-3.5">
-        <div className="space-y-0.5">
-          <h2 className="text-xs font-bold tracking-wider text-slate-100 uppercase">
-            Friends &amp; DMs
-          </h2>
-          <p className="text-[11px] text-slate-500">
-            Friends, Requests, and Direct Messages
-          </p>
-        </div>
+      <div className="flex shrink-0 items-center justify-between gap-2 px-3.5 pt-4 pb-3">
+        <h2 className="text-[11px] font-semibold tracking-wider text-slate-300 uppercase">
+          Friends &amp; DMs
+        </h2>
 
         <button
           type="button"
           onClick={onOpenAddModal}
           title="Add Operator"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-300 ring-1 ring-sky-500/30 transition hover:bg-sky-500/25"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-cyan-500/10 px-2.5 py-1.5 text-xs font-medium text-cyan-200 transition-colors hover:bg-cyan-500/15 focus-visible:outline-2 focus-visible:outline-cyan-400"
         >
           <UserPlus className="h-3.5 w-3.5" />
           Add
@@ -116,14 +113,15 @@ export function FriendsSidebar({
       </div>
 
       {/* Tabs */}
-      <div className="grid grid-cols-2 gap-1.5 border-b border-slate-800/80 bg-[#080C14]/70 p-2">
+      <div className="mx-3 grid shrink-0 grid-cols-2 gap-1 rounded-lg border border-slate-800/80 bg-[#070B12] p-1">
         <button
           type="button"
           onClick={() => setActiveTab('FRIENDS')}
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition ${
+          aria-pressed={activeTab === 'FRIENDS'}
+          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400 ${
             activeTab === 'FRIENDS'
-              ? 'bg-[#192334] text-sky-300 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]'
-              : 'text-slate-400 hover:bg-[#131B2B] hover:text-slate-200'
+              ? 'bg-cyan-500/12 text-cyan-200'
+              : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
           }`}
         >
           <Users className="h-3.5 w-3.5" />
@@ -133,10 +131,11 @@ export function FriendsSidebar({
         <button
           type="button"
           onClick={() => setActiveTab('PENDING')}
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition ${
+          aria-pressed={activeTab === 'PENDING'}
+          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400 ${
             activeTab === 'PENDING'
-              ? 'bg-[#192334] text-sky-300 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]'
-              : 'text-slate-400 hover:bg-[#131B2B] hover:text-slate-200'
+              ? 'bg-cyan-500/12 text-cyan-200'
+              : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
           }`}
         >
           <Clock className="h-3.5 w-3.5" />
@@ -151,7 +150,7 @@ export function FriendsSidebar({
 
       {/* Search Bar (Roster Tab) */}
       {activeTab === 'FRIENDS' && (
-        <div className="p-3 pb-1">
+        <div className="shrink-0 px-3 pt-3">
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
             <input
@@ -159,14 +158,15 @@ export function FriendsSidebar({
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
               placeholder="Filter operators..."
-              className="w-full rounded-xl border border-slate-800/90 bg-[#080C14] py-2 pr-3 pl-9 text-xs text-slate-200 placeholder-slate-500 transition focus:border-sky-500/50 focus:outline-none"
+              aria-label="Filter operators"
+              className="h-9 w-full rounded-lg border border-slate-800/80 bg-[#070B12] pr-3 pl-9 text-xs text-slate-200 placeholder:text-slate-500 transition-colors focus:border-cyan-500/40 focus:outline-none"
             />
           </div>
         </div>
       )}
 
       {/* List Content */}
-      <div className="flex-1 space-y-1.5 overflow-y-auto p-3">
+      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-2.5">
         {isLoading ? (
           <div className="flex items-center justify-center py-12 text-xs text-slate-400">
             <Loader2 className="mr-2 h-4 w-4 animate-spin text-sky-400" />
@@ -238,13 +238,12 @@ export function FriendsSidebar({
                     return (
                       <div
                         key={req.id}
-                        className="group relative flex items-center justify-between gap-3 rounded-2xl bg-[#131B2B]/90 px-3.5 py-3 shadow-[inset_3px_0_0_0_#38bdf8] transition-all duration-150 hover:bg-[#192334]"
+                        className="relative flex items-center justify-between gap-2.5 rounded-lg bg-white/[0.035] px-2.5 py-2"
                       >
-                        {/* Left: Rounded-Square Avatar + Operator Info */}
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div className="relative shrink-0 [&_img]:rounded-xl [&>div]:rounded-xl">
-                            <UserAvatar operator={senderProfile} size="md" />
-                            <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-[#131B2B] group-hover:ring-[#192334]" />
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="relative shrink-0">
+                            <UserAvatar operator={senderProfile} size="sm" />
+                            <span className="absolute right-0 bottom-0 size-2.5 rounded-full bg-emerald-400 ring-2 ring-[#151C2B]" />
                           </div>
 
                           <div className="min-w-0">
@@ -326,13 +325,12 @@ export function FriendsSidebar({
                     return (
                       <div
                         key={req.id}
-                        className="group relative flex items-center justify-between gap-3 rounded-2xl bg-[#131B2B]/70 px-3.5 py-3 transition-all duration-150 hover:bg-[#192334]"
+                        className="relative flex items-center justify-between gap-2.5 rounded-lg bg-white/[0.035] px-2.5 py-2"
                       >
-                        {/* Left: Rounded-Square Avatar + Operator Info */}
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div className="relative shrink-0 [&_img]:rounded-xl [&>div]:rounded-xl">
-                            <UserAvatar operator={receiverProfile} size="md" />
-                            <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full bg-amber-400 ring-2 ring-[#131B2B] group-hover:ring-[#192334]" />
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="relative shrink-0">
+                            <UserAvatar operator={receiverProfile} size="sm" />
+                            <span className="absolute right-0 bottom-0 size-2.5 rounded-full bg-amber-400 ring-2 ring-[#151C2B]" />
                           </div>
 
                           <div className="min-w-0">

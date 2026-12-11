@@ -1,10 +1,32 @@
-import { useEffect, useState } from "react";
+import { useState, type ImgHTMLAttributes } from "react";
 import { useAuth } from "@/hooks/useAuth";
 
 interface AvatarProps
 {
     size?: "sm" | "md" | "lg";
     className?: string;
+}
+
+type AvatarImageProps = Pick<
+    ImgHTMLAttributes<HTMLImageElement>,
+    "alt" | "className" | "referrerPolicy"
+> & { src?: string | null };
+
+export function AvatarImage({ src, ...imageProps }: AvatarImageProps) {
+    const [failedSrc, setFailedSrc] = useState<string | null>(null);
+    const defaultSrc = `${import.meta.env.BASE_URL}default-avatar.jpg`;
+    const avatarSrc = src?.trim() || defaultSrc;
+    const resolvedSrc = failedSrc === avatarSrc ? defaultSrc : avatarSrc;
+
+    return (
+        <img
+            {...imageProps}
+            src={resolvedSrc}
+            onError={() => {
+                if (resolvedSrc !== defaultSrc) setFailedSrc(avatarSrc);
+            }}
+        />
+    );
 }
 
 export default function Avatar({
@@ -14,19 +36,7 @@ export default function Avatar({
 {
     const { user } = useAuth();
 
-    const [imageError, setImageError] = useState(false);
-
-    useEffect(() => {
-        setImageError(false);
-    }, [user?.avatarUrl]);
-
     const username = user?.username?.trim() ?? "";
-    const initials = username.slice(0, 2);
-
-    const formattedInitials = initials
-        ? initials.charAt(0).toUpperCase() +
-          initials.charAt(1).toLowerCase()
-        : "U";
 
     const sizeClasses = {
         sm: "h-8 w-8 text-xs",
@@ -38,19 +48,12 @@ export default function Avatar({
         <div
             className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full ${sizeClasses[size]} ${className}`}
         >
-            {user?.avatarUrl && !imageError ? (
-                <img
-                    src={user.avatarUrl}
-                    alt={`${username}'s avatar`}
-                    referrerPolicy="no-referrer"
-                    onError={() => setImageError(true)}
-                    className="h-full w-full object-cover"
-                />
-            ) : (
-                <div className="flex h-full w-full items-center justify-center bg-[#6b34ca] text-[13px] font-bold text-white">
-                    {formattedInitials}
-                </div>
-            )}
+            <AvatarImage
+                src={user?.avatarUrl}
+                alt={username ? `${username}'s avatar` : "Default user avatar"}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+            />
         </div>
     );
 }

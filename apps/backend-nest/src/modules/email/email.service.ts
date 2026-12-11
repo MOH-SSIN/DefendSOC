@@ -48,26 +48,17 @@ export class EmailService
 		return this.sendEmail(to, `DefendSOC - ${subject}`, text);
 	}
 
-	async sendEmail(to: string, subject: string, text: string)
-	{
-		try
-		{
-			const transporter = this.emailTrasport();
+  async sendEmail(to: string, subject: string, text: string) {
+    const transporter = this.emailTrasport();
 
-			return await transporter.sendMail({
-				from: 
-				{
-					name: 'DefendSOC',
-					address: this.configService.getOrThrow<string>('EMAIL_USER'),
-				},
-				to,
-				subject,
-				text,
-			});
-		}
-		catch (error)
-		{
-			throw error;
-		}
-	}
+    return await transporter.sendMail({
+      from: {
+        name: 'DefendSOC',
+        address: this.configService.getOrThrow<string>('EMAIL_USER'),
+      },
+      to,
+      subject,
+      text,
+    });
+  }
 }

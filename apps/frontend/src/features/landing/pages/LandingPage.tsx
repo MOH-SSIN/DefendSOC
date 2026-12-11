@@ -4,23 +4,19 @@ import SolutionsSection from "../components/SolutionsSection";
 import WhyUsSection from "../components/WhyUsSection";
 import JourneySection from "../components/JourneySection";
 import LandingFooter from "../components/LandingFooter";
+import "./landing.css";
 
-export default function LandingPage()
-{
+export default function LandingPage() {
     return (
-        <div className="min-h-screen overflow-x-clip bg-[#050514] text-[#e9ecff]">
-
+        <div id="top" className="landing-page min-h-screen bg-page text-text">
             <LandingNavbar />
-
             <main>
                 <HeroSection />
                 <JourneySection />
                 <SolutionsSection />
                 <WhyUsSection />
             </main>
-
             <LandingFooter />
-
         </div>
     );
 }

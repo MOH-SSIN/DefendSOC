@@ -303,9 +303,10 @@ export class AuthController
             
             return res.redirect(`${frontendUrl}/login?twoFactorRequired=true`);
         }
-        catch (error)
+        catch
         {
             return res.redirect(`${frontendUrl}/login?error=oauth_failed`);
         }
     }
 }
+

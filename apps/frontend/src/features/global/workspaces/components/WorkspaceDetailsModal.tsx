@@ -60,7 +60,7 @@ function WorkspaceDetailsModal({
 	return () => {
 	  cancelled = true;
 	};
-  }, [workspaceId]);
+  }, [workspaceId, onClose]);
 
   const owner = workspace?.members[0]?.user;
 

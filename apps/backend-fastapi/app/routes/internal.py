@@ -4,7 +4,7 @@ from sqlmodel import Session, select
 from common.db import get_session
 from common.models import AuthToken
 
-from ..dependencies import evict_user, require_internal
+from ..dependencies import evict_user, evict_users_of_an_removed_workspace, require_internal
 
 router = APIRouter(prefix="/api/internal", dependencies=[Depends(require_internal)])
 
@@ -32,6 +32,7 @@ def delete_auth_token(payload: dict, session: Session = Depends(get_session)):
         raise HTTPException(status_code=404, detail="Token not found")
     session.delete(obj)
     session.commit()
+    evict_users_of_an_removed_workspace(token)
     return {"status": "deleted"}
 
 

@@ -2,6 +2,8 @@ import {
     Controller,
     UseGuards,
     Get,
+    Param,
+    ParseUUIDPipe,
     Query,
     Body,
     Patch,
@@ -109,6 +111,8 @@ export class UsersController
     }
 
     @Get('search')
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 30, ttl: 60_000 } })
     async search(
         @Query('search') query: string
     )
@@ -118,5 +122,11 @@ export class UsersController
             return [];
         }
         return await this.userService.searchUsers(query);
+    }
+
+    @Get(':userId/profile')
+    @UseGuards(ThrottlerGuard)
+    getDirectoryProfile(@Param('userId', ParseUUIDPipe) userId: string) {
+        return this.userService.getDirectoryProfile(userId);
     }
 }

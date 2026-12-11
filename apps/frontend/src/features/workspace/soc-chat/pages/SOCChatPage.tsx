@@ -1,50 +1,39 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, Hash, Loader2, Plus, Users } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import Button from '@/components/ui/Button';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { showToast } from '@/components/ui/toast';
 import { dmService } from '@/features/global/dm/services/friends-dms.service';
-import type { AppNotification } from '@/features/global/notifications/types/notification.types';
-import { extractSenderUsernameFromNotification } from '@/features/global/notifications/utils/groupNotifications';
 import { useAuth } from '@/hooks/useAuth';
 import { useSocket } from '@/hooks/useSocket';
 import { useWorkspace } from '@/hooks/useWorkspace';
+import { ApiError } from '@/lib/api';
 import AddChannelModal from '../components/AddChannelModal';
 import ChannelList from '../components/ChannelList';
 import WorkspaceConversation from '../components/WorkspaceConversation';
 import WorkspaceMemberList from '../components/WorkspaceMemberList';
-import { getWorkspaceChannels, getWorkspaceChatMembers, markWorkspaceChannelRead } from '../services/chat.service';
-import type { WorkspaceChannel, WorkspaceChatMember, WorkspaceChatMessage } from '../types/chat.types';
+import {
+  removeWorkspaceChannelFromCache,
+  setWorkspaceChannelUnreadCount,
+  workspaceChatChannelsQuery,
+  workspaceChatMembersQuery,
+} from '../queries/workspace-chat.queries';
+import { deleteWorkspaceChannel, markWorkspaceChannelRead } from '../services/chat.service';
+import type { WorkspaceChannel, WorkspaceChatMember } from '../types/chat.types';
+import { getUnreadWorkspaceDmsByMember } from '../utils/workspace-chat-unread';
 
 const EMPTY_WORKSPACE_MEMBERS: WorkspaceChatMember[] = [];
-
-function isUnreadWorkspaceMessageFromMember(
-  notification: AppNotification,
-  workspaceId: string,
-  member: WorkspaceChatMember,
-): boolean {
-  if (
-    notification.isRead ||
-    notification.type !== 'CHAT_MENTION' ||
-    notification.workspaceId !== workspaceId
-  ) {
-    return false;
-  }
-
-  const senderId = notification.senderId ?? notification.sender?.id;
-  if (senderId) return senderId === member.id;
-
-  const senderUsername = extractSenderUsernameFromNotification(notification);
-  return senderUsername?.trim().toLowerCase() === member.username.trim().toLowerCase();
-}
+const DEFAULT_CHANNEL_NAME = 'general-ops';
 
 function SOCChatPage() {
   const workspace = useWorkspace();
   const { id: workspaceId, name } = workspace;
   const currentRole = workspace.members[0]?.role;
-  const canCreateChannels = currentRole === 'OWNER' || currentRole === 'SOC_ADMIN';
+  const canManageChannels = currentRole === 'OWNER' || currentRole === 'SOC_ADMIN';
   const { user } = useAuth();
+  const userId = user?.id;
   const {
     socket,
     isConnected,
@@ -55,29 +44,27 @@ function SOCChatPage() {
   } = useSocket();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
+  const requestedChannelId = searchParams.get('channelId');
   const [selectedChannelId, setSelectedChannelId] = useState<string | undefined>(
-    () => searchParams.get('channelId') ?? undefined,
+    requestedChannelId ?? undefined,
   );
+  const [previousRequestedChannelId, setPreviousRequestedChannelId] = useState(requestedChannelId);
   const [membersOpen, setMembersOpen] = useState(false);
   const [isAddChannelOpen, setIsAddChannelOpen] = useState(false);
+  const [channelToRemove, setChannelToRemove] = useState<WorkspaceChannel | null>(null);
   const membersPanelId = useId();
   const membersToggle = useRef<HTMLButtonElement>(null);
-  const refetchedChannelTargets = useRef(new Set<string>());
-  const seenWorkspaceMessageIds = useRef(new Set<string>());
-  const channelUnreadRefreshTimer = useRef<number | undefined>(undefined);
-  const channelsQuery = useQuery({
-    queryKey: ['workspace-chat-channels', user?.id, workspaceId],
-    queryFn: ({ signal }) => getWorkspaceChannels(workspaceId, signal),
-    retry: false,
-  });
-  const membersQuery = useQuery({
-    queryKey: ['workspace-chat-members', user?.id, workspaceId],
-    queryFn: ({ signal }) => getWorkspaceChatMembers(workspaceId, signal),
-    retry: false,
-  });
+  const refetchedChannelTargets = useRef(new Map<string, number>());
+  const channelsQuery = useQuery(workspaceChatChannelsQuery(workspaceId, userId));
+  const {
+    data: channelData,
+    isSuccess: channelsLoaded,
+    isFetching: channelsFetching,
+    refetch: refetchChannels,
+  } = channelsQuery;
+  const membersQuery = useQuery(workspaceChatMembersQuery(workspaceId, userId));
   const memberId = searchParams.get('memberId');
   const memberUsername = searchParams.get('memberUsername');
-  const requestedChannelId = searchParams.get('channelId');
   const wantsDm = Boolean(memberId || memberUsername);
   const workspaceMembers = membersQuery.data?.members ?? EMPTY_WORKSPACE_MEMBERS;
   const member = workspaceMembers.find((teammate) => (
@@ -85,158 +72,112 @@ function SOCChatPage() {
   ));
   const selectedMemberId = member?.id;
 
-  useEffect(() => {
+  // Remember the public channel when a teammate DM replaces it in the URL.
+  if (previousRequestedChannelId !== requestedChannelId) {
+    setPreviousRequestedChannelId(requestedChannelId);
     if (requestedChannelId) setSelectedChannelId(requestedChannelId);
-  }, [requestedChannelId]);
+  }
+
+  const clearRemovedChannelSelection = useCallback((channelId: string) => {
+    setSelectedChannelId((selected) => selected === channelId ? undefined : selected);
+    if (requestedChannelId !== channelId) return;
+    setSearchParams((current) => {
+      const params = new URLSearchParams(current);
+      params.delete('channelId');
+      return params;
+    }, { replace: true });
+  }, [requestedChannelId, setSearchParams]);
 
   useEffect(() => {
-    if (!requestedChannelId || !channelsQuery.isSuccess || !channelsQuery.data) return;
-    if (channelsQuery.data.channels.some(({ id }) => id === requestedChannelId)) {
+    if (!requestedChannelId || !channelsLoaded || !channelData) return;
+    if (channelData.channels.some(({ id }) => id === requestedChannelId)) {
       refetchedChannelTargets.current.delete(requestedChannelId);
       return;
     }
-    if (channelsQuery.isFetching || refetchedChannelTargets.current.has(requestedChannelId)) return;
+    if (channelsFetching) return;
 
-    refetchedChannelTargets.current.add(requestedChannelId);
-    void channelsQuery.refetch();
-  }, [requestedChannelId, channelsQuery.isSuccess, channelsQuery.isFetching, channelsQuery.data, channelsQuery.refetch]);
+    const { queryKey } = workspaceChatChannelsQuery(workspaceId, userId);
+    const dataUpdateCount = queryClient.getQueryState(queryKey)?.dataUpdateCount;
+    if (dataUpdateCount === undefined) return;
+    const beforeRefetch = refetchedChannelTargets.current.get(requestedChannelId);
+    if (beforeRefetch === undefined) {
+      // A new channel link can arrive before the sidebar refreshes.
+      refetchedChannelTargets.current.set(requestedChannelId, dataUpdateCount);
+      void refetchChannels();
+    } else if (dataUpdateCount > beforeRefetch) {
+      clearRemovedChannelSelection(requestedChannelId);
+    }
+  }, [requestedChannelId, channelsLoaded, channelsFetching, channelData, refetchChannels, clearRemovedChannelSelection, queryClient, userId, workspaceId]);
+
+  const closeRemovedChannel = useCallback((channelId: string) => {
+    clearRemovedChannelSelection(channelId);
+    setChannelToRemove((current) => current?.id === channelId ? null : current);
+  }, [clearRemovedChannelSelection]);
+
+  function handleChannelRemoved(channelId: string) {
+    removeWorkspaceChannelFromCache(queryClient, workspaceId, userId, channelId);
+    closeRemovedChannel(channelId);
+  }
 
   useEffect(() => {
     if (!socket) return;
-    const onChannelCreated = (event: { workspaceId: string }) => {
-      if (event.workspaceId === workspaceId) void channelsQuery.refetch();
+    const onChannelDeleted = (event: { workspaceId: string; channelId: string }) => {
+      if (event.workspaceId === workspaceId) closeRemovedChannel(event.channelId);
     };
-    socket.on('channel.created', onChannelCreated);
-    return () => {
-      socket.off('channel.created', onChannelCreated);
-    };
-  }, [socket, workspaceId, channelsQuery.refetch]);
+    socket.on('channel.deleted', onChannelDeleted);
+    return () => { socket.off('channel.deleted', onChannelDeleted); };
+  }, [socket, workspaceId, closeRemovedChannel]);
 
-  const updateChannelUnreadCount = useCallback((channelId: string, unreadCount: number) => {
-    const queryKey = ['workspace-chat-channels', user?.id, workspaceId];
-    void queryClient.cancelQueries({ queryKey, exact: true });
-    queryClient.setQueryData<{ channels: WorkspaceChannel[] }>(
-      queryKey,
-      (current) => current && ({
-        ...current,
-        channels: current.channels.map((channel) => (
-          channel.id === channelId ? { ...channel, unreadCount } : channel
-        )),
-      }),
-    );
-  }, [queryClient, user?.id, workspaceId]);
+  const removeChannel = useMutation({
+    mutationFn: (channel: WorkspaceChannel) => deleteWorkspaceChannel(workspaceId, channel.id),
+    onSuccess: (_, channel) => {
+      handleChannelRemoved(channel.id);
+      showToast.success(`#${channel.name ?? 'channel'} removed.`);
+    },
+    onError: (error, channel) => {
+      if (error instanceof ApiError && error.status === 404) handleChannelRemoved(channel.id);
+      showToast.error(error.message, 'workspace-channel-remove');
+    },
+  });
 
   const markChannelReadThrough = useCallback(async (channelId: string, messageId: string) => {
     try {
       const result = await markWorkspaceChannelRead(channelId, messageId);
-      updateChannelUnreadCount(channelId, result.unreadCount);
+      const { queryKey } = workspaceChatChannelsQuery(workspaceId, userId);
+      setWorkspaceChannelUnreadCount(queryClient, queryKey, channelId, result.unreadCount);
     } catch (error) {
-      showToast.error('Could not sync this channel’s read status.', `workspace-channel-read-${channelId}`);
+      if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
+        void refetchChannels();
+      } else {
+        showToast.error('Could not sync this channel’s read status.', `workspace-channel-read-${channelId}`);
+      }
       throw error;
     }
-  }, [updateChannelUnreadCount]);
+  }, [queryClient, refetchChannels, userId, workspaceId]);
 
-  useEffect(() => {
-    if (!socket || !user?.id) return;
-
-    const scheduleUnreadRefresh = () => {
-      if (channelUnreadRefreshTimer.current !== undefined) {
-        window.clearTimeout(channelUnreadRefreshTimer.current);
-      }
-      channelUnreadRefreshTimer.current = window.setTimeout(() => {
-        channelUnreadRefreshTimer.current = undefined;
-        void channelsQuery.refetch();
-      }, 180);
-    };
-
-    const onMessageSent = (message: WorkspaceChatMessage) => {
-      const queryKey = ['workspace-chat-channels', user.id, workspaceId];
-      const cached = queryClient.getQueryData<{ channels: WorkspaceChannel[] }>(
-        queryKey,
-      );
-      if (!cached) {
-        scheduleUnreadRefresh();
-        return;
-      }
-      if (!cached.channels.some(({ id }) => id === message.channelId)) return;
-      if (message.senderId === user.id || seenWorkspaceMessageIds.current.has(message.id)) return;
-
-      seenWorkspaceMessageIds.current.add(message.id);
-      if (seenWorkspaceMessageIds.current.size > 2000) {
-        const oldestId = seenWorkspaceMessageIds.current.values().next().value;
-        if (oldestId) seenWorkspaceMessageIds.current.delete(oldestId);
-      }
-
-      void queryClient.cancelQueries({ queryKey, exact: true });
-      queryClient.setQueryData<{ channels: WorkspaceChannel[] }>(
-        queryKey,
-        (current) => current && ({
-          ...current,
-          channels: current.channels.map((channel) => (
-            channel.id === message.channelId
-              ? { ...channel, unreadCount: (channel.unreadCount ?? 0) + 1 }
-              : channel
-          )),
-        }),
-      );
-      scheduleUnreadRefresh();
-    };
-    const onChannelRead = (event: {
-      workspaceId: string;
-      channelId: string;
-      unreadCount: number;
-    }) => {
-      if (event.workspaceId === workspaceId) {
-        updateChannelUnreadCount(event.channelId, event.unreadCount);
-      }
-    };
-
-    socket.on('message.sent', onMessageSent);
-    socket.on('channel.read', onChannelRead);
-    return () => {
-      socket.off('message.sent', onMessageSent);
-      socket.off('channel.read', onChannelRead);
-      if (channelUnreadRefreshTimer.current !== undefined) {
-        window.clearTimeout(channelUnreadRefreshTimer.current);
-        channelUnreadRefreshTimer.current = undefined;
-      }
-    };
-  }, [socket, queryClient, user?.id, workspaceId, updateChannelUnreadCount, channelsQuery.refetch]);
-  const unreadCountsByMemberId = useMemo(() => {
-    const counts: Record<string, number> = {};
-
-    for (const notification of notifications) {
-      const sender = workspaceMembers.find((candidate) => (
-        isUnreadWorkspaceMessageFromMember(notification, workspaceId, candidate)
-      ));
-      if (sender) counts[sender.id] = (counts[sender.id] ?? 0) + 1;
-    }
-
-    if (memberId) counts[memberId] = 0;
-    return counts;
-  }, [notifications, workspaceId, workspaceMembers, memberId]);
+  const unreadDmsByMember = useMemo(
+    () => getUnreadWorkspaceDmsByMember(notifications, workspaceId, workspaceMembers),
+    [notifications, workspaceId, workspaceMembers],
+  );
+  const unreadCountsByMemberId = Object.fromEntries(
+    Array.from(unreadDmsByMember, ([id, messages]) => [id, messages.length]),
+  );
 
   const markMemberMessagesAsRead = useCallback((targetMemberId: string) => {
-    const targetMember = workspaceMembers.find(({ id }) => id === targetMemberId);
-    if (!targetMember) return;
-
-    const unreadMessages = notifications.filter((notification) => (
-      isUnreadWorkspaceMessageFromMember(notification, workspaceId, targetMember)
-    ));
-
-    if (unreadMessages.length > 0) {
+    const unreadMessages = unreadDmsByMember.get(targetMemberId);
+    if (unreadMessages?.length) {
       void Promise.allSettled(
         unreadMessages.map(({ id }) => markNotificationAsRead(id)),
       );
     }
-  }, [notifications, workspaceId, workspaceMembers, markNotificationAsRead]);
+  }, [unreadDmsByMember, markNotificationAsRead]);
 
   useEffect(() => {
     if (selectedMemberId) markMemberMessagesAsRead(selectedMemberId);
   }, [selectedMemberId, markMemberMessagesAsRead]);
 
   const dmQuery = useQuery({
-    queryKey: ['workspace-chat-dm', user?.id, workspaceId, member?.id],
+    queryKey: ['workspace-chat-dm', userId, workspaceId, member?.id],
     queryFn: member ? async ({ signal }) => {
       const session = await dmService.openWorkspaceDmChannel(member.id, workspaceId, signal);
       if (!session.channelId) throw new Error('Could not open the direct message.');
@@ -247,27 +188,6 @@ function SOCChatPage() {
   });
 
   const { data: roster, refetch: refetchMembers } = membersQuery;
-  useEffect(() => {
-    function onMembershipChange(event: Event) {
-      const update = (event as CustomEvent<{
-        workspaceId: string;
-      }>).detail;
-      if (update?.workspaceId !== workspaceId) return;
-      void refetchMembers();
-    }
-
-    window.addEventListener('defendsoc:workspace-members-updated', onMembershipChange);
-    return () => window.removeEventListener('defendsoc:workspace-members-updated', onMembershipChange);
-  }, [workspaceId, refetchMembers]);
-
-  useEffect(() => {
-    const onConnect = () => {
-      void refetchMembers();
-      void channelsQuery.refetch();
-    };
-    socket?.on('connect', onConnect);
-    return () => { socket?.off('connect', onConnect); };
-  }, [socket, refetchMembers, channelsQuery.refetch]);
 
   useEffect(() => {
     if (isConnected && roster) checkOnlineUsers(roster.members.map(({ id }) => id));
@@ -321,8 +241,9 @@ function SOCChatPage() {
   }
 
   function handleChannelCreated(channel: { id: string; name: string | null }) {
-    queryClient.setQueryData<{ channels: { id: string; name: string | null }[] }>(
-      ['workspace-chat-channels', user?.id, workspaceId],
+    const { queryKey } = workspaceChatChannelsQuery(workspaceId, userId);
+    queryClient.setQueryData(
+      queryKey,
       (current) => ({
         channels: [...(current?.channels ?? []).filter(({ id }) => id !== channel.id), channel]
           .sort((left, right) => (left.name ?? '').localeCompare(right.name ?? '')),
@@ -338,9 +259,10 @@ function SOCChatPage() {
     });
   }
 
-  const channels = channelsQuery.data?.channels ?? [];
+  const channels = channelData?.channels ?? [];
+  const defaultChannel = channels.find(({ name }) => name?.trim().toLowerCase() === DEFAULT_CHANNEL_NAME);
   const publicChannel = channels.find(({ id }) => id === selectedChannelId)
-    ?? channels.find(({ name }) => name === 'general-ops')
+    ?? defaultChannel
     ?? channels[0];
   const channel = wantsDm ? dmQuery.data && { id: dmQuery.data, name: null } : publicChannel;
   const conversationQuery = wantsDm ? (member ? dmQuery : membersQuery) : channelsQuery;
@@ -355,10 +277,12 @@ function SOCChatPage() {
             channels={channels}
             selectedId={wantsDm ? undefined : publicChannel?.id}
             onSelect={(id) => selectConversation(id)}
-            canCreateChannels={canCreateChannels}
+            canManageChannels={canManageChannels}
+            defaultChannelId={defaultChannel?.id}
             onCreateChannel={() => setIsAddChannelOpen(true)}
+            onRemoveChannel={setChannelToRemove}
           />
-          {canCreateChannels && (
+          {canManageChannels && (
             <button
               type="button"
               onClick={() => setIsAddChannelOpen(true)}
@@ -402,11 +326,12 @@ function SOCChatPage() {
         <WorkspaceConversation
           key={channel.id}
           channel={channel}
-          userId={user?.id}
+          userId={userId}
           member={member}
           workspaceName={name}
           onlineUsers={onlineUsers}
           onReadThrough={markChannelReadThrough}
+          onChannelUnavailable={channelsQuery.refetch}
         />
       ) : (
         <div className="grid min-h-0 place-content-center justify-items-center gap-3 bg-page p-4 text-center">
@@ -431,11 +356,22 @@ function SOCChatPage() {
           )}
         </div>
       )}
-      {canCreateChannels && isAddChannelOpen && (
+      {canManageChannels && isAddChannelOpen && (
         <AddChannelModal
           workspaceId={workspaceId}
           onClose={() => setIsAddChannelOpen(false)}
           onCreated={handleChannelCreated}
+        />
+      )}
+      {canManageChannels && channelToRemove && (
+        <ConfirmDialog
+          isOpen
+          title="Remove channel"
+          message={`Permanently remove #${channelToRemove.name ?? 'channel'} and all its messages from this workspace?`}
+          confirmText="Remove channel"
+          loading={removeChannel.isPending}
+          onConfirm={() => removeChannel.mutate(channelToRemove)}
+          onCancel={() => setChannelToRemove(null)}
         />
       )}
     </div>
