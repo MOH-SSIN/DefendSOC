@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 import OTPInput from "./OTPInput";
@@ -76,7 +75,7 @@ export default function VerificationModal(
             className="fixed inset-0 z-50 flex items-center justify-center
                 bg-black/70 px-4 backdrop-blur-sm"
             onClick={() => {
-                if (!isLoading)//eviter de fermer okina une verification.
+                if (!isLoading)
                     onClose();
             }}
         >

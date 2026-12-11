@@ -13,7 +13,7 @@ interface TwoFactorSetupModalProps {
     onSuccess: () => void;
 }
 
-// hna Shared styles
+// les styles partager
 const modalClass =
     "relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-modal p-6 shadow-2xl";
 

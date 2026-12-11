@@ -1,9 +1,8 @@
-
 import { useEffect, useState } from "react";
 import { showToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 
-// (2 minutes) comme backend
+//2min
 const RESEND_DELAY_SECONDS = 120;
 
 interface ResendOTPProps
