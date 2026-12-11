@@ -71,8 +71,6 @@ model User {
   isEmailVerified Boolean   @default(false) @map("is_email_verified")
   otpCode         String?   @map("otp_code")
   otpExpiresAt    DateTime? @map("otp_expires_at")
-  otpFailedAttempts Int       @default(0) @map("otp_failed_attempts")
-  otpBlockedUntil   DateTime? @map("otp_blocked_until")
 
   // OAuth Providers (Google)
   oauthProvider String? @map("oauth_provider")
