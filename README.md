@@ -143,7 +143,7 @@ Review `.env.example` and populate the local `.env` file. The relevant configura
 | `UPG_1`, `PG1_PASS`, `PG1_DB`, `PG1_PORT` | Core PostgreSQL credentials and host port |
 | `UPG_2`, `PG2_PASS`, `PG2_DB`, `PG2_PORT` | SIEM PostgreSQL credentials and host port |
 | `JWT_SECRET` | Auth token signing secret |
-| `INTERNAL_WEBHOOK_SECRET` | Authenticated internal service communication |
+| `INTERNAL_API_SECRET` | Authenticated internal service communication |
 | `TWO_FACTOR_ENCRYPTION_KEY` | Encryption material for 2FA secrets |
 | `NODE_ENV`, `FRONTEND_URL`, `ALLOWED_ORIGINS` | Runtime configuration and accepted browser origins |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_APP_PASSWORD` | Email OTP, password reset and account mail |
@@ -153,7 +153,7 @@ Generate separate local development secrets as needed:
 
 ```bash
 openssl rand -hex 32  # JWT_SECRET
-openssl rand -hex 32  # INTERNAL_WEBHOOK_SECRET
+openssl rand -hex 32  # INTERNAL_API_SECRET
 openssl rand -hex 32  # TWO_FACTOR_ENCRYPTION_KEY
 openssl rand -hex 24  # One database password
 ```
