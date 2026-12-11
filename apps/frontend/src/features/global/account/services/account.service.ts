@@ -76,3 +76,12 @@ export async function verifyEmailChange(
     );
 }
 
+// Delete the currently authenticated account.
+export async function deleteAccount(): Promise<AccountMessageResponse>
+{
+    return apiFetch<AccountMessageResponse>(
+        "/api/v1/users/me",
+        { method: "DELETE" },
+    );
+}
+
