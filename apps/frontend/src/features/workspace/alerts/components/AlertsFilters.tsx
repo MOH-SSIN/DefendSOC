@@ -24,7 +24,7 @@ export default function AlertsFilters({
 
   const handleExport = () => {
     if (!items?.length) return;
-    const q = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+    const q = (v: string) => `"${String(v).replace(/"/g, '""')}"`; // change this 
     const header = "id,time,level,rule_id,rule,source_ip,status,message";
     const rows = items.map((a) =>
       [a.id, a.event_time ?? "", a.rule_level ?? "", a.rule_id ?? "", a.rule_description ?? "", a.src_ip ?? "", a.status, a.full_log ?? ""]
@@ -43,7 +43,7 @@ export default function AlertsFilters({
       <SearchBar
         value={search}
         onChange={onSearchChange}
-        placeholder="Search alerts, host, IP…"
+        placeholder="Search rule, IP, or rule ID…"
         className="min-w-[220px] flex-1"
       />
 
@@ -53,15 +53,12 @@ export default function AlertsFilters({
         options={SEVERITIES}
         onChange={onSeverityChange}
       />
-
-      <div className="relative inline-block">
-        <FilterDropdown
-          label="Time"
-          value={timeMinutes === null ? "" : String(timeMinutes)}
-          options={timeOptions}
-          onChange={(v) => onTimeChange(v ? Number(v) : null)}
-        />
-      </div>
+      <FilterDropdown
+        label="Time"
+        value={timeMinutes === null ? "" : String(timeMinutes)}
+        options={timeOptions}
+        onChange={(v) => onTimeChange(v ? Number(v) : null)}
+      />
 
       <button
         type="button"

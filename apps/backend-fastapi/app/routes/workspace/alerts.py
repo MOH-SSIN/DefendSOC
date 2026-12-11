@@ -2,7 +2,6 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
 from sqlalchemy import or_
 from sqlmodel import Session, func, select
 
@@ -11,21 +10,14 @@ from common.models import Alert
 
 from ...dependencies import require_workspace_access, token_id_for, _like_escape
 from ...schema import WorkspaceCtx, StatusUpdate
-from ...config import SEVERITY_RANGES, VIEW_ROLES, WRITE_ROLES
+from ...config import SEVERITY_RANGES, VIEW_ROLES, WRITE_ROLES, VALID_STATUS
 
 router = APIRouter()
 
-VALID_STATUS = {"new", "acknowledged", "investigating", "resolved", "false_positive"}
-
-# Wazuh rule levels bucketed into the severities the UI filter offers.
-
-
-
-# ---- list: tab (status) + search + severity + time, offset-paginated ------
 @router.get("/alerts")
 def list_alerts(
     status: Optional[str] = Query(default=None),
-    q: Optional[str] = Query(default=None, min_length=2, max_length=100),
+    q: Optional[str] = Query(default=None, min_length=1, max_length=100),
     severity: Optional[str] = Query(default=None),
     minutes: Optional[int] = Query(default=None, ge=1),
     page: int = Query(default=1, ge=1),
@@ -80,9 +72,6 @@ def list_alerts(
         "pages": max(1, -(-total // per_page)),
     }
 
-
-# ---- tab counts (New 4, Acknowledged 3, ...) -----------------------------
-# NOTE: declared BEFORE /alerts/{alert_id} so "counts" isn't parsed as an id.
 @router.get("/alerts/counts")
 def alert_counts(
     ctx: WorkspaceCtx = Depends(require_workspace_access),
@@ -103,8 +92,6 @@ def alert_counts(
     counts["all"] = sum(counts.values())
     return counts
 
-
-# ---- one alert for the detail modal --------------------------------------
 @router.get("/alerts/{alert_id}")
 def get_alert(
     alert_id: int,
@@ -118,12 +105,8 @@ def get_alert(
     alert = session.get(Alert, alert_id)
     if alert is None or alert.token_id != tid:
         raise HTTPException(status_code=404, detail="alert not found")
-    # v1 simple: the alert itself is the single "matched event".
-    # Later: correlate from logs by src_ip + time window.
-    return {"alert": alert, "matched_events": [alert]}
+    return {"alert": alert}
 
-
-# ---- change status (SOC admin only) ----------------------------------
 @router.patch("/alerts/{alert_id}/status")
 def set_alert_status(
     alert_id: int,

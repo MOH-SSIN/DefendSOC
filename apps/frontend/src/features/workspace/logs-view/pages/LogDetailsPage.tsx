@@ -83,7 +83,7 @@ export default function LogDetailsPage() {
 
     const handleExport = useCallback(() => {
         if (!data?.items.length) return;
-        const q = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+        const q = (v: string) => { let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`;};
         const header = "id,timestamp,source,event_type,src_ip,dst_ip,username,message";
         const rows = data.items.map((l) =>
             [l.id, l.event_time ?? "", l.source ?? "", l.event_type ?? "", l.src_ip ?? "", l.dst_ip ?? "", l.username ?? "", l.full_log ?? ""]
@@ -135,7 +135,7 @@ export default function LogDetailsPage() {
             />
 
             {isPending && !data ? (
-                <DataLoader message="Loading logs..." rows={5} />
+                <DataLoader message="Loading logs..." rows={10} />
             ) : data ? (
                 <LogsTable
                     logs={data.items}

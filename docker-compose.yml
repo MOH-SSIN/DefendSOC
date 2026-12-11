@@ -112,8 +112,6 @@ services:
       POSTGRES_USER: ${UPG_2}
       POSTGRES_PASSWORD: ${PG2_PASS}
       POSTGRES_DB: ${PG2_DB}
-    ports:
-      - "${PG2_PORT:-5432}:5432"
     volumes:
       - defendsoc_sec_data:/var/lib/postgresql/data
     healthcheck:
@@ -135,7 +133,6 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_API_SECRET: ${INTERNAL_API_SECRET}
       NESTJS_BACKEND_URL: http://backend-nest:3166
-      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET}
     networks:
       - defendsoc-network
     depends_on:

@@ -33,6 +33,7 @@ class Log(SQLModel, table=True):
     )
 
     id: Optional[int] = Field(**_PK)
+    wazuh_log_id: str | None = Field(default=None, index=True)
     token_id: int = Field(foreign_key="auth_tokens.id", ondelete="CASCADE", sa_type=BigInteger)
     agent_id: str = Field(sa_type=Text)
     event_time: Optional[datetime] = Field(**_TS)
@@ -51,7 +52,6 @@ class Log(SQLModel, table=True):
 class Alert(SQLModel, table=True):
     __tablename__ = "alerts"
     __table_args__ = (
-        CheckConstraint("rule_level BETWEEN 0 AND 15", name="alerts_rule_level_chk"),
         Index("alerts_token_time_idx", "token_id", "event_time"),
         Index("alerts_token_level_idx", "token_id", "rule_level"),
         Index("alerts_token_status_idx", "token_id", "status"),
