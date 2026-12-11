@@ -2,7 +2,6 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
 from sqlalchemy import or_
 from sqlmodel import Session, func, select
 
@@ -106,8 +105,7 @@ def get_alert(
     alert = session.get(Alert, alert_id)
     if alert is None or alert.token_id != tid:
         raise HTTPException(status_code=404, detail="alert not found")
-    return {"alert": alert, "matched_events": [alert]}
-
+    return {"alert": alert}
 
 @router.patch("/alerts/{alert_id}/status")
 def set_alert_status(

@@ -8,12 +8,13 @@ interface Props {
   total: number;
   page: number;
   pages: number;
+  perPage: number;
   onPageChange: (page: number) => void;
 }
 
-export default function AlertsTable({ alerts, total, page, pages, onPageChange }: Props) {
+export default function AlertsTable({ alerts, total, page, pages, perPage, onPageChange }: Props) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const start = (page - 1) * 15 + 1;
+  const start = (page - 1) * perPage + 1;
   const end = start + alerts.length - 1;
 
   const th =
@@ -28,7 +29,6 @@ export default function AlertsTable({ alerts, total, page, pages, onPageChange }
               <th className={th}>Severity</th>
               <th className={th}>Alert</th>
               <th className={th}>Source</th>
-              <th className={th}>Events</th>
               <th className={th}>Last Seen</th>
               <th className={th}>Status</th>
               <th className="border-b border-white/[0.08] px-[18px] py-[14px]" aria-label="Open" />
@@ -44,7 +44,7 @@ export default function AlertsTable({ alerts, total, page, pages, onPageChange }
         {alerts.length === 0 && (
           <div className="px-5 py-[60px] text-center text-[#9aa0c3]">
             <b className="mb-1 block text-lg text-[#e9ecff]">No alerts match your filters</b>
-            Try a different tab, search or time range.
+            Try a different search, severity, or time range.
           </div>
         )}
       </div>

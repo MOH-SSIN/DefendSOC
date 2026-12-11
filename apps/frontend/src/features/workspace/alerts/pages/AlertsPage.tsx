@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { getAlerts, getAlertCounts } from "../services/alerts.service";
@@ -7,15 +7,15 @@ import AlertsTable from "../components/AlertsTable";
 import type { AlertsQueryParams } from "../types/alerts.types";
 
 const PER_PAGE = 15;
+const MIN_SEARCH_LEN = 2;
 const REFETCH_INTERVAL_MS = 15_000;
 
 function useDebounce(value: string, ms: number): string {
     const [debounced, setDebounced] = useState(value);
-    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
     useEffect(() => {
-        timer.current = setTimeout(() => setDebounced(value), ms);
-        return () => clearTimeout(timer.current);
+        const timer = setTimeout(() => setDebounced(value), ms);
+        return () => clearTimeout(timer);
     }, [value, ms]);
 
     return debounced;
@@ -24,7 +24,6 @@ function useDebounce(value: string, ms: number): string {
 export default function AlertsPage() {
     const { slug } = useWorkspace();
 
-    const [status, setStatus] = useState("all");
     const [search, setSearch] = useState("");
     const [severity, setSeverity] = useState("");
     const [timeMinutes, setTimeMinutes] = useState<number | null>(null);
@@ -34,14 +33,13 @@ export default function AlertsPage() {
 
     const params = useMemo<AlertsQueryParams>(
         () => ({
-            status: status === "all" ? undefined : status,
-            q: debouncedSearch || undefined,
+            q: debouncedSearch.length >= MIN_SEARCH_LEN ? debouncedSearch : undefined,
             severity: severity || undefined,
             minutes: timeMinutes ?? undefined,
             page,
             per_page: PER_PAGE,
         }),
-        [status, debouncedSearch, severity, timeMinutes, page],
+        [debouncedSearch, severity, timeMinutes, page],
     );
 
     const { data, isPending, isError } = useQuery({
@@ -57,29 +55,13 @@ export default function AlertsPage() {
         refetchInterval: REFETCH_INTERVAL_MS,
     });
 
-    const resetPage = useCallback(() => setPage(1), []);
+    useEffect(() => {
+        if (data && data.pages >= 1 && page > data.pages) setPage(data.pages);
+    }, [data, page]);
 
-    const handleStatusChange = useCallback((v: string) => {
-        setStatus(v);
-        resetPage();
-    }, [resetPage]);
-
-    const handleSearchChange = useCallback((v: string) => {
-        setSearch(v);
-        resetPage();
-    }, [resetPage]);
-
-    const handleSeverityChange = useCallback((v: string) => {
-        setSeverity(v);
-        resetPage();
-    }, [resetPage]);
-
-    const handleTimeChange = useCallback((v: number | null) => {
-        setTimeMinutes(v);
-        resetPage();
-    }, [resetPage]);
-
-    if (isError) return <div className="p-6 text-red-400">Failed to load alerts</div>;
+    const handleSearchChange = (v: string) => { setSearch(v); setPage(1); };
+    const handleSeverityChange = (v: string) => { setSeverity(v); setPage(1); };
+    const handleTimeChange = (v: number | null) => { setTimeMinutes(v); setPage(1); };
 
     return (
         <div className="w-full pt-8">
@@ -88,18 +70,14 @@ export default function AlertsPage() {
                     Alerts
                 </h1>
                 {counts && (
-                    <span className="
-                        text-[13px] font-bold text-[#ff5c7c]
-                        bg-[#ff5c7c1c] border border-[#ff5c7c55]
-                        rounded-full px-3 py-[3px] mt-1
-                    ">
+                    <span className="text-[13px] font-bold text-[#ff5c7c] bg-[#ff5c7c1c] border border-[#ff5c7c55] rounded-full px-3 py-[3px] mt-1">
                         {counts.new.toLocaleString("en-US")} new
                     </span>
                 )}
             </div>
 
             <p className="mb-6 text-[#9aa0c3]">
-                Rule matches raised by the detection engine. Filter by status, triage each one, and update its state.
+                Rule matches raised by the detection engine. Filter by severity or time, triage each one, and update its state.
             </p>
 
             <AlertsFilters
@@ -112,7 +90,9 @@ export default function AlertsPage() {
                 items={data?.items}
             />
 
-            {isPending && !data ? (
+            {isError ? (
+                <div className="p-6 text-red-400">Failed to load alerts. Adjust your filters or try again.</div>
+            ) : isPending && !data ? (
                 <div className="p-6 text-[#9aa0c3]">Loading alerts…</div>
             ) : data ? (
                 <AlertsTable
@@ -120,6 +100,7 @@ export default function AlertsPage() {
                     total={data.total}
                     page={data.page}
                     pages={data.pages}
+                    perPage={PER_PAGE}
                     onPageChange={setPage}
                 />
             ) : null}

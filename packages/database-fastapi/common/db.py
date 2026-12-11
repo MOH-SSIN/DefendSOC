@@ -13,7 +13,6 @@ _LOCK_ID = 7424201
 
 
 def get_session():
-    """FastAPI dependency: yields a session, closes it after the request."""
     with Session(engine) as session:
         yield session
 

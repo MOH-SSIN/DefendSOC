@@ -29,7 +29,6 @@ export default function AlertDetailsModal({
   const mutation = useMutation({
     mutationFn: (status: string) => setAlertStatus(slug, alertId, status),
     onSuccess: () => {
-      // refresh the list, the tab counts, and this alert
       qc.invalidateQueries({ queryKey: ["alerts", slug] });
       qc.invalidateQueries({ queryKey: ["alerts-counts", slug] });
       qc.invalidateQueries({ queryKey: ["alert", slug, alertId] });
@@ -82,7 +81,6 @@ export default function AlertDetailsModal({
               ))}
             </div>
 
-            {/* Status actions */}
             <div className="mt-5 flex flex-wrap gap-2">
               {ACTIONS.map((a) => (
                 <button
@@ -99,7 +97,6 @@ export default function AlertDetailsModal({
               <p className="mt-2 text-sm text-red-400">Could not change status.</p>
             )}
 
-            {/* Raw log */}
             <div className="mt-5">
               <div className="mb-2 text-[11px] uppercase tracking-[0.12em] text-[#6b73a8]">Raw log</div>
               <pre className="m-0 max-h-[200px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-white/[0.08] bg-[#050514] p-[14px_16px] font-mono text-[12.5px] text-[#c4c9ec]">
