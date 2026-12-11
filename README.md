@@ -9,7 +9,7 @@
 [![Database](https://img.shields.io/badge/database-PostgreSQL-336791)](#database-schema)
 [![Deployment](https://img.shields.io/badge/deployment-Docker%20Compose-2496ED)](#instructions)
 
-> **Project context:** DefendSOC is our team's implementation of the 42 **ft_transcendence** web application project. The selected module plan in the project brief totals **6 major modules + 6 minor modules = 18 proposed points**. The official subject requires **14 validated points**; claimed modules must be demonstrated and accepted during peer evaluation. The score is not an official evaluation result.
+> **Project context:** DefendSOC is our team's implementation of the 42 **ft_transcendence** web application project. The selected module plan targets **14 mandatory points + 6 bonus points = 20 proposed points**. The subject requires at least **14 validated points**; each module must meet its criteria and be demonstrated during peer evaluation. This is a plan, not an official evaluation result.
 
 ![DefendSOC workspace dashboard](apps/frontend/public/Dashbord.png)
 
@@ -21,7 +21,7 @@
 - [Technical stack](#technical-stack)
 - [Instructions](#instructions)
 - [Database schema](#database-schema)
-- [Modules](#42-modules-and-point-breakdown)
+- [Modules](#modules)
 - [Team information](#team-information)
 - [Project management](#project-management)
 - [Individual contributions](#individual-contributions)
@@ -132,8 +132,11 @@ If the repository is already cloned, open its existing directory in VS Code. Run
 
 ### 2. Configure environment variables
 
-```bash
-cp -n .env.example .env
+Run these commands from the repository root. Create the environment files from the examples if they do not already exist:
+
+```sh
+cp .env.example .env
+cp packages/database-nest/.env.example packages/database-nest/.env
 ```
 
 Review `.env.example` and populate the local `.env` file. The relevant configuration groups are:
@@ -338,25 +341,46 @@ See the current models in [`packages/database-fastapi/common/models.py`](package
 
 ## Modules
 
-The **DefendSOC project brief** selects the following modules under the **ft_transcendence v21.2** subject. **Major = 2 points; minor = 1 point**. The brief marks the selected modules complete, but the actual score depends on a live, successful defense.
+This module plan separates the selected modules used to target the subject's 14-point minimum from six additional modules proposed for bonus points. Major modules are worth 2 points and minor modules are worth 1 point. Points count only when the full module criteria are met and demonstrated during evaluation.
 
-| Category | Module | Type | Points | Implementation / evaluation evidence | Contributors |
-| --- | --- | --- | ---: | --- | --- |
-| Web | Framework for frontend and backend | Major | 2 | React SPA, NestJS core, FastAPI SIEM; show working full-stack flows | All five |
-| Web | Real-time features | Major | 2 | Socket.IO messaging, presence, typing, unread badges, membership updates, disconnect handling | `bchafi` |
-| Web | User interaction | Major | 2 | Profiles, friend list/request lifecycle, user-to-user messaging | `bchafi`, `mez-zahi` |
-| User Management | Standard user management and authentication | Major | 2 | Signup/login, profile and avatar management, friend presence | `mez-zahi`, `bchafi` |
-| User Management | Organization system | Major | 2 | Workspace lifecycle, member actions, scoped access | `idahhan` |
-| Data and Analytics | Advanced analytics dashboard | Major | 2 | Live statistics, charts, date filters, export | `ielouarr` |
-| Web | ORM for the database | Minor | 1 | Prisma schema/migrations and SQLModel telemetry models | All five |
-| Web | Notification system for creation/update/deletion actions | Minor | 1 | Stored and delivered workspace/social change notifications and actionable links | `bchafi` |
-| Web | Custom-made design system | Minor | 1 | Palette, typography, Lucide icons, 16 described reusable components | `idahhan`, frontend contributors |
-| Web | Advanced search, sorting, filtering and pagination | Minor | 1 | Logs/alerts/members views and exported filter parity | `ielouarr`, `manter`, `idahhan` |
-| User Management | OAuth 2.0 | Minor | 1 | Google OAuth login with Passport and configured callback | `mez-zahi` |
-| User Management | Complete 2FA | Minor | 1 | TOTP enrollment, login verification and backup recovery | `mez-zahi` |
-| **Total** | **6 major + 6 minor** | | **18** | **Subject threshold: 14 validated points** | |
+### Mandatory module plan - 14 points
 
-**Why these modules?** The major modules cover DefendSOC's full-stack SOC workflows, concurrent analyst interactions, secure user accounts, organization isolation, and data visualization. The minor modules make the same experience usable and secure: structured data access, actionable notifications, consistent UI, meaningful search, delegated sign-in, and stronger account security. This combination addresses both incident investigation and day-to-day multi-user collaboration.
+| Category | Module | Level | Points | Why we chose it and implementation evidence | Contributors |
+| --- | --- | ---: | ---: | --- | --- |
+| Web | Framework for frontend and backend | Major | 2 | Provides the full-stack foundation: React/Vite frontend, NestJS core API, and FastAPI SIEM API. | All five |
+| Web | Real-time features | Major | 2 | Lets SOC members coordinate as events happen through Socket.IO chat, presence, typing, unread notifications, and membership updates. | `bchafi` |
+| Web | User interaction | Major | 2 | Supports analyst collaboration with profiles, friend requests, online status, and direct messaging. | `bchafi`, `mez-zahi` |
+| User Management | Standard user management and authentication | Major | 2 | Provides signup/login, profile and avatar management, account recovery, and online friend features. | `mez-zahi`, `bchafi` |
+| User Management | Organization system | Major | 2 | Organizes teams into isolated workspaces with members, invitations, roles, and workspace-scoped access. | `idahhan` |
+| Data and Analytics | Advanced analytics dashboard | Major | 2 | Helps analysts review alert trends using dashboard metrics, charts, date filters, and exports. Demonstrate the full subject criteria. | `ielouarr`, |
+| Web | ORM for the database | Minor | 1 | Uses Prisma for core relational data and SQLModel for SIEM telemetry models, supporting structured queries and schema management. | All five |
+| User Management | OAuth 2.0 | Minor | 1 | Offers delegated Google sign-in through Passport and the configured OAuth callback. | `mez-zahi` |
+| **Mandatory subtotal** | **6 major + 2 minor** |  | **14** | **Target for the subject's minimum; evaluator validation is required.** |  |
+
+### Bonus module plan - 6 points
+
+| Category | Module | Level | Points | Why we chose it and implementation / evaluation evidence | Contributors |
+| --- | --- | ---: | ---: | --- | --- |
+| Web | Notification system for creation/update/deletion actions | Minor | 1 | Toasts give the acting user immediate feedback for create, update, and delete actions. When an action affects another user, the app also creates and delivers a persisted, real-time notification (for example, workspace invitations, membership changes, or friend requests) | `bchafi` |
+| Web | Custom-made design system | Minor | 1 | Gives the product a consistent visual language through its palette, typography, Lucide icons, and reusable UI components. | `idahhan`, frontend contributors |
+| Web | Advanced search, sorting, filtering and pagination | Minor | 1 | Helps users narrow and navigate workspace, member, log, and alert data. Demonstrate the complete filter, sort, and pagination criteria. | `idahhan`, `ielouarr`, `manter` |
+| User Management | Complete 2FA | Minor | 1 | Adds a second sign-in factor through TOTP enrollment, login verification, and backup-code recovery. Demonstrate the full recovery flow. | `mez-zahi` |
+| Accessibility and Internationalization | Support for additional browsers | Minor | 1 | Target browsers: Firefox and Brave, in addition to Chrome. Test all features in both, fix browser-specific issues, document limitations, and confirm a consistent UI/UX before claiming the point. | All five |
+| Modules of choice | Automated Wazuh Agent Provisioning and Configuration | Minor | 1 | Workspace-personalized Bash setup script detects APT, DNF, or YUM, installs the Wazuh agent, applies the workspace auth token and agent configuration, safely backs up changed configuration, and avoids unnecessary service restarts. See the justification below. | `idahhan`, `ielouarr`, `manter` |
+| **Bonus subtotal** | **6 minor** |  | **6** | **Bonus target; browser compatibility remains subject to testing and demonstration.** |  |
+
+### Module of choice: Automated Wazuh Agent Provisioning and Configuration
+
+**Why we chose it:** DefendSOC needs a practical way to connect the servers monitored by a workspace to its Wazuh Manager. Manual installation and configuration are repetitive and can lead to inconsistent agent settings or a missing workspace credential. Automating this step makes telemetry onboarding a usable part of the SOC workflow.
+
+**Technical challenge and implementation:** Linux servers use different package managers, while an existing Wazuh configuration must not be overwritten unnecessarily. The Bash script detects APT, DNF, or YUM, installs the Wazuh repository key and agent package, and writes the manager/enrollment addresses, ports, TCP protocol, and workspace-specific `auth_token` label. It compares the proposed configuration with the existing file, creates a timestamped backup before changing an existing configuration, and only restarts the agent when a change is needed. The workspace API supplies the script with that workspace's token, connecting agent provisioning to the correct tenant. The checked-in template currently defaults both manager addresses to `127.0.0.1`; remote monitored servers need a reachable Wazuh Manager address configured before the script is distributed.
+
+**Project value and Minor-level justification:** This module reduces setup effort and configuration mistakes while linking installed agents to the correct workspace for log and alert attribution. It demonstrates meaningful automation across Linux package managers, safe configuration replacement, service management, and workspace-specific credential handling. Its scope is focused on Wazuh agent provisioning and configuration, so it is substantial enough for a Minor module without claiming a full multi-platform deployment-orchestration system.
+
+**Contributors:** `ielouarr` created the Bash Wazuh agent provisioning script. `idahhan` generated a unique auth token for each workspace, and personalized the downloadable script, `manter` contributed to the Wazuh collection workflow.
+
+**Planned total: 14 mandatory points + 6 bonus points = 20 proposed points.** This is a target score, not a claim that all 20 points have been validated. In particular, listing Firefox and Brave does not complete the additional-browser module without testing the application in both browsers and documenting the results.
+
 
 ## Team information
 
@@ -382,15 +406,37 @@ The work is split by responsibility boundaries and integrated through shared con
 
 ## Individual contributions
 
-| Contributor | Components delivered / responsibilities | Engineering challenge addressed |
-| --- | --- | --- |
-| `manter` | Wazuh deployment, correlation and alert categorization, triage/false-positive flow | Reliable collection from heterogeneous hosts and conversion into actionable alerts |
-| `bchafi` | Chat gateway, workspace/public channels and DMs, global friends, presence, typing, notifications/unread state | Secure multi-user broadcasts, persistence, reconnection and revoking room access on membership changes |
-| `ielouarr` | FastAPI query endpoints, charting, search/date filters, CSV export, agent setup scripts and security review | Fast workspace-scoped analytics and integration between telemetry and browser dashboards |
-| `idahhan` | Visual system, workspace lifecycle, invitations, roles and member UI | Consistent permission-aware workspace operations and membership state transitions |
-| `mez-zahi` | OTP email, JWT authentication and session checks, OAuth, TOTP, backup codes and account recovery | Secure identity lifecycle, provider integration, throttling and account recovery |
+The team divided implementation into focused work areas and integrated them through shared APIs, events, and database contracts. The contributions below include concrete engineering problems the team encountered and the approaches used to address them.
 
-These descriptions are based on the team's project brief, not a line-by-line authorship audit. Preserve the Git history and be ready to explain and demonstrate each person's actual changes.
+### `manter` - Wazuh collection and alert processing
+
+**Contributions:** Wazuh Manager deployment, event collection, correlation processing, alert categorization, and triage workflows.
+
+**Challenge and solution:** The initial Fluent Bit collector delivered events to Wazuh, but the expected Wazuh rules did not fire because the events did not match the formats its decoders expected. Instead of rewriting many built-in decoders around Fluent Bit's output, the team switched to the native Wazuh agent. This supplied events in the format the existing decoder and rule pipeline expects, enabling the built-in detections used by the project.
+
+### `bchafi` - Real-time chat and social features
+
+**Contributions:** Socket.IO chat, workspace channels, direct messages, friendships, presence, typing indicators, notifications, unread counts, and shared avatar handling.
+
+**Challenges and solutions:** Switching conversations or reconnecting could leave stale typing indicators, duplicate listeners, or messages displayed in the wrong conversation. The client filters events by conversation, avoids duplicate messages, cleans up listeners and timers, and rejoins rooms after reconnecting. To keep unread badges consistent, it tracks unread counts per conversation and updates read state when a conversation is viewed. Avatar rendering was centralized with a default fallback so a missing avatar for one member does not display another user's image. The initial frontend bundle was also reduced from about 1,526 kB to 477 kB by lazy-loading pages with React `lazy()` and `Suspense`.
+
+### `ielouarr` - SIEM API and analytics
+
+**Contributions:** FastAPI SIEM endpoints, workspace-scoped log and alert queries, dashboard charts and statistics, search and date filters, CSV export, agent provisioning, and security review.
+
+**Challenge and solution:** FastAPI needs NestJS to validate user tokens, workspace membership, and permissions before returning protected telemetry. Repeating that internal request for frequent dashboard refreshes and concurrent queries added service traffic and latency. An in-memory authentication cache in FastAPI reuses recent validation results and reduces repeated calls to NestJS.
+
+### `idahhan` - Workspaces, invitations, and membership
+
+**Contributions:** Workspace creation and management, invitation flows, role and membership management, related frontend pages and components, and synchronization between NestJS workspace state and FastAPI telemetry access.
+
+**Challenge and solution:** NestJS and FastAPI keep their data in separate databases, so workspace creation, deletion, or membership changes could leave FastAPI with a stale ingestion token or cached membership. Authenticated internal requests register and remove workspace tokens and evict cached membership after access changes or member removal. Workspace creation also uses a Prisma transaction for the workspace, owner membership, and default channel, with token cleanup retries if that transaction fails.
+
+### `mez-zahi` - Authentication and account security
+
+**Contributions:** Email OTP verification, password recovery, JWT sessions, Google OAuth, TOTP two-factor authentication, backup codes, and account security controls.
+
+**Challenges and solutions:** Google OAuth needed protection from forged callback requests. The OAuth guard creates a random state value, stores it in a five-minute HttpOnly cookie, and checks the returned state before continuing. Two-factor login also needed a way to identify the user between password verification and final session creation. The server issues a signed five-minute temporary token after the password step, verifies that token with the submitted TOTP code, and issues the regular session only after the second factor succeeds.
 
 ## Resources and AI usage
 
