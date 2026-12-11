@@ -143,7 +143,7 @@ export default function AlertGlobal() {
     }, [s]);
 
     if (isError) return <DataError title="Failed to load dashboard" message="Could not fetch dashboard statistics. The backend service might be unavailable or your session may have expired." queryKey={["dashboard", slug]} />;
-    if (isPending || !s) return <DataLoader message="Loading dashboard..." rows={3} />;
+    if (isPending || !s) return <DataLoader message="Loading dashboard..." rows={0} />;
 
     return (
         <div className="w-full pt-8">

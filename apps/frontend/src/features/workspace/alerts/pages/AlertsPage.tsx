@@ -5,9 +5,10 @@ import { getAlerts, getAlertCounts } from "../services/alerts.service";
 import AlertsFilters from "../components/AlertsFilters";
 import AlertsTable from "../components/AlertsTable";
 import type { AlertsQueryParams } from "../types/alerts.types";
+import DataLoader from "@/components/ui/DataLoader";
+import DataError from "@/components/ui/DataError";
 
 const PER_PAGE = 15;
-const MIN_SEARCH_LEN = 2;
 const REFETCH_INTERVAL_MS = 15_000;
 
 function useDebounce(value: string, ms: number): string {
@@ -33,7 +34,7 @@ export default function AlertsPage() {
 
     const params = useMemo<AlertsQueryParams>(
         () => ({
-            q: debouncedSearch.length >= MIN_SEARCH_LEN ? debouncedSearch : undefined,
+            q: debouncedSearch || undefined,
             severity: severity || undefined,
             minutes: timeMinutes ?? undefined,
             page,
@@ -59,6 +60,8 @@ export default function AlertsPage() {
         if (data && data.pages >= 1 && page > data.pages) setPage(data.pages);
     }, [data, page]);
 
+    if (isError) return <DataError title="Failed to load alerts" message="Could not fetch alert entries. The SIEM backend might be unavailable or your session may have expired." queryKey={["alerts", slug]} />;
+    
     const handleSearchChange = (v: string) => { setSearch(v); setPage(1); };
     const handleSeverityChange = (v: string) => { setSeverity(v); setPage(1); };
     const handleTimeChange = (v: number | null) => { setTimeMinutes(v); setPage(1); };
@@ -90,10 +93,8 @@ export default function AlertsPage() {
                 items={data?.items}
             />
 
-            {isError ? (
-                <div className="p-6 text-red-400">Failed to load alerts. Adjust your filters or try again.</div>
-            ) : isPending && !data ? (
-                <div className="p-6 text-[#9aa0c3]">Loading alerts…</div>
+            {isPending && !data ? (
+                <DataLoader message="Loading logs..." rows={10} />
             ) : data ? (
                 <AlertsTable
                     alerts={data.items}
