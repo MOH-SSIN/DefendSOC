@@ -135,8 +135,8 @@
       "enabled": true
     },
     {
-      "key": "INTERNAL_WEBHOOK_SECRET",
-      "value": "defendsoc_internal_webhook_secret",
+      "key": "INTERNAL_API_SECRET",
+      "value": "defendsoc_internal_api_secret",
       "type": "secret",
       "enabled": true
     },
