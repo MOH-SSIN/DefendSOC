@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowDownAZ, ArrowUpAZ, ArrowUpDown } from "lucide-react";
 
 import { getWorkspaces, deleteWorkspace } from "../services/workspace.service";
 
@@ -35,6 +36,7 @@ function WorkspacesPage() {
 		useState<string | null>(null);
 	const [search, setSearch] = useState("");
 	const [roleFilter, setRoleFilter] = useState("ALL");
+	const [sortDirection, setSortDirection] = useState<"none" | "asc" | "desc">("none");
 
 	const fetchWorkspaces = useCallback(async () => {
 		try {
@@ -103,15 +105,25 @@ function WorkspacesPage() {
 
 	const filteredWorkspaces = useMemo(() => {
 		const query = search.trim().toLowerCase();
-
-		return workspaces.filter((workspace) => {
+		const collator = new Intl.Collator("en", {
+			numeric: true,
+			sensitivity: "base",
+		});
+		const matchingWorkspaces = workspaces.filter((workspace) => {
 			const role = workspace.members[0]?.role;
 			const matchesRole = roleFilter === "ALL" || role === roleFilter;
 			const matchesName = workspace.name.toLowerCase().includes(query);
 
 			return matchesRole && matchesName;
 		});
-	}, [workspaces, search, roleFilter]);
+
+		if (sortDirection === "none") return matchingWorkspaces;
+
+		const direction = sortDirection === "asc" ? 1 : -1;
+		return matchingWorkspaces.sort(
+			(a, b) => direction * collator.compare(a.name, b.name)
+		);
+	}, [workspaces, search, roleFilter, sortDirection]);
 
 	async function handleWorkspaceCreated() {
 		await fetchWorkspaces();
@@ -156,6 +168,50 @@ function WorkspacesPage() {
 						options={roleOptions}
 						onChange={setRoleFilter}
 					/>
+
+					<button
+						type="button"
+						aria-label={
+							sortDirection === "none"
+								? "Sort workspaces A to Z"
+								: sortDirection === "asc"
+									? "Sort workspaces Z to A"
+									: "Clear workspace sorting"
+						}
+						aria-pressed={sortDirection !== "none"}
+						onClick={() =>
+							setSortDirection((current) =>
+								current === "none"
+									? "asc"
+									: current === "asc"
+										? "desc"
+										: "none"
+							)
+						}
+						className={`
+							flex h-[42px] items-center gap-2.5
+							whitespace-nowrap rounded-[10px] border px-3.5
+							text-sm transition-colors
+							focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
+							${sortDirection === "none"
+								? "border-border bg-input text-text-muted hover:border-primary/30"
+								: "border-primary bg-primary/10 text-primary-text hover:border-primary/80"
+							}
+						`}
+					>
+						{sortDirection === "none" ? (
+							<ArrowUpDown size={16} aria-hidden="true" />
+						) : sortDirection === "asc" ? (
+							<ArrowDownAZ size={16} aria-hidden="true" />
+						) : (
+							<ArrowUpAZ size={16} aria-hidden="true" />
+						)}
+						<span>
+							Sort: <span className="font-semibold text-text">
+								{sortDirection === "none" ? "Off" : sortDirection === "asc" ? "A-Z" : "Z-A"}
+							</span>
+						</span>
+					</button>
 				</div>
 			)}
 
