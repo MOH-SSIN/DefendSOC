@@ -46,10 +46,6 @@ function InviteMemberModal({
         const query = searchQuery.trim();
 
         if (!isOpen || selectedUser || query.length < 2) {
-            setSuggestions([]);
-            setIsSearching(false);
-            setHasSearched(false);
-            setSearchError("");
             return;
         }
 
@@ -89,21 +85,6 @@ function InviteMemberModal({
         };
     }, [searchQuery, selectedUser, isOpen, onSearchUsers]);
 
-    // Reset form when modal closes
-    useEffect(() => {
-        if (!isOpen) {
-            setSearchQuery("");
-            setSelectedUser(null);
-            setSuggestions([]);
-            setSelectedRole("ANALYST");
-            setMessage("");
-            setIsSearching(false);
-            setHasSearched(false);
-            setSearchError("");
-            setIsSubmitting(false);
-        }
-    }, [isOpen]);
-
     if (!isOpen) {
         return null;
     }
@@ -134,7 +115,7 @@ function InviteMemberModal({
                 message: message.trim() || undefined,
             });
 
-            onClose();
+            handleClose();
         } catch (error) {
             showToast.error(
                 error instanceof Error
@@ -147,6 +128,28 @@ function InviteMemberModal({
         }
     }
 
+    function handleSearchChange(value: string) {
+        setSearchQuery(value);
+        setSuggestions([]);
+        setIsSearching(false);
+        setHasSearched(false);
+        setSearchError("");
+    }
+
+    function handleClose() {
+        setSearchQuery("");
+        setSelectedUser(null);
+        setSuggestions([]);
+        setSelectedRole("ANALYST");
+        setMessage("");
+        setIsSearching(false);
+        setHasSearched(false);
+        setSearchError("");
+        setIsSubmitting(false);
+
+        onClose();
+    }
+
     return (
         <div
             className="
@@ -155,7 +158,7 @@ function InviteMemberModal({
             "
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget && !isSubmitting) {
-                    onClose();
+                    handleClose();
                 }
             }}
         >
@@ -180,7 +183,7 @@ function InviteMemberModal({
 
                     <button
                         type="button"
-                        onClick={onClose}
+                        onClick={handleClose}
                         disabled={isSubmitting}
                         className="
                             rounded-lg p-2 text-text-muted
@@ -243,7 +246,7 @@ function InviteMemberModal({
                                 id="invite-user"
                                 type="text"
                                 value={searchQuery}
-                                onChange={(event) => setSearchQuery(event.target.value)}
+                                onChange={(event) => handleSearchChange(event.target.value)}
                                 placeholder="Enter an email or username..."
                                 autoComplete="off"
                                 className="
@@ -418,7 +421,7 @@ function InviteMemberModal({
                 <div className="flex justify-end gap-3">
                     <button
                         type="button"
-                        onClick={onClose}
+                        onClick={handleClose}
                         disabled={isSubmitting}
                         className="
                             rounded-lg border border-border
