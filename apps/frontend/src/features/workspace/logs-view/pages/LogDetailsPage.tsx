@@ -28,7 +28,6 @@ export default function LogDetailsPage() {
 
     const [search, setSearch] = useState("");
     const [eventType, setEventType] = useState("");
-    const [source, setSource] = useState("");
     const [timeMinutes, setTimeMinutes] = useState<number | null>(null);
     const [page, setPage] = useState(1);
 
@@ -38,12 +37,11 @@ export default function LogDetailsPage() {
         () => ({
             q: debouncedSearch || undefined,
             event_type: eventType || undefined,
-            source: source || undefined,
             minutes: timeMinutes ?? undefined,
             page,
             per_page: PER_PAGE,
         }),
-        [debouncedSearch, eventType, source, timeMinutes, page],
+        [debouncedSearch, eventType, timeMinutes, page],
     );
 
     const { data, isPending, isError } = useQuery({
@@ -71,10 +69,6 @@ export default function LogDetailsPage() {
         resetPage();
     }, [resetPage]);
 
-    const handleSourceChange = useCallback((v: string) => {
-        setSource(v);
-        resetPage();
-    }, [resetPage]);
 
     const handleTimeChange = useCallback((v: number | null) => {
         setTimeMinutes(v);
@@ -126,8 +120,6 @@ export default function LogDetailsPage() {
                 onSearchChange={handleSearchChange}
                 eventType={eventType}
                 onEventTypeChange={handleEventTypeChange}
-                source={source}
-                onSourceChange={handleSourceChange}
                 timeMinutes={timeMinutes}
                 onTimeChange={handleTimeChange}
                 filters={filters}

@@ -9,8 +9,6 @@ interface Props {
     onSearchChange: (v: string) => void;
     eventType: string;
     onEventTypeChange: (v: string) => void;
-    source: string;
-    onSourceChange: (v: string) => void;
     timeMinutes: number | null;
     onTimeChange: (v: number | null) => void;
     filters: LogFiltersResponse | undefined;
@@ -22,8 +20,6 @@ export default function LogsFilters({
     onSearchChange,
     eventType,
     onEventTypeChange,
-    source,
-    onSourceChange,
     timeMinutes,
     onTimeChange,
     filters,
@@ -34,10 +30,6 @@ export default function LogsFilters({
         ...(filters?.event_types ?? []).map((t) => ({ value: t, label: t })),
     ];
 
-    const sourceOptions = [
-        { value: "", label: "All" },
-        ...(filters?.sources ?? []).map((s) => ({ value: s, label: s })),
-    ];
 
     const timeOptions = TIME_RANGES.map((t) => ({
         value: t.value === null ? "" : String(t.value),
@@ -61,12 +53,6 @@ export default function LogsFilters({
                 value={eventType}
                 options={typeOptions}
                 onChange={onEventTypeChange}
-            />
-            <FilterDropdown
-                label="Source"
-                value={source}
-                options={sourceOptions}
-                onChange={onSourceChange}
             />
 
             <FilterDropdown

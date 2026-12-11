@@ -4,6 +4,7 @@ import type {
   AlertCounts,
   AlertDetail,
   AlertsQueryParams,
+  AlertFiltersResponse,
 } from "../types/alerts.types";
 
 function qs(params: Record<string, string | number | undefined>): string {
@@ -23,13 +24,16 @@ export function getAlerts(
     `/api/v1/workspace/${slug}/alerts${qs({
       q: params.q,
       severity: params.severity,
+      event_type: params.event_type,
       minutes: params.minutes,
       page: params.page,
       per_page: params.per_page,
     })}`,
   );
 }
-
+export function getAlertFilters(slug: string): Promise<AlertFiltersResponse> {
+  return apiFetch<AlertFiltersResponse>(`/api/v1/workspace/${slug}/alerts/filters`);
+}
 export function getAlertCounts(slug: string): Promise<AlertCounts> {
   return apiFetch<AlertCounts>(`/api/v1/workspace/${slug}/alerts/counts`);
 }

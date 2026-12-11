@@ -23,15 +23,13 @@ SOURCES = {
 
 def extract_fields(rec: dict) -> dict:
     data = rec.get("data") or {}
-    win  = (data.get("win") or {}).get("eventdata") or {}
     dec  = (rec.get("decoder") or {}).get("name")
     return {
-        "src_ip":     data.get("srcip")   or data.get("src_ip")  or win.get("ipAddress"),
+        "src_ip":     data.get("srcip")   or data.get("src_ip"),
         "dst_ip":     data.get("dstip")   or data.get("dest_ip") or data.get("dst_ip"),
-        "username":   data.get("srcuser") or data.get("dstuser") or data.get("user")
-                       or win.get("targetUserName"),
+        "username":   data.get("srcuser") or data.get("dstuser") or data.get("user"),
         "event_type": data.get("event_type") or dec,
-        "source": dec or ((rec.get("rule") or {}).get("groups") or [None])[0],
+        "source":     dec or ((rec.get("rule") or {}).get("groups") or [None])[0],
     }
 
 def strip_nul(value):
