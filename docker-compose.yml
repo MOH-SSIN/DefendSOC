@@ -142,6 +142,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       INTERNAL_API_SECRET: ${INTERNAL_API_SECRET}
       NESTJS_BACKEND_URL: http://backend-nest:3166
+      CORS_ORIGINS: "${ALLOWED_ORIGINS:-https://localhost:4433}"
     networks:
       - defendsoc-network
     healthcheck:

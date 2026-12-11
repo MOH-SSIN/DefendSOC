@@ -63,12 +63,12 @@ export default function AlertsPage() {
         queryFn: () => getAlertFilters(slug),
     });
 
-    useEffect(() => {
-        if (data && data.pages >= 1 && page > data.pages) setPage(data.pages);
-    }, [data, page]);
+    if (data && data.pages >= 1 && page > data.pages) {
+        setPage(data.pages);
+    }
 
-    if (isError) return <DataError title="Failed to load alerts" message="Could not fetch alert entries. The SIEM backend might be unavailable or your session may have expired." queryKey={["alerts", slug]} />;
-    
+    if (isError) return <DataError title="Failed to load alerts" message="Could not fetch alert entries. The SIEM backend might be unavailable or your session may have expired." queryKey={["alerts", slug]} />;    
+
     const handleSearchChange = (v: string) => { setSearch(v); setPage(1); };
     const handleEventTypeChange = (v: string) => { setEventType(v); setPage(1); };
     const handleSeverityChange = (v: string) => { setSeverity(v); setPage(1); };
