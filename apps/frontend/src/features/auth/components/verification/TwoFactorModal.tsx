@@ -19,7 +19,7 @@ export default function TwoFactorModal({
     const [code, setCode] = useState("");
     const [isLoading, setIsLoading] = useState(false);
 
-    // Réinitialiser le formulaire à chaque ouverture
+    // Reinitialiser le formulaire à chaque ouverture
     useEffect(() => {
         if (isOpen) {
             setCode("");

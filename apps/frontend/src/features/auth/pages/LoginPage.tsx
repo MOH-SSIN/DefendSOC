@@ -55,7 +55,6 @@ export default function LoginPage()
                 "Google authentication failed. Please try again."
             );
 
-            // remove ?error= so a refresh does not show it again
             setSearchParams({}, { replace: true });
         }
 
