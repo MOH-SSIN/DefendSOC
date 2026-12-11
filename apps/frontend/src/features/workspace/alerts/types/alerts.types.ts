@@ -12,6 +12,7 @@ export interface AlertEntry {
   event_type: string | null;
   status: string;
   received_at: string | null;
+  alert?: Record<string, unknown>;
 }
 
 export interface AlertsResponse {
@@ -31,6 +32,10 @@ export interface AlertCounts {
   false_positive: number;
 }
 
+export interface AlertFiltersResponse {
+  event_types: string[];
+}
+
 export interface AlertDetail {
   alert: AlertEntry;
 }
@@ -38,6 +43,7 @@ export interface AlertDetail {
 export interface AlertsQueryParams {
   q?: string;
   severity?: string;
+  event_type?: string;
   minutes?: number;
   page?: number;
   per_page?: number;

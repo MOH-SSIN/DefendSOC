@@ -26,10 +26,10 @@ class Log(SQLModel, table=True):
     __tablename__ = "logs"
     __table_args__ = (
         Index("logs_token_time_idx", "token_id", "event_time"),
-        Index("logs_agent_idx", "agent_id"),
+        # Index("logs_agent_idx", "agent_id"),
         Index("logs_token_source_idx", "token_id", "source"),
         Index("logs_token_type_idx", "token_id", "event_type"),
-        Index("logs_token_srcip_idx", "token_id", "src_ip"),
+        # Index("logs_token_srcip_idx", "token_id", "src_ip"),
     )
 
     id: Optional[int] = Field(**_PK)
@@ -47,7 +47,6 @@ class Log(SQLModel, table=True):
     username: Optional[str] = Field(default=None, sa_type=Text)
     event: dict = Field(sa_type=JSONB)
     received_at: Optional[datetime] = Field(default=None, **_NOW)
-
 
 class Alert(SQLModel, table=True):
     __tablename__ = "alerts"

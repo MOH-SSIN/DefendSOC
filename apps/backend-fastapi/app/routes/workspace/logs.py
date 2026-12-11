@@ -90,14 +90,6 @@ def get_log_filters(
         .order_by(Log.event_type)
     ).all()
 
-    sources = session.exec(
-        select(Log.source)
-        .where(Log.token_id == tid, Log.source.isnot(None))
-        .distinct()
-        .order_by(Log.source)
-    ).all()
-
     return {
         "event_types": event_types,
-        "sources": sources,
     }

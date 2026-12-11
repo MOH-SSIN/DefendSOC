@@ -19,6 +19,7 @@ def list_alerts(
     status: Optional[str] = Query(default=None),
     q: Optional[str] = Query(default=None, min_length=1, max_length=100),
     severity: Optional[str] = Query(default=None),
+    event_type: Optional[str] = Query(default=None),
     minutes: Optional[int] = Query(default=None, ge=1),
     page: int = Query(default=1, ge=1),
     per_page: int = Query(default=15, ge=1, le=200),
@@ -49,6 +50,8 @@ def list_alerts(
     if severity in SEVERITY_RANGES:
         lo, hi = SEVERITY_RANGES[severity]
         base = base.where(Alert.rule_level.between(lo, hi))
+    if event_type:
+        base = base.where(Alert.event_type == event_type)
 
     if minutes:
         cutoff = datetime.now(timezone.utc) - timedelta(minutes=minutes)
@@ -98,6 +101,26 @@ def alert_counts(
             new_by_severity.update(zip(SEVERITY_RANGES, severity_counts, strict=True))
     counts["all"] = sum(counts.values())
     return {**counts, "new_by_severity": new_by_severity}
+
+
+@router.get("/alerts/filters")
+def get_alert_filters(
+    ctx: WorkspaceCtx = Depends(require_workspace_access),
+    session: Session = Depends(get_session),
+):
+    if ctx.role not in VIEW_ROLES:
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
+
+    tid = token_id_for(session, ctx.auth_token)
+
+    event_types = session.exec(
+        select(Alert.event_type)
+        .where(Alert.token_id == tid, Alert.event_type.isnot(None))
+        .distinct()
+        .order_by(Alert.event_type)
+    ).all()
+
+    return {"event_types": event_types}
 
 @router.get("/alerts/{alert_id}")
 def get_alert(

@@ -61,7 +61,6 @@ export class WorkspacesController {
     }
 
     @Get(':id/download-script')
-    @Throttle({ default: { limit: 5, ttl: 60_000 } })
     @UseGuards(WorkspaceRolesGuard)
     @Roles('OWNER')
     @HttpCode(HttpStatus.OK)

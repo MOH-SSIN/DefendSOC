@@ -183,9 +183,7 @@ services:
     hostname: wazuh.manager
     ports:
       - "1517:1514/tcp"
-      - "1517:1514/udp"
       - "1518:1515/tcp"
-      - "5514:514/udp"
     volumes:
       - wazuh-alerts:/var/ossec/logs/alerts
       - wazuh-archives:/var/ossec/logs/archives

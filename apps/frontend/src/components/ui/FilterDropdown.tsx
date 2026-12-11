@@ -64,7 +64,7 @@ function FilterDropdown({
 					focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
 					${
 						isOpen
-							? "border-primary ring-4 ring-primary/20"
+							? "border-primary"
 							: "border-border hover:border-primary/30"
 					}
 				`}

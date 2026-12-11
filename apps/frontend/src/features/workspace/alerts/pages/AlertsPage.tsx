@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useWorkspace } from "@/hooks/useWorkspace";
-import { getAlerts, getAlertCounts } from "../services/alerts.service";
+import { getAlerts, getAlertCounts , getAlertFilters } from "../services/alerts.service";
 import AlertsFilters from "../components/AlertsFilters";
 import AlertsTable from "../components/AlertsTable";
 import type { AlertsQueryParams } from "../types/alerts.types";
@@ -26,6 +26,7 @@ export default function AlertsPage() {
     const { slug } = useWorkspace();
 
     const [search, setSearch] = useState("");
+    const [eventType, setEventType] = useState("");
     const [severity, setSeverity] = useState("");
     const [timeMinutes, setTimeMinutes] = useState<number | null>(null);
     const [page, setPage] = useState(1);
@@ -36,11 +37,12 @@ export default function AlertsPage() {
         () => ({
             q: debouncedSearch || undefined,
             severity: severity || undefined,
+            event_type: eventType || undefined,
             minutes: timeMinutes ?? undefined,
             page,
             per_page: PER_PAGE,
         }),
-        [debouncedSearch, severity, timeMinutes, page],
+        [debouncedSearch, severity, eventType, timeMinutes, page],
     );
 
     const { data, isPending, isError } = useQuery({
@@ -56,6 +58,11 @@ export default function AlertsPage() {
         refetchInterval: REFETCH_INTERVAL_MS,
     });
 
+    const { data: filters } = useQuery({
+        queryKey: ["alert-filters", slug],
+        queryFn: () => getAlertFilters(slug),
+    });
+
     useEffect(() => {
         if (data && data.pages >= 1 && page > data.pages) setPage(data.pages);
     }, [data, page]);
@@ -63,6 +70,7 @@ export default function AlertsPage() {
     if (isError) return <DataError title="Failed to load alerts" message="Could not fetch alert entries. The SIEM backend might be unavailable or your session may have expired." queryKey={["alerts", slug]} />;
     
     const handleSearchChange = (v: string) => { setSearch(v); setPage(1); };
+    const handleEventTypeChange = (v: string) => { setEventType(v); setPage(1); };
     const handleSeverityChange = (v: string) => { setSeverity(v); setPage(1); };
     const handleTimeChange = (v: number | null) => { setTimeMinutes(v); setPage(1); };
 
@@ -86,10 +94,13 @@ export default function AlertsPage() {
             <AlertsFilters
                 search={search}
                 onSearchChange={handleSearchChange}
+                eventType={eventType}                     
+                onEventTypeChange={handleEventTypeChange}  
                 severity={severity}
                 onSeverityChange={handleSeverityChange}
                 timeMinutes={timeMinutes}
                 onTimeChange={handleTimeChange}
+                filters={filters} 
                 items={data?.items}
             />
 
