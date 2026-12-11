@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import OTPInput from "./OTPInput";
 import { showToast } from "@/components/ui/toast";
@@ -16,17 +16,19 @@ export default function TwoFactorModal({
     onVerify,
 }: TwoFactorModalProps)
 {
+    if (!isOpen)
+        return null;
+
+    return <TwoFactorModalContent onClose={onClose} onVerify={onVerify} />;
+}
+
+function TwoFactorModalContent({
+    onClose,
+    onVerify,
+}: Omit<TwoFactorModalProps, "isOpen">)
+{
     const [code, setCode] = useState("");
     const [isLoading, setIsLoading] = useState(false);
-
-    // Reinitialiser le formulaire à chaque ouverture
-    useEffect(() => {
-        if (isOpen) {
-            setCode("");
-        }
-    }, [isOpen]);
-
-    if (!isOpen) return null;
 
     const handleVerify = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
