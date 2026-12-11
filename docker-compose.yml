@@ -112,8 +112,6 @@ services:
       POSTGRES_USER: ${UPG_2}
       POSTGRES_PASSWORD: ${PG2_PASS}
       POSTGRES_DB: ${PG2_DB}
-    ports:
-      - "${PG2_PORT:-5432}:5432"
     volumes:
       - defendsoc_sec_data:/var/lib/postgresql/data
     healthcheck:

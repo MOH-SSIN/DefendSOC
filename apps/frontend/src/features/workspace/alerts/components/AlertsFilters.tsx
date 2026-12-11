@@ -24,7 +24,7 @@ export default function AlertsFilters({
 
   const handleExport = () => {
     if (!items?.length) return;
-    const q = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+    const q = (v: string) => `"${String(v).replace(/"/g, '""')}"`; // change this 
     const header = "id,time,level,rule_id,rule,source_ip,status,message";
     const rows = items.map((a) =>
       [a.id, a.event_time ?? "", a.rule_level ?? "", a.rule_id ?? "", a.rule_description ?? "", a.src_ip ?? "", a.status, a.full_log ?? ""]
