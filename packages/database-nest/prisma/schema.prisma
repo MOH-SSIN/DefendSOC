@@ -48,8 +48,6 @@ enum NotificationType {
 
   FRIEND_REQUEST
   FRIEND_ACCEPTED
-  FRIEND_REJECTED
-  FRIEND_REMOVED
 
   CHAT_MENTION
 }
@@ -244,15 +242,13 @@ model ChannelMember {
   joinedAt          DateTime @default(now()) @map("joined_at")
   lastReadAt        DateTime @default(now()) @map("last_read_at")
   lastReadMessageId String?  @map("last_read_message_id")
-  isMuted           Boolean  @default(false) @map("is_muted")
-  isBanned          Boolean  @default(false) @map("is_banned")
 
   channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   // A user can only join a specific channel once
   @@unique([channelId, userId])
-  @@index([userId, channelId, isBanned])
+  @@index([userId, channelId])
   @@map("channel_members")
 }
 

@@ -73,7 +73,7 @@ export class ChatService {
           workspaceId,
           type: ChannelType.PUBLIC,
           isPrivate: false,
-          members: { some: { userId, isBanned: false } },
+          members: { some: { userId } },
         },
         orderBy: [{ name: 'asc' }, { id: 'asc' }],
         select: { id: true, name: true },
@@ -144,7 +144,6 @@ export class ChatService {
       where: {
         channelId,
         userId,
-        isBanned: false,
         OR: [
           { lastReadAt: { lt: readThroughMessage.createdAt } },
           {
@@ -475,7 +474,7 @@ export class ChatService {
       },
     });
 
-    if (!membership || membership.isBanned) {
+    if (!membership) {
       throw new ForbiddenException('Access denied: You are not a member of this channel.');
     }
 
@@ -687,9 +686,6 @@ export class ChatService {
       payload.channelId,
     );
 
-    if (membership.isMuted) {
-      throw new ForbiddenException('You are muted in this channel and cannot send messages.');
-    }
     const content = payload.content.trim();
     if (!content) {
       throw new BadRequestException('Write a message before sending.');

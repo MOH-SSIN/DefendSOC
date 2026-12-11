@@ -39,7 +39,7 @@
 Trigger / Route,Guard & DTO,Handler,Prisma / RAM Operation,Target Room / Output
 GET /api/v1/chat/dm-chat-channel,"JwtAuthGuard, ParseUUIDPipe",ChatController.getDmChatChannel,Verifies ACCEPTED friendship (Global) or finds/creates DIRECT channel (Workspace) + loads 30 messages.,"{ channelId, messages }"
 GET /api/v1/chat/channels/:id/messages,"JwtAuthGuard, ParseUUIDPipe, ParseIntPipe",ChatController.getChannelMessages,"Checks ChannelMember access, fetches paginated Message rows with cursor.","{ success: true, data }"
-WS: send_message,"wsJwtGuard, SendMessageInChannelDto",ChatGateway.handleSendMessage,"Checks membership & !isMuted, creates Message, emits NOTIFICATION_DISPATCH for DMs.",channel_{id} → message.sent
+WS: send_message,"wsJwtGuard, SendMessageInChannelDto",ChatGateway.handleSendMessage,"Checks membership, creates Message, emits NOTIFICATION_DISPATCH for DMs.",channel_{id} → message.sent
 WS: typing_start / typing_stop,"wsJwtGuard, TypingIndicatorDto",ChatGateway.handleTypingStart/Stop,Verifies client.rooms.has('channel_' + id) in RAM.,channel_{id} (excl. sender) → typing_indicator
 WS: online_users_list,wsJwtGuard,ChatGateway.handleGetOnlineUsers,Filters up to 200 IDs against activeSessions RAM Map.,Returns { onlineUserIds }
 @OnEvent('channel.created'),Internal EventEmitter2,ChatGateway.handleDynamicRoomJoin,Binds all active tabs of userIds into the new channel room.,user_{id} → socketsJoin('channel_' + id)

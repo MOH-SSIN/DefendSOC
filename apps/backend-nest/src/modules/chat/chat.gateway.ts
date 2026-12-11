@@ -87,7 +87,6 @@ export class ChatGateway
         this.prisma.channelMember.findMany({
           where: {
             userId,
-            isBanned: false,
             OR: [
               { channel: { workspaceId: null } },
               {
@@ -203,7 +202,7 @@ export class ChatGateway
         userId: payload.targetUserId,
         channel: { workspaceId: payload.workspaceId },
       },
-      select: { channelId: true, isBanned: true },
+      select: { channelId: true },
     });
     const membership = await this.prisma.workspaceMember.findUnique({
       where: {
@@ -215,7 +214,6 @@ export class ChatGateway
 
     if (membership?.status === WorkspaceMemberStatus.ACTIVE) {
       const allowedChannelRooms = channelMemberships
-        .filter(({ isBanned }) => !isBanned)
         .map(({ channelId }) => `channel_${channelId}`);
       sockets.socketsJoin([
         workspaceRoom,
