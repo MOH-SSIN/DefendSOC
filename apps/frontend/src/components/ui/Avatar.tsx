@@ -26,12 +26,6 @@ export default function Avatar({
     const { user } = useAuth();
 
     const username = user?.username?.trim() ?? "";
-    const initials = username.slice(0, 2);
-
-    const formattedInitials = initials
-        ? initials.charAt(0).toUpperCase() +
-          initials.charAt(1).toLowerCase()
-        : "U";
 
     const sizeClasses = {
         sm: "h-8 w-8 text-xs",
@@ -40,7 +34,7 @@ export default function Avatar({
     };
     const fallback = (
         <div className="flex h-full w-full items-center justify-center bg-[#6b34ca] text-[13px] font-bold text-white">
-            {formattedInitials}
+            <img src={`${import.meta.env.BASE_URL}default-avatar.jpg`} alt="DefendSOC Logo" className="h-full w-full object-cover" />
         </div>
     );
 

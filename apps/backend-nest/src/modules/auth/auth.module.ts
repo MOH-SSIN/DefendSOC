@@ -35,7 +35,7 @@ import { InternalAuthController } from './internal-auth.controller.js';
 		TwoFactorService,
 		GoogleStrategy
 	],
-	exports: [AuthService]
+	exports: [AuthService, JwtStrategy]
 })
 export class AuthModule {}
 

@@ -87,21 +87,28 @@ def list_alerts(
 def alert_counts(
     ctx: WorkspaceCtx = Depends(require_workspace_access),
     session: Session = Depends(get_session),
-):
+) -> dict[str, int | dict[str, int]]:
     if ctx.role not in VIEW_ROLES:
         raise HTTPException(status_code=403, detail="Insufficient permissions")
 
     tid = token_id_for(session, ctx.auth_token)
+    severity_columns = [
+        func.count().filter(Alert.status == "new", Alert.rule_level.between(lo, hi)).label(severity)
+        for severity, (lo, hi) in SEVERITY_RANGES.items()
+    ]
     rows = session.exec(
-        select(Alert.status, func.count())
+        select(Alert.status, func.count(), *severity_columns)
         .where(Alert.token_id == tid)
         .group_by(Alert.status)
     ).all()
     counts = {s: 0 for s in VALID_STATUS}
-    for status_value, n in rows:
+    new_by_severity = dict.fromkeys(SEVERITY_RANGES, 0)
+    for status_value, n, *severity_counts in rows:
         counts[status_value] = n
+        if status_value == "new":
+            new_by_severity.update(zip(SEVERITY_RANGES, severity_counts, strict=True))
     counts["all"] = sum(counts.values())
-    return counts
+    return {**counts, "new_by_severity": new_by_severity}
 
 
 # ---- one alert for the detail modal --------------------------------------

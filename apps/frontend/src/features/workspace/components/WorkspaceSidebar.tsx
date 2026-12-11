@@ -2,6 +2,7 @@ import { NavLink, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
 import SidebarNotificationsButton from "@/features/global/notifications/components/SidebarNotificationsButton";
+import AlertSidebarBadges from "@/features/workspace/alerts/components/AlertSidebarBadges";
 import { workspaceNavigation } from "@/features/workspace/navigation/workspace-navigation";
 import { rolePermissions } from "@/features/workspace/navigation/role-permissions";
 import { useWorkspaceChatUnreadCount } from "@/features/workspace/soc-chat/hooks/useWorkspaceChatUnreadCount";
@@ -80,34 +81,36 @@ export default function WorkspaceSidebar({ isNotificationsOpen }: { isNotificati
 					const unreadLabel = `${unreadCount} unread ${unreadCount === 1 ? "message" : "messages"}`;
 
 					return (
-						<NavLink
-							key={item.path}
-							to={item.path}
-							end
-							aria-label={unreadCount > 0 ? `${item.label}, ${unreadLabel}` : item.label}
-							className={({ isActive }) =>
-								`${linkBaseClasses} ${isActive ? activeClasses : inactiveClasses}`
-							}
-						>
-							<Icon
-								size={20}
-								strokeWidth={1.7}
-								className="shrink-0"
-							/>
+						<div key={item.path} className="relative">
+							<NavLink
+								to={item.path}
+								end
+								aria-label={unreadCount > 0 ? `${item.label}, ${unreadLabel}` : item.label}
+								className={({ isActive }) =>
+									`${linkBaseClasses} ${isActive ? activeClasses : inactiveClasses}`
+								}
+							>
+								<Icon
+									size={20}
+									strokeWidth={1.7}
+									className="shrink-0"
+								/>
 
-							<span className="max-[860px]:hidden">
-								{item.label}
-							</span>
-							{unreadCount > 0 && (
-								<span
-									aria-hidden="true"
-									title={unreadLabel}
-									className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-cyan-400/20 bg-cyan-950 px-1.5 font-mono text-[10px] leading-none font-semibold tabular-nums text-cyan-300 max-[860px]:absolute max-[860px]:top-0.5 max-[860px]:right-0.5"
-								>
-									{unreadCount > 99 ? "99+" : unreadCount}
+								<span className="max-[860px]:hidden">
+									{item.label}
 								</span>
-							)}
-						</NavLink>
+								{unreadCount > 0 && (
+									<span
+										aria-hidden="true"
+										title={unreadLabel}
+										className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-cyan-400/20 bg-cyan-950 px-1.5 font-mono text-[10px] leading-none font-semibold tabular-nums text-cyan-300 max-[860px]:absolute max-[860px]:top-0.5 max-[860px]:right-0.5"
+									>
+										{unreadCount > 99 ? "99+" : unreadCount}
+									</span>
+								)}
+							</NavLink>
+							{item.path === "alerts" && <AlertSidebarBadges />}
+						</div>
 					);
 				})}
 

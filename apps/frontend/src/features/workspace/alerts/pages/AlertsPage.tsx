@@ -1,21 +1,22 @@
-import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import { useWorkspace } from "@/hooks/useWorkspace";
-import { getAlerts, getAlertCounts } from "../services/alerts.service";
+import { getAlerts } from "../services/alerts.service";
 import AlertsFilters from "../components/AlertsFilters";
 import AlertsTable from "../components/AlertsTable";
+import { ALERT_REFRESH_INTERVAL_MS, useAlertCounts } from "../hooks/useAlertCounts";
+import { ALERT_STATUSES, SEVERITIES, TIME_RANGES } from "../types/alerts.types";
 import type { AlertsQueryParams } from "../types/alerts.types";
 
 const PER_PAGE = 15;
-const REFETCH_INTERVAL_MS = 30_000;
 
 function useDebounce(value: string, ms: number): string {
     const [debounced, setDebounced] = useState(value);
-    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
     useEffect(() => {
-        timer.current = setTimeout(() => setDebounced(value), ms);
-        return () => clearTimeout(timer.current);
+        const timer = setTimeout(() => setDebounced(value), ms);
+        return () => clearTimeout(timer);
     }, [value, ms]);
 
     return debounced;
@@ -23,54 +24,51 @@ function useDebounce(value: string, ms: number): string {
 
 export default function AlertsPage() {
     const { slug, name } = useWorkspace();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const search = (searchParams.get("q") ?? "").slice(0, 100);
+    const status = ALERT_STATUSES.find(({ value }) => value === searchParams.get("status"))?.value ?? "";
+    const severity = SEVERITIES.find(({ value }) => value === searchParams.get("severity"))?.value ?? "";
+    const timeMinutes = TIME_RANGES.find(({ value }) => value === Number(searchParams.get("minutes")))?.value ?? null;
+    const requestedPage = Number(searchParams.get("page"));
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+    const debouncedSearch = useDebounce(search.trim(), 300);
 
-    const [search, setSearch] = useState("");
-    const [severity, setSeverity] = useState("");
-    const [timeMinutes, setTimeMinutes] = useState<number | null>(null);
-    const [page, setPage] = useState(1);
-
-    const debouncedSearch = useDebounce(search, 300);
-
-    const params = useMemo<AlertsQueryParams>(
-        () => ({
-            q: debouncedSearch || undefined,
-            severity: severity || undefined,
-            minutes: timeMinutes ?? undefined,
-            page,
-            per_page: PER_PAGE,
-        }),
-        [debouncedSearch, severity, timeMinutes, page],
-    );
+    const params: AlertsQueryParams = {
+        q: search.trim().length >= 2 && debouncedSearch.length >= 2 ? debouncedSearch : undefined,
+        status: status || undefined,
+        severity: severity || undefined,
+        minutes: timeMinutes ?? undefined,
+        page,
+        per_page: PER_PAGE,
+    };
 
     const { data, isPending, isError } = useQuery({
         queryKey: ["alerts", slug, params],
         queryFn: () => getAlerts(slug, params),
-        refetchInterval: REFETCH_INTERVAL_MS,
+        refetchInterval: ALERT_REFRESH_INTERVAL_MS,
         placeholderData: keepPreviousData,
     });
 
-    const { data: counts } = useQuery({
-        queryKey: ["alerts-counts", slug],
-        queryFn: () => getAlertCounts(slug),
-        refetchInterval: REFETCH_INTERVAL_MS,
-    });
+    const { data: counts } = useAlertCounts();
 
-    const resetPage = useCallback(() => setPage(1), []);
+    function updateFilter(key: "q" | "status" | "severity" | "minutes", value: string) {
+        setSearchParams((current) => {
+            const next = new URLSearchParams(current);
+            if (value) next.set(key, value);
+            else next.delete(key);
+            next.delete("page");
+            return next;
+        }, { replace: key === "q" });
+    }
 
-    const handleSearchChange = useCallback((v: string) => {
-        setSearch(v);
-        resetPage();
-    }, [resetPage]);
-
-    const handleSeverityChange = useCallback((v: string) => {
-        setSeverity(v);
-        resetPage();
-    }, [resetPage]);
-
-    const handleTimeChange = useCallback((v: number | null) => {
-        setTimeMinutes(v);
-        resetPage();
-    }, [resetPage]);
+    function setPage(value: number) {
+        setSearchParams((current) => {
+            const next = new URLSearchParams(current);
+            if (value > 1) next.set("page", String(value));
+            else next.delete("page");
+            return next;
+        });
+    }
 
     if (isError) return <div className="p-6 text-red-400">Failed to load alerts</div>;
 
@@ -99,11 +97,13 @@ export default function AlertsPage() {
 
             <AlertsFilters
                 search={search}
-                onSearchChange={handleSearchChange}
+                onSearchChange={(value) => updateFilter("q", value.slice(0, 100))}
+                status={status}
+                onStatusChange={(value) => updateFilter("status", value)}
                 severity={severity}
-                onSeverityChange={handleSeverityChange}
+                onSeverityChange={(value) => updateFilter("severity", value)}
                 timeMinutes={timeMinutes}
-                onTimeChange={handleTimeChange}
+                onTimeChange={(value) => updateFilter("minutes", value === null ? "" : String(value))}
                 items={data?.items}
             />
 

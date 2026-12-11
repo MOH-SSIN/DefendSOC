@@ -26,14 +26,7 @@ export default function AlertRow({
   return (
     <tr
       className="cursor-pointer transition-colors hover:bg-white/[0.03]"
-      tabIndex={0}
       onClick={() => onSelect(alert.id)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect(alert.id);
-        }
-      }}
     >
       {/* Severity (with the left accent bar that distinguishes Alerts from Logs) */}
       <td className={`${cell} pl-0 pr-[18px]`}>
@@ -50,7 +43,12 @@ export default function AlertRow({
         <div className="flex items-center gap-3">
           <ShieldAlert size={18} className="shrink-0 text-[#ff5c8a]" />
           <div className="min-w-0">
-            <div className="truncate font-semibold text-[#e9ecff]">{alert.rule_description ?? "Alert"}</div>
+            <button
+              type="button"
+              className="block max-w-full cursor-pointer truncate rounded-sm text-left font-semibold text-[#e9ecff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              {alert.rule_description ?? "Alert"}
+            </button>
             <div className="font-mono text-[12px] text-[#6b73a8]">on {alert.agent_id}</div>
           </div>
         </div>

@@ -28,6 +28,8 @@ export interface AlertCounts {
   acknowledged: number;
   investigating: number;
   resolved: number;
+  false_positive: number;
+  new_by_severity: Record<AlertSeverity, number>;
 }
 
 export interface AlertDetail {
@@ -44,12 +46,24 @@ export interface AlertsQueryParams {
   per_page?: number;
 }
 
-export const SEVERITIES = [
+export const ALERT_LEVELS = [
+  { value: "critical", label: "Critical", level: 12 },
+  { value: "high", label: "High", level: 8 },
+  { value: "medium", label: "Medium", level: 4 },
+  { value: "low", label: "Low", level: 0 },
+] as const;
+
+export type AlertSeverity = (typeof ALERT_LEVELS)[number]["value"];
+
+export const SEVERITIES = [{ value: "", label: "All" }, ...ALERT_LEVELS];
+
+export const ALERT_STATUSES = [
   { value: "", label: "All" },
-  { value: "critical", label: "Critical" },
-  { value: "high", label: "High" },
-  { value: "medium", label: "Medium" },
-  { value: "low", label: "Low" },
+  { value: "new", label: "New" },
+  { value: "acknowledged", label: "Acknowledged" },
+  { value: "investigating", label: "Investigating" },
+  { value: "resolved", label: "Resolved" },
+  { value: "false_positive", label: "False positive" },
 ];
 
 export type TimeRange = { label: string; value: number | null };

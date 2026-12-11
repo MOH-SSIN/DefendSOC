@@ -1,4 +1,4 @@
-const DEFAULT_ALLOWED_ORIGINS = ['http://localhost:5173', 'https://localhost'];
+const DEFAULT_ALLOWED_ORIGINS = ['http://localhost:5173', 'https://localhost:4433'];
 
 function normalizeOrigin(value: string): string | undefined {
   try {

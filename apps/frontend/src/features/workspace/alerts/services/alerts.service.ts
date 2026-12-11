@@ -31,8 +31,8 @@ export function getAlerts(
   );
 }
 
-export function getAlertCounts(slug: string): Promise<AlertCounts> {
-  return apiFetch<AlertCounts>(`/api/v1/workspace/${slug}/alerts/counts`);
+export function getAlertCounts(slug: string, signal?: AbortSignal): Promise<AlertCounts> {
+  return apiFetch<AlertCounts>(`/api/v1/workspace/${slug}/alerts/counts`, { signal });
 }
 
 export function getAlertDetail(

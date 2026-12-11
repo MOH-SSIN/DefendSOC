@@ -1,12 +1,14 @@
 import { Download } from "lucide-react";
 import SearchBar from "@/components/ui/SearchBar";
 import FilterDropdown from "@/components/ui/FilterDropdown";
-import { SEVERITIES, TIME_RANGES } from "../types/alerts.types";
+import { ALERT_STATUSES, SEVERITIES, TIME_RANGES } from "../types/alerts.types";
 import type { AlertEntry } from "../types/alerts.types";
 
 interface Props {
   search: string;
   onSearchChange: (v: string) => void;
+  status: string;
+  onStatusChange: (v: string) => void;
   severity: string;
   onSeverityChange: (v: string) => void;
   timeMinutes: number | null;
@@ -15,7 +17,7 @@ interface Props {
 }
 
 export default function AlertsFilters({
-  search, onSearchChange, severity, onSeverityChange, timeMinutes, onTimeChange, items,
+  search, onSearchChange, status, onStatusChange, severity, onSeverityChange, timeMinutes, onTimeChange, items,
 }: Props) {
   const timeOptions = TIME_RANGES.map((t) => ({
     value: t.value === null ? "" : String(t.value),
@@ -45,6 +47,13 @@ export default function AlertsFilters({
         onChange={onSearchChange}
         placeholder="Search alerts, host, IP…"
         className="min-w-[220px] flex-1"
+      />
+
+      <FilterDropdown
+        label="Status"
+        value={status}
+        options={ALERT_STATUSES}
+        onChange={onStatusChange}
       />
 
       <FilterDropdown

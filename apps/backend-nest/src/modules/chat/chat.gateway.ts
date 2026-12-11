@@ -4,7 +4,6 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { JwtService } from '@nestjs/jwt';
 import {
   ConnectedSocket,
   MessageBody,
@@ -21,7 +20,7 @@ import {
   WorkspaceMemberStatus,
   WorkspaceRole,
 } from 'database-nest';
-import { Server } from 'socket.io';
+import type { Namespace } from 'socket.io';
 import {
   INTERNAL_EVENTS,
   WS_EVENTS,
@@ -29,6 +28,7 @@ import {
 import { WsUser } from '../../common/decorators/ws-user.decorator.js';
 import { WsAllExceptionsFilter } from '../../common/filters/all-exceptions.filter.js';
 import * as wsJwtGuard from '../../common/guards/ws-jwt.guard.js';
+import { corsOriginCallback } from '../../common/utils/allowed-origins.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ChatService } from './chat.service.js';
 import {
@@ -40,23 +40,23 @@ import {
 @UseFilters(new WsAllExceptionsFilter())
 @WebSocketGateway({
   namespace: '/chat',
-  cors: { origin: true, credentials: true },
+  cors: { origin: corsOriginCallback, credentials: true },
 })
 export class ChatGateway
-  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
+  implements OnGatewayInit<Namespace>, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
-  server!: Server;
+  server!: Namespace;
 
   private readonly activeSessions = new Map<string, Set<string>>();
 
   constructor(
-    private readonly jwtService: JwtService,
+    private readonly auth: wsJwtGuard.WsJwtGuard,
     private readonly prisma: PrismaService,
     private readonly chatService: ChatService,
   ) { }
 
-  afterInit(server: Server) {
-    server.use(wsJwtGuard.createWsJwtMiddleware(this.jwtService));
+  afterInit(server: Namespace) {
+    server.use(this.auth.bindSocketUser);
   }
 
   async handleConnection(client: wsJwtGuard.AuthenticatedSocket) {
