@@ -8,7 +8,7 @@ AUTH_CACHE_MAX_SIZE = int(os.environ.get("AUTH_CACHE_MAX_SIZE", "1000"))
 
 CORS_ORIGINS = [
     origin.strip()
-    for origin in os.environ.get("CORS_ORIGINS", "http://localhost:3173").split(",")
+    for origin in os.environ.get("CORS_ORIGINS", "https://localhost:4433").split(",")
     if origin.strip()
 ]
 

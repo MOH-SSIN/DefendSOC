@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { getAlertDetail, setAlertStatus } from "../services/alerts.service";
 import { severityOf, statusStyle } from "../types/alerts.types";
+import { showToast } from "@/components/ui/toast";
 
 const ACTIONS = [
   { key: "acknowledged", label: "Acknowledge" },
@@ -18,7 +19,9 @@ export default function AlertDetailsModal({
   alertId: number;
   onClose: () => void;
 }) {
-  const { slug } = useWorkspace();
+  const { slug, members } = useWorkspace();
+  const role = members[0].role;
+  const canWrite = role === "SOC_ADMIN" ;
   const qc = useQueryClient();
 
   const { data, isPending } = useQuery({
@@ -32,8 +35,13 @@ export default function AlertDetailsModal({
       qc.invalidateQueries({ queryKey: ["alerts", slug] });
       qc.invalidateQueries({ queryKey: ["alerts-counts", slug] });
       qc.invalidateQueries({ queryKey: ["alert", slug, alertId] });
+      const pretty = status.replace("_", " ").replace(/^\w/, (c) => c.toUpperCase());
+      showToast.success(`Alert marked as ${pretty}`);
     },
-  });
+    onError: () => {
+      showToast.error("Could not change the alert status.");
+    },
+});
 
   const alert = data?.alert;
   const sev = alert ? severityOf(alert.rule_level) : null;
@@ -82,20 +90,18 @@ export default function AlertDetailsModal({
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2">
-              {ACTIONS.map((a) => (
-                <button
-                  key={a.key}
-                  disabled={mutation.isPending || alert.status === a.key}
-                  onClick={() => mutation.mutate(a.key)}
-                  className={`rounded-lg border px-4 py-2 text-sm font-semibold transition hover:brightness-125 disabled:cursor-default disabled:opacity-40 ${statusStyle(a.key)}`}
-                >
-                  {a.label}
-                </button>
-              ))}
+              {canWrite &&
+                ACTIONS.map((a) => (
+                  <button
+                    key={a.key}
+                    disabled={mutation.isPending || alert.status === a.key}
+                    onClick={() => mutation.mutate(a.key)}
+                    className={`rounded-lg border px-4 py-2 text-sm font-semibold transition hover:brightness-125 disabled:cursor-default disabled:opacity-40 ${statusStyle(a.key)}`}
+                  >
+                    {a.label}
+                  </button>
+                ))}
             </div>
-            {mutation.isError && (
-              <p className="mt-2 text-sm text-red-400">Could not change status.</p>
-            )}
 
             <div className="mt-5">
               <div className="mb-2 text-[11px] uppercase tracking-[0.12em] text-[#6b73a8]">Raw log</div>

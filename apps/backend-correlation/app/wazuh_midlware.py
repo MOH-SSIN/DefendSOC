@@ -177,6 +177,7 @@ def process(name, token_cache):
                     if token_id is None:
                         skipped += 1          
                     else:
+                        strip_token(rec)
                         sp = session.begin_nested()
                         try:
                             stored += handler(session, rec, token_id)
