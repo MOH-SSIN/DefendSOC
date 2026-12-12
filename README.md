@@ -56,7 +56,7 @@ Each team works inside an isolated **workspace** with role-based permissions. Wa
 
 | Area | Capabilities | Primary contributors |
 | --- | --- | --- |
-| Identity and profile | Registration, email OTP verification, login, password reset, Google OAuth 2.0, TOTP 2FA and backup codes, avatar and profile management | `mez-zahi` |
+| Identity and profile | Registration, email OTP verification, login, password reset, Google OAuth 2.0, TOTP 2FA and backup codes, avatar and profile management | `mez-zahi`, `bchafi` |
 | Workspaces and RBAC | Workspace create/update/delete, invitations, member management, roles (`OWNER`, `SOC_ADMIN`, `SOC_ANALYST`), permission-driven views | `idahhan` |
 | Real-time collaboration | Workspace channels, workspace DMs, global friend DMs, typing indicators, online presence, unread counts, Socket.IO membership-aware rooms | `bchafi` |
 | Friends and notifications | Friend request/accept/reject/remove, friends roster, persisted notifications, actionable links, socket delivery | `bchafi` |
@@ -117,7 +117,7 @@ The project brief mentions React 18; the supplied working README describes a new
 - Docker Desktop or Docker Engine with the Compose v2 plugin; enough RAM/disk for the full Wazuh stack.
 - A recent Chrome browser for evaluation.
 - **Optional for native hot-reload:** Node.js and the pnpm version pinned by the root `package.json` (the provided backend Dockerfile uses Node.js 22 and pnpm 12.23.0).
-- Valid SMTP and Google OAuth credentials **only** when demonstrating those integrations.
+- Valid SMTP credentials (required for e-mail sign-up: the verification code is sent by e-mail; port 465) and Google OAuth credentials (only for Google sign-in).
 
 > **Never commit `.env`, tokens, passwords, private keys, or exported user/security data.** Start only the services needed for your development task, and use disposable test accounts and data.
 
