@@ -271,7 +271,7 @@ function SOCChatPage() {
   return (
     <div className="grid min-h-0 min-w-0 flex-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-2xl border border-border bg-card shadow-xl shadow-page/40 md:grid-cols-[18rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)]">
       <h1 className="sr-only">{name} SOC Chat</h1>
-      <aside aria-label="Chat navigation" className="flex min-h-0 min-w-0 flex-col border-b border-border bg-[#0B1120] md:border-r md:border-b-0 md:pt-4">
+      <aside aria-label="Chat navigation" className="flex min-h-0 min-w-0 flex-col border-b border-border bg-card md:border-r md:border-b-0 md:pt-4">
         <div className="flex min-h-0 items-center gap-2 px-2.5 py-2 md:contents">
           <ChannelList
             channels={channels}
@@ -288,7 +288,7 @@ function SOCChatPage() {
               onClick={() => setIsAddChannelOpen(true)}
               title="Add channel"
               aria-label="Add channel"
-              className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-slate-400 transition hover:border-cyan-500/30 hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cyan-400 md:hidden"
+              className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-text-muted transition hover:border-primary/30 hover:text-primary-light focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary md:hidden"
             >
               <Plus size={16} aria-hidden="true" />
             </button>

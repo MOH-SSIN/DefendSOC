@@ -19,7 +19,7 @@ export default function SidebarNotificationsButton({ className }: { className: s
       <Bell size={20} strokeWidth={1.7} className="shrink-0" aria-hidden="true" />
       <span className="max-[860px]:hidden">All Notifications</span>
       {notificationBadgeCount > 0 && (
-        <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white max-[860px]:absolute max-[860px]:top-1 max-[860px]:right-1">
+        <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-[10px] font-bold text-white max-[860px]:absolute max-[860px]:top-1 max-[860px]:right-1">
           {notificationBadgeCount}
         </span>
       )}

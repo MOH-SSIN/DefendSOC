@@ -65,7 +65,7 @@ export default function NotificationFeedDrawer({ onClose }: { onClose: () => voi
         type="button"
         aria-label="Close notifications panel"
         onClick={close}
-        className={`absolute inset-0 cursor-default bg-[#050814]/55 backdrop-blur-[3px] transition-opacity duration-200 motion-reduce:transition-none ${isVisible ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 cursor-default bg-page/60 backdrop-blur-[3px] transition-opacity duration-200 motion-reduce:transition-none ${isVisible ? 'opacity-100' : 'opacity-0'}`}
       />
       <section
         ref={dialog}

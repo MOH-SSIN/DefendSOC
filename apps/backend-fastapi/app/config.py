@@ -23,3 +23,5 @@ VALID_STATUS = {"new", "acknowledged", "investigating", "resolved", "false_posit
 
 VIEW_ROLES = ("SOC_ADMIN", "ANALYST")
 WRITE_ROLES = ("SOC_ADMIN",)
+
+MAX_TIMELINE_DAYS = 366

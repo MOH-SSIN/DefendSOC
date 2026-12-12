@@ -75,7 +75,7 @@ export default function AlertsPage() {
     const handleTimeChange = (v: number | null) => { setTimeMinutes(v); setPage(1); };
 
     return (
-        <div className="w-full pt-8">
+        <div className="w-full">
             <div className="flex items-center gap-[14px] flex-wrap">
                 <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-white">
                     Alerts

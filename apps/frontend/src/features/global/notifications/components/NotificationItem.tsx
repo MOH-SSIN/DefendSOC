@@ -40,8 +40,8 @@ function getCategoryStyle(type: NotificationType) {
     case 'SOC_ALERT':
       return {
         icon: ShieldAlert,
-        badgeBg: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
-        accentBorder: 'border-l-rose-500',
+        badgeBg: 'bg-danger/15 border-danger/30 text-danger-text',
+        accentBorder: 'border-l-danger',
         label: 'SIEM ALERT',
       };
     case 'WORKSPACE_MEMBER_UPDATED':
@@ -50,37 +50,37 @@ function getCategoryStyle(type: NotificationType) {
     case 'WORKSPACE_INVITE_RESPONSE':
       return {
         icon: Building2,
-        badgeBg: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
-        accentBorder: 'border-l-amber-500',
+        badgeBg: 'bg-warning/15 border-warning/30 text-warning',
+        accentBorder: 'border-l-warning',
         label: 'WORKSPACE',
       };
     case 'WORKSPACE_CHANNEL_CREATED':
       return {
         icon: Hash,
-        badgeBg: 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400',
-        accentBorder: 'border-l-cyan-500',
+        badgeBg: 'bg-primary/15 border-primary/30 text-primary-light',
+        accentBorder: 'border-l-primary',
         label: 'CHANNEL',
       };
     case 'FRIEND_REQUEST':
     case 'FRIEND_ACCEPTED':
       return {
         icon: UserPlus,
-        badgeBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
-        accentBorder: 'border-l-emerald-500',
+        badgeBg: 'bg-success/15 border-success/30 text-success',
+        accentBorder: 'border-l-success',
         label: 'FRIENDS',
       };
     case 'CHAT_MENTION':
       return {
         icon: MessageSquare,
-        badgeBg: 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400',
-        accentBorder: 'border-l-cyan-500',
+        badgeBg: 'bg-primary/15 border-primary/30 text-primary-light',
+        accentBorder: 'border-l-primary',
         label: 'COMMS',
       };
     default:
       return {
         icon: Bell,
-        badgeBg: 'bg-slate-700/40 border-slate-600/40 text-slate-300',
-        accentBorder: 'border-l-cyan-500',
+        badgeBg: 'bg-white/[0.06] border-border text-text-muted',
+        accentBorder: 'border-l-primary',
         label: 'SYSTEM',
       };
   }
@@ -341,9 +341,9 @@ export function NotificationItem({
 
   const rowClasses = isPage
     ? 'gap-3 px-4 py-4 hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:gap-4 sm:px-[22px] sm:py-[18px]'
-    : `gap-3 border-b border-slate-800/80 border-l-2 px-4 py-3.5 hover:bg-[#131C31] ${isUnread
-      ? `${style.accentBorder} bg-[#11182D]`
-      : 'border-l-transparent bg-[#0B1120]/70 opacity-70'}`;
+    : `gap-3 border-b border-border border-l-2 px-4 py-3.5 hover:bg-white/[0.04] ${isUnread
+      ? `${style.accentBorder} bg-primary/[0.05]`
+      : 'border-l-transparent opacity-65'}`;
 
   return (
     <div
@@ -367,7 +367,7 @@ export function NotificationItem({
           : 'grid-cols-[minmax(0,1fr)_auto] gap-3'}`}>
           <span className={isPage
             ? 'min-w-0 text-sm font-semibold text-text [overflow-wrap:anywhere]'
-            : 'min-w-0 truncate font-mono text-[10px] font-semibold tracking-wider text-cyan-400/90 uppercase'}>
+            : 'min-w-0 truncate text-xs font-semibold text-text'}>
             {notification.type === 'CHAT_MENTION' ? messageTitle : notification.title || style.label}
           </span>
 
@@ -377,7 +377,7 @@ export function NotificationItem({
               title={formatNotificationTime(notification.createdAt, now)}
               className={isPage
                 ? 'whitespace-nowrap text-xs text-text-muted tabular-nums'
-                : 'inline-flex min-w-[4.5rem] items-center justify-center whitespace-nowrap rounded-full border border-slate-700/70 bg-slate-900/60 px-2 py-1 text-[10px] text-slate-400'}
+                : 'inline-flex min-w-[4.5rem] items-center justify-center whitespace-nowrap rounded-full border border-border bg-card px-2 py-1 text-[11px] text-text-hint'}
             >
               {formatNotificationTime(notification.createdAt, now)}
             </time>
@@ -386,7 +386,7 @@ export function NotificationItem({
                 aria-label={isUnread
                   ? `${messageCount} ${messageCount === 1 ? 'message' : 'messages'} in this conversation, ${notification.unreadCount} unread`
                   : `${messageCount} ${messageCount === 1 ? 'message' : 'messages'} in this conversation`}
-                className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-primary/15 px-1.5 font-mono text-[10px] leading-none font-semibold text-primary ring-1 ring-inset ring-primary/30"
+                className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-primary/15 px-1.5 text-[10px] leading-none font-semibold text-primary ring-1 ring-inset ring-primary/30"
               >
                 {messageCount > 99 ? '99+' : messageCount}
               </span>
@@ -400,7 +400,7 @@ export function NotificationItem({
               title={conversationLabel}
               className={isPage
                 ? 'max-w-full shrink-0 truncate rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary-text'
-                : 'max-w-28 shrink-0 truncate rounded-full border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-cyan-300'}
+                : 'max-w-28 shrink-0 truncate rounded-full border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary-text'}
             >
               {conversationLabel}
             </span>
@@ -408,7 +408,7 @@ export function NotificationItem({
               title={notification.message}
               className={isPage
                 ? 'line-clamp-2 max-w-[80ch] flex-1 basis-40 text-sm leading-relaxed text-text-muted [overflow-wrap:anywhere]'
-                : 'min-w-0 flex-1 truncate text-[11px] leading-relaxed font-normal text-slate-400'}
+                : 'min-w-0 flex-1 truncate text-xs leading-relaxed font-normal text-text-muted'}
             >
               {notification.message}
             </p>
@@ -416,7 +416,7 @@ export function NotificationItem({
         ) : (
           <p className={isPage
             ? 'mt-1.5 line-clamp-2 max-w-[80ch] text-sm leading-relaxed text-text-muted [overflow-wrap:anywhere]'
-            : 'mt-1 line-clamp-1 text-[11px] leading-relaxed font-normal break-words text-slate-400'}>
+            : 'mt-1 line-clamp-1 text-xs leading-relaxed font-normal break-words text-text-muted'}>
             {notification.message}
           </p>
         )}
@@ -428,7 +428,7 @@ export function NotificationItem({
               type="button"
               disabled={isProcessing}
               onClick={(e) => void handleFriendRequestAction(e, 'ACCEPTED')}
-              className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/20 px-3 py-1 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-500/40 transition hover:bg-emerald-500/30 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-50"
             >
               {activeAction === 'ACCEPT' ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -441,7 +441,7 @@ export function NotificationItem({
               type="button"
               disabled={isProcessing}
               onClick={(e) => void handleFriendRequestAction(e, 'REJECTED')}
-              className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-3 py-1 text-[11px] font-medium text-slate-300 ring-1 ring-slate-700 transition hover:bg-rose-500/20 hover:text-rose-300 hover:ring-rose-500/40 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-text-muted transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger-text disabled:opacity-50"
             >
               {activeAction === 'REJECT' ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -460,7 +460,7 @@ export function NotificationItem({
               type="button"
               disabled={isProcessing}
               onClick={(e) => void handleWorkspaceInviteAction(e, 'accept')}
-              className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/20 px-3 py-1 text-[11px] font-medium text-amber-300 ring-1 ring-amber-500/40 transition hover:bg-amber-500/30 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-50"
             >
               {activeAction === 'ACCEPT' ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -473,7 +473,7 @@ export function NotificationItem({
               type="button"
               disabled={isProcessing}
               onClick={(e) => void handleWorkspaceInviteAction(e, 'reject')}
-              className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-3 py-1 text-[11px] font-medium text-slate-300 ring-1 ring-slate-700 transition hover:bg-rose-500/20 hover:text-rose-300 hover:ring-rose-500/40 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-text-muted transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger-text disabled:opacity-50"
             >
               {activeAction === 'REJECT' ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
