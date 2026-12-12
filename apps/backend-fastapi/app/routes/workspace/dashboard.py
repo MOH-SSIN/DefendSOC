@@ -11,7 +11,7 @@ from common.models import Alert
 from fastapi import HTTPException
 from ...dependencies import require_workspace_access, token_id_for
 from ...schema import WorkspaceCtx
-from ...config import SEVERITY_RANGES
+from ...config import SEVERITY_RANGES, MAX_TIMELINE_DAYS
 
 router = APIRouter()
 
@@ -119,6 +119,13 @@ def get_alert_timeline(
     sev_cond = _severity_filter(severity) if severity else None
 
     if start and end:
+        if end < start:
+            raise HTTPException(status_code=422, detail="date_to must be after date_from")
+        if (end - start).days > MAX_TIMELINE_DAYS:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Date range cannot exceed {MAX_TIMELINE_DAYS} days",
+            )
         cutoff = start
         end_date = end
     else:
