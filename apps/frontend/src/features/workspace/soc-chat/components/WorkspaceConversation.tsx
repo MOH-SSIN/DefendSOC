@@ -271,26 +271,26 @@ export default function WorkspaceConversation({
 
   return (
     <section aria-label={member ? `Direct message with ${recipientLabel}` : recipientLabel} className="flex min-h-0 min-w-0 flex-col overflow-hidden bg-page">
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.06] bg-[#080c14] px-4 py-3.5 sm:px-7">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.06] bg-page px-4 py-3.5 sm:px-7">
         <div className="flex min-w-0 items-center gap-3">
           {member ? (
-            <ViewProfileButton profile={member} workspace={workspaceName ? { name: workspaceName, role: member.role } : undefined} className="relative shrink-0 rounded-2xl ring-2 ring-[#080c14]">
+            <ViewProfileButton profile={member} workspace={workspaceName ? { name: workspaceName, role: member.role } : undefined} className="relative shrink-0 rounded-2xl ring-2 ring-page">
               <UserAvatar operator={member} size="md" shape="rounded" />
               <span
                 role="img"
                 title={onlineUsers.has(member.id) ? 'Online' : 'Offline'}
                 aria-label={onlineUsers.has(member.id) ? 'Online' : 'Offline'}
-                className={`absolute right-0 bottom-0 size-3 rounded-full ring-2 ring-[#080c14] ${onlineUsers.has(member.id) ? 'bg-emerald-400' : 'bg-slate-600'}`}
+                className={`absolute right-0 bottom-0 size-3 rounded-full ring-2 ring-page ${onlineUsers.has(member.id) ? 'bg-success' : 'bg-text-faint'}`}
               />
             </ViewProfileButton>
           ) : (
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-blue-500/20 bg-blue-500/[0.08] text-blue-300">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-primary/20 bg-primary/[0.08] text-primary-light">
               <Hash size={20} aria-hidden="true" />
             </span>
           )}
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <h2 className="max-w-full truncate text-sm font-medium tracking-tight text-slate-100 sm:text-base" title={recipientLabel}>
+              <h2 className="max-w-full truncate text-sm font-medium tracking-tight text-text sm:text-base" title={recipientLabel}>
                 {recipientLabel}
               </h2>
               {member && (
@@ -300,7 +300,7 @@ export default function WorkspaceConversation({
                 />
               )}
             </div>
-            <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-500">
+            <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-text-hint">
               {member ? (
                 <>
                   <LockKeyhole size={12} aria-hidden="true" />
@@ -317,11 +317,11 @@ export default function WorkspaceConversation({
         <span
           role="status"
           className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-medium ${ready
-            ? 'border-emerald-400/15 bg-emerald-400/[0.06] text-emerald-300'
-            : 'border-white/[0.08] bg-white/[0.03] text-slate-400'
+            ? 'border-success/15 bg-success/[0.06] text-success'
+            : 'border-white/[0.08] bg-white/[0.03] text-text-muted'
             }`}
         >
-          <span className={`size-1.5 rounded-full ${ready ? 'bg-emerald-400' : 'bg-slate-500'}`} aria-hidden="true" />
+          <span className={`size-1.5 rounded-full ${ready ? 'bg-success' : 'bg-text-faint'}`} aria-hidden="true" />
           {connectionLabel}
         </span>
       </header>
@@ -369,7 +369,7 @@ export default function WorkspaceConversation({
       {!data && !isPending && <div className="flex-1" aria-hidden="true" />}
       <div
         className={isTyping
-          ? 'shrink-0 bg-[#080c14] px-4 py-2 sm:px-7'
+          ? 'shrink-0 bg-page px-4 py-2 sm:px-7'
           : 'sr-only'}
       >
         <div className="mx-auto w-full max-w-6xl">

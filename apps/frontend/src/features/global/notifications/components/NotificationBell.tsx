@@ -51,22 +51,22 @@ export function NotificationBell() {
         aria-label={`Toggle notifications${notificationBadgeCount > 0 ? `, ${notificationBadgeCount} new` : ''}`}
         aria-expanded={isOpen}
         onClick={() => setNotificationPanelOpen('bell', !isOpen)}
-        className={`relative flex h-9 w-9 items-center justify-center rounded-lg border transition ${
+        className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
           isOpen
-            ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.2)]'
-            : 'border-slate-800 bg-[#0F172A] text-slate-300 hover:border-cyan-500/40 hover:text-cyan-300'
+            ? 'border-primary-border/50 bg-primary/15 text-primary-light'
+            : 'border-border bg-card text-text-muted hover:border-white/20 hover:text-text'
         }`}
       >
         <Bell className="h-4 w-4" />
 
         {notificationBadgeCount > 0 ? (
-          <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 font-mono text-[10px] font-bold text-white shadow-[0_0_10px_rgba(244,63,94,0.75)]">
+          <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white ring-2 ring-topbar">
             {notificationBadgeCount > 9 ? '9+' : notificationBadgeCount}
           </span>
         ) : (
           <span
             className={`absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full ${
-              isConnected ? 'bg-cyan-400' : 'bg-amber-400'
+              isConnected ? 'bg-success' : 'bg-warning'
             }`}
           />
         )}

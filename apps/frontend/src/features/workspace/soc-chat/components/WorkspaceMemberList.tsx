@@ -148,8 +148,8 @@ export default function WorkspaceMemberList({
   return (
     <section aria-label="Workspace members" className="flex min-h-0 flex-1 flex-col px-3 pb-3">
       <div className="flex items-center justify-between px-2 pb-2">
-        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Members</h2>
-        <span className={`text-[11px] font-medium tabular-nums ${presenceAvailable ? 'text-emerald-400' : 'text-slate-500'}`} aria-label={presenceAvailable ? `${onlineCount} members online` : 'Presence unavailable'}>
+        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Members</h2>
+        <span className={`text-[11px] font-medium tabular-nums ${presenceAvailable ? 'text-success' : 'text-text-hint'}`} aria-label={presenceAvailable ? `${onlineCount} members online` : 'Presence unavailable'}>
           {presenceAvailable ? `${onlineCount} online` : 'Presence unavailable'}
         </span>
       </div>
@@ -200,7 +200,7 @@ export default function WorkspaceMemberList({
             >
               <div className={`flex h-10 min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 transition-colors ${
                 selected
-                  ? 'bg-cyan-500/[0.12]'
+                  ? 'bg-primary/[0.12]'
                   : 'hover:bg-white/[0.04]'
               }`}>
                 <button
@@ -211,7 +211,7 @@ export default function WorkspaceMemberList({
                     setMenuPosition(null);
                     onSelect(member.id);
                   }}
-                  className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+                  className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <span
                     title={`${getWorkspaceRoleLabel(member.role)} role`}
@@ -222,10 +222,10 @@ export default function WorkspaceMemberList({
                       role="img"
                       aria-label={online ? 'Online' : 'Offline'}
                       title={online ? 'Online' : 'Offline'}
-                      className={`absolute right-0 bottom-0 size-2.5 rounded-full ring-2 ring-[#0B1120] ${online ? 'bg-emerald-400' : 'bg-slate-600'}`}
+                      className={`absolute right-0 bottom-0 size-2.5 rounded-full ring-2 ring-card ${online ? 'bg-success' : 'bg-text-faint'}`}
                     />
                   </span>
-                  <span className="min-w-[10ch] flex-1 truncate text-[13px] font-medium text-slate-200" title={member.username}>
+                  <span className="min-w-[10ch] flex-1 truncate text-[13px] font-medium text-text-secondary" title={member.username}>
                     {member.username}
                   </span>
                 </button>
@@ -239,7 +239,7 @@ export default function WorkspaceMemberList({
                 >
                   {unreadCount > 0 && (
                     <span
-                      className="member-unread-count absolute top-1/2 left-1/2 inline-flex h-5 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md border border-cyan-500/25 bg-cyan-500/10 px-1 font-mono text-[10px] font-semibold tabular-nums text-cyan-300 transition-opacity"
+                      className="member-unread-count absolute top-1/2 left-1/2 inline-flex h-5 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md border border-primary/25 bg-primary/10 px-1 font-mono text-[10px] font-semibold tabular-nums text-primary-light transition-opacity"
                       aria-label={`${unreadCount} unread messages`}
                       title={`${unreadCount} unread messages`}
                     >
@@ -254,7 +254,7 @@ export default function WorkspaceMemberList({
                     aria-haspopup="menu"
                     aria-controls={menuId}
                     onClick={() => toggleMemberMenu(member.id, isCurrentUser)}
-                    className={`member-actions-trigger absolute inset-0 grid size-7 place-items-center rounded-lg text-text-muted transition hover:bg-white/[0.06] hover:text-slate-200 focus-visible:outline-2 focus-visible:outline-cyan-400 ${openMenuUserId === member.id ? 'bg-white/[0.06] text-slate-100' : ''}`}
+                    className={`member-actions-trigger absolute inset-0 grid size-7 place-items-center rounded-lg text-text-muted transition hover:bg-white/[0.06] hover:text-text-secondary focus-visible:outline-2 focus-visible:outline-primary ${openMenuUserId === member.id ? 'bg-white/[0.06] text-text' : ''}`}
                   >
                     <MoreHorizontal size={17} aria-hidden="true" />
                   </button>

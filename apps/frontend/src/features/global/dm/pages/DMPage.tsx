@@ -389,7 +389,7 @@ function DMPageContent({ user }: { user: User }) {
   }, [pendingRequests, userId]);
 
   return (
-    <div className="flex min-h-0 w-full flex-1 overflow-hidden rounded-2xl border border-slate-800/80 bg-[#080C14] text-slate-100">
+    <div className="flex min-h-0 w-full flex-1 overflow-hidden rounded-2xl border border-border bg-page text-text">
       <div className={selectedFriend ? 'hidden shrink-0 md:flex' : 'flex w-full shrink-0 md:w-auto'}>
         <FriendsSidebar
           currentUserId={user.id}
@@ -426,14 +426,14 @@ function DMPageContent({ user }: { user: User }) {
           onBackMobile={handleCloseFriend}
         />
       ) : (
-        <div className="hidden min-w-0 flex-1 flex-col items-center justify-center px-6 text-center text-slate-500 md:flex">
-          <span className="mb-4 grid size-12 place-items-center rounded-xl border border-cyan-500/15 bg-cyan-500/[0.06] text-cyan-300">
+        <div className="hidden min-w-0 flex-1 flex-col items-center justify-center px-6 text-center text-text-hint md:flex">
+          <span className="mb-4 grid size-12 place-items-center rounded-xl border border-primary/15 bg-primary/[0.06] text-primary-light">
             <MessageSquareLock size={21} aria-hidden="true" />
           </span>
-          <p className="text-sm font-medium text-slate-300">
+          <p className="text-sm font-medium text-text-soft">
             Select a friend to open an encrypted channel
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-text-hint">
             Messages are persisted and delivered in real time over WSS
           </p>
         </div>

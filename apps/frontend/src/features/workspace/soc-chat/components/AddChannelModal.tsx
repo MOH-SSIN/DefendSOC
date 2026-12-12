@@ -52,14 +52,14 @@ export default function AddChannelModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-channel-title"
-        className="w-full max-w-md rounded-2xl border border-white/[0.09] bg-[#0b1120] p-5 shadow-2xl shadow-black/50 sm:p-6"
+        className="w-full max-w-md rounded-2xl border border-white/[0.09] bg-card p-5 shadow-2xl shadow-black/50 sm:p-6"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="add-channel-title" className="text-lg font-semibold text-slate-100">
+            <h2 id="add-channel-title" className="text-lg font-semibold text-text">
               Add a channel
             </h2>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-text-muted">
               Create a public channel for active workspace members.
             </p>
           </div>
@@ -68,18 +68,18 @@ export default function AddChannelModal({
             onClick={onClose}
             disabled={isCreating}
             aria-label="Close"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/[0.06] hover:text-slate-200 disabled:opacity-50"
+            className="rounded-lg p-1.5 text-text-muted transition hover:bg-white/[0.06] hover:text-text-secondary disabled:opacity-50"
           >
             <X size={17} aria-hidden="true" />
           </button>
         </div>
 
         <form className="mt-6" onSubmit={(event) => void handleSubmit(event)}>
-          <label htmlFor="workspace-channel-name" className="mb-2 block text-xs font-medium text-slate-300">
+          <label htmlFor="workspace-channel-name" className="mb-2 block text-xs font-medium text-text-soft">
             Channel name
           </label>
-          <div className="flex items-center gap-2 rounded-xl border border-white/[0.09] bg-[#070c14] px-3 focus-within:border-cyan-500/50 focus-within:ring-2 focus-within:ring-cyan-500/10">
-            <Hash size={16} className="shrink-0 text-slate-500" aria-hidden="true" />
+          <div className="flex items-center gap-2 rounded-xl border border-white/[0.09] bg-input px-3 focus-within:border-primary/50">
+            <Hash size={16} className="shrink-0 text-text-hint" aria-hidden="true" />
             <input
               id="workspace-channel-name"
               autoFocus
@@ -90,14 +90,14 @@ export default function AddChannelModal({
               onChange={(event) => setName(event.target.value)}
               placeholder="incident-response"
               disabled={isCreating}
-              className="h-11 min-w-0 flex-1 bg-transparent text-sm text-slate-100 outline-none placeholder:text-slate-600 disabled:opacity-60"
+              className="h-11 min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-text-faint disabled:opacity-60"
             />
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-text-hint">
             Use lowercase letters, numbers, and hyphens. Spaces become hyphens.
           </p>
           {name.trim() && !isValidName && (
-            <p className="mt-2 text-xs text-rose-300">
+            <p className="mt-2 text-xs text-danger-text">
               Enter 2–50 characters, using letters, numbers, and hyphens.
             </p>
           )}

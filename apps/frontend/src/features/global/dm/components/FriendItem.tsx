@@ -34,7 +34,7 @@ export function FriendItem({
   return (
     <div
       className={`group relative flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 transition-colors ${isSelected
-        ? 'bg-[#12263A]'
+        ? 'bg-primary/[0.12]'
         : 'hover:bg-white/[0.04]'
         }`}
     >
@@ -43,9 +43,9 @@ export function FriendItem({
         <UserAvatar operator={friend} size="sm" />
         <span
           className={`absolute right-0 bottom-0 size-2.5 rounded-full ring-2 ${isSelected
-            ? 'ring-[#12263A]'
-            : 'ring-[#0B1221] group-hover:ring-[#151C2B]'
-          } ${isOnline ? 'bg-emerald-400' : 'bg-slate-600'}`}
+            ? 'ring-card'
+            : 'ring-card group-hover:ring-card'
+          } ${isOnline ? 'bg-success' : 'bg-text-faint'}`}
         />
       </ViewProfileButton>
       <button
@@ -53,12 +53,12 @@ export function FriendItem({
         aria-label={`Open conversation with ${friend.username}`}
         aria-pressed={isSelected}
         onClick={onSelect}
-        className="min-w-0 flex-1 cursor-pointer rounded-md text-left after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-cyan-400"
+        className="min-w-0 flex-1 cursor-pointer rounded-md text-left after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-primary"
       >
-        <span className="block truncate text-[13px] font-medium text-slate-200 group-hover:text-white">
+        <span className="block truncate text-[13px] font-medium text-text-secondary group-hover:text-white">
           {displayName}
         </span>
-        <span title={subtitle} className={`block truncate text-xs ${showUnreadBadge ? 'font-medium text-cyan-300' : 'text-slate-400'}`}>
+        <span title={subtitle} className={`block truncate text-xs ${showUnreadBadge ? 'font-medium text-primary-light' : 'text-text-muted'}`}>
           {subtitle}
         </span>
       </button>
@@ -68,7 +68,7 @@ export function FriendItem({
         {showUnreadBadge && (
           <span
             aria-label={`${unreadCount} unread messages`}
-            className="inline-flex h-5 min-w-6 items-center justify-center rounded-md border border-cyan-500/30 bg-cyan-500/10 px-1.5 font-mono text-[10px] leading-none font-semibold text-cyan-300 group-hover:hidden group-focus-within:hidden"
+            className="inline-flex h-5 min-w-6 items-center justify-center rounded-md border border-primary/30 bg-primary/10 px-1.5 font-mono text-[10px] leading-none font-semibold text-primary-light group-hover:hidden group-focus-within:hidden"
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
@@ -82,7 +82,7 @@ export function FriendItem({
             onClick={() => {
               if (friendshipId) onRemove?.(friendshipId);
             }}
-            className={`h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-rose-400 ${showUnreadBadge ? 'hidden group-hover:inline-flex group-focus-within:inline-flex' : 'inline-flex'}`}
+            className={`h-7 w-7 items-center justify-center rounded-lg text-text-muted transition hover:bg-danger/20 hover:text-danger-text focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-danger ${showUnreadBadge ? 'hidden group-hover:inline-flex group-focus-within:inline-flex' : 'inline-flex'}`}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

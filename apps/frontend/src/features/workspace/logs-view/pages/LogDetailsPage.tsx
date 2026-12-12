@@ -95,7 +95,7 @@ export default function LogDetailsPage() {
     if (isError) return <DataError title="Failed to load logs" message="Could not fetch log entries. The SIEM backend might be unavailable or your session may have expired." queryKey={["logs", slug]} />;
 
     return (
-        <div className="w-full pt-8">
+        <div className="w-full">
             <div className="flex items-center gap-[14px] flex-wrap">
                 <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-white">
                     Logs

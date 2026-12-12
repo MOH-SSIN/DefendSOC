@@ -146,7 +146,7 @@ export default function AlertGlobal() {
     if (isPending || !s) return <DataLoader message="Loading dashboard..." rows={0} />;
 
     return (
-        <div className="w-full pt-8">
+        <div className="w-full">
             <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div>
                     <h1 className="mb-1.5 mt-1 text-[34px] font-bold leading-tight tracking-tight text-white">Dashboard</h1>

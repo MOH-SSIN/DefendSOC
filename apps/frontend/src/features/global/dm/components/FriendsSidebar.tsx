@@ -94,10 +94,10 @@ export function FriendsSidebar({
   };
 
   return (
-    <aside className="flex min-h-0 w-full flex-col bg-[#0B1221] md:w-72 md:shrink-0 md:border-r md:border-slate-800/80 lg:w-80">
+    <aside className="flex min-h-0 w-full flex-col bg-card md:w-72 md:shrink-0 md:border-r md:border-border lg:w-80">
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between gap-2 px-3.5 pt-4 pb-3">
-        <h2 className="text-[11px] font-semibold tracking-wider text-slate-300 uppercase">
+        <h2 className="text-[11px] font-semibold tracking-wider text-text-soft uppercase">
           Friends &amp; DMs
         </h2>
 
@@ -105,7 +105,7 @@ export function FriendsSidebar({
           type="button"
           onClick={onOpenAddModal}
           title="Add Operator"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-cyan-500/10 px-2.5 py-1.5 text-xs font-medium text-cyan-200 transition-colors hover:bg-cyan-500/15 focus-visible:outline-2 focus-visible:outline-cyan-400"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary-soft transition-colors hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary"
         >
           <UserPlus className="h-3.5 w-3.5" />
           Add
@@ -113,15 +113,15 @@ export function FriendsSidebar({
       </div>
 
       {/* Tabs */}
-      <div className="mx-3 grid shrink-0 grid-cols-2 gap-1 rounded-lg border border-slate-800/80 bg-[#070B12] p-1">
+      <div className="mx-3 grid shrink-0 grid-cols-2 gap-1 rounded-lg border border-border bg-input p-1">
         <button
           type="button"
           onClick={() => setActiveTab('FRIENDS')}
           aria-pressed={activeTab === 'FRIENDS'}
-          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400 ${
+          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
             activeTab === 'FRIENDS'
-              ? 'bg-cyan-500/12 text-cyan-200'
-              : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
+              ? 'bg-primary/12 text-primary-soft'
+              : 'text-text-muted hover:bg-white/[0.04] hover:text-text-secondary'
           }`}
         >
           <Users className="h-3.5 w-3.5" />
@@ -132,16 +132,16 @@ export function FriendsSidebar({
           type="button"
           onClick={() => setActiveTab('PENDING')}
           aria-pressed={activeTab === 'PENDING'}
-          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400 ${
+          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
             activeTab === 'PENDING'
-              ? 'bg-cyan-500/12 text-cyan-200'
-              : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
+              ? 'bg-primary/12 text-primary-soft'
+              : 'text-text-muted hover:bg-white/[0.04] hover:text-text-secondary'
           }`}
         >
           <Clock className="h-3.5 w-3.5" />
           Pending
           {totalPendingCount > 0 && (
-            <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+            <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">
               {totalPendingCount}
             </span>
           )}
@@ -152,14 +152,14 @@ export function FriendsSidebar({
       {activeTab === 'FRIENDS' && (
         <div className="shrink-0 px-3 pt-3">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-text-hint" />
             <input
               type="text"
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
               placeholder="Filter operators..."
               aria-label="Filter operators"
-              className="h-9 w-full rounded-lg border border-slate-800/80 bg-[#070B12] pr-3 pl-9 text-xs text-slate-200 placeholder:text-slate-500 transition-colors focus:border-cyan-500/40 focus:outline-none"
+              className="h-9 w-full rounded-lg border border-border bg-input pr-3 pl-9 text-xs text-text-secondary placeholder:text-text-faint transition-colors focus:border-primary/40 focus:outline-none"
             />
           </div>
         </div>
@@ -168,8 +168,8 @@ export function FriendsSidebar({
       {/* List Content */}
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-2.5">
         {isLoading ? (
-          <div className="flex items-center justify-center py-12 text-xs text-slate-400">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin text-sky-400" />
+          <div className="flex items-center justify-center py-12 text-xs text-text-muted">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-primary-light" />
             Syncing roster...
           </div>
         ) : onRetryLoad && friends.length === 0 && pendingRequests.length === 0 ? (
@@ -179,13 +179,13 @@ export function FriendsSidebar({
         ) : activeTab === 'FRIENDS' ? (
           filteredFriends.length === 0 ? (
             <div className="py-10 text-center">
-              <p className="text-xs font-medium text-slate-400">
+              <p className="text-xs font-medium text-text-muted">
                 You don&apos;t have any friend
               </p>
               <button
                 type="button"
                 onClick={onOpenAddModal}
-                className="mt-2 text-xs font-medium text-sky-400 hover:text-sky-300"
+                className="mt-2 text-xs font-medium text-primary-light hover:text-primary-light"
               >
                 + Add your first Friend
               </button>
@@ -213,11 +213,11 @@ export function FriendsSidebar({
           <div className="space-y-4">
             {/* Inbound Requests */}
             <div>
-              <p className="mb-2 px-1 font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+              <p className="mb-2 px-1 font-mono text-[10px] font-semibold tracking-wider text-text-muted uppercase">
                 Incoming Invites ({inboundRequests.length})
               </p>
               {inboundRequests.length === 0 ? (
-                <p className="px-1 text-xs text-slate-500">
+                <p className="px-1 text-xs text-text-hint">
                   No incoming requests
                 </p>
               ) : (
@@ -243,14 +243,14 @@ export function FriendsSidebar({
                         <div className="flex min-w-0 items-center gap-2.5">
                           <div className="relative shrink-0">
                             <UserAvatar operator={senderProfile} size="sm" />
-                            <span className="absolute right-0 bottom-0 size-2.5 rounded-full bg-emerald-400 ring-2 ring-[#151C2B]" />
+                            <span className="absolute right-0 bottom-0 size-2.5 rounded-full bg-success ring-2 ring-card" />
                           </div>
 
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold tracking-tight text-slate-100">
+                            <p className="truncate text-sm font-semibold tracking-tight text-text">
                               {displayName}
                             </p>
-                            <p className="mt-0.5 truncate text-xs text-slate-400">
+                            <p className="mt-0.5 truncate text-xs text-text-muted">
                               Incoming connection request
                             </p>
                           </div>
@@ -267,7 +267,7 @@ export function FriendsSidebar({
                               )
                             }
                             title="Accept Invite"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400 transition hover:bg-emerald-500 hover:text-slate-950 disabled:pointer-events-none disabled:opacity-40"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-success/20 text-success transition hover:bg-success hover:text-page disabled:pointer-events-none disabled:opacity-40"
                           >
                             {isBusy ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -285,7 +285,7 @@ export function FriendsSidebar({
                               )
                             }
                             title="Decline Invite"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-slate-800/90 text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-400 disabled:pointer-events-none disabled:opacity-40"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.06] text-text-muted transition hover:bg-danger/20 hover:text-danger-text disabled:pointer-events-none disabled:opacity-40"
                           >
                             <X className="h-4 w-4" />
                           </button>
@@ -299,11 +299,11 @@ export function FriendsSidebar({
 
             {/* Outbound Requests */}
             <div>
-              <p className="mb-2 px-1 font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+              <p className="mb-2 px-1 font-mono text-[10px] font-semibold tracking-wider text-text-muted uppercase">
                 Outgoing Invites ({outboundRequests.length})
               </p>
               {outboundRequests.length === 0 ? (
-                <p className="px-1 text-xs text-slate-500">
+                <p className="px-1 text-xs text-text-hint">
                   No outgoing requests
                 </p>
               ) : (
@@ -330,14 +330,14 @@ export function FriendsSidebar({
                         <div className="flex min-w-0 items-center gap-2.5">
                           <div className="relative shrink-0">
                             <UserAvatar operator={receiverProfile} size="sm" />
-                            <span className="absolute right-0 bottom-0 size-2.5 rounded-full bg-amber-400 ring-2 ring-[#151C2B]" />
+                            <span className="absolute right-0 bottom-0 size-2.5 rounded-full bg-warning ring-2 ring-card" />
                           </div>
 
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold tracking-tight text-slate-100">
+                            <p className="truncate text-sm font-semibold tracking-tight text-text">
                               {displayName}
                             </p>
-                            <p className="mt-0.5 truncate text-xs text-slate-400">
+                            <p className="mt-0.5 truncate text-xs text-text-muted">
                               Pending response...
                             </p>
                           </div>
@@ -353,10 +353,10 @@ export function FriendsSidebar({
                             )
                           }
                           title="Cancel Request"
-                          className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-slate-800/90 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-rose-500/20 hover:text-rose-300 disabled:pointer-events-none disabled:opacity-40"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-white/[0.06] px-2.5 py-1.5 text-xs font-medium text-text-soft transition hover:bg-danger/20 hover:text-danger-text disabled:pointer-events-none disabled:opacity-40"
                         >
                           {isBusy ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin text-rose-400" />
+                            <Loader2 className="h-3.5 w-3.5 animate-spin text-danger-text" />
                           ) : (
                             <X className="h-3.5 w-3.5" />
                           )}
