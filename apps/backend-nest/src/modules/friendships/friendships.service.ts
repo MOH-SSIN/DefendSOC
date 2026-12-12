@@ -109,6 +109,7 @@ export class FriendshipsService {
             senderId,
             receiverId,
             status: FriendshipStatus.PENDING,
+            note: trimmedNote || null,
           },
           include: {
             sender: { select: USER_PUBLIC_SELECT },

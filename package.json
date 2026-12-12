@@ -9,7 +9,6 @@
     "dev:all": "pnpm run dev:backend & pnpm run dev:frontend",
     "db:generate": "pnpm --filter database-nest run generate",
     "db:push": "pnpm --filter database-nest run push",
-    "db:seed": "pnpm --filter database-nest run seed",
     "db:migrate": "pnpm --filter database-nest run migrate",
     "db:studio": "pnpm --filter database-nest run studio",
     "db:format": "pnpm --filter database-nest run format",

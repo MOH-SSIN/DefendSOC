@@ -76,3 +76,6 @@ uploads
 
 # Python Virtual Environment
 source ../python/.venv/bin/activate
+
+# TypeScript incremental build cache
+*.tsbuildinfo

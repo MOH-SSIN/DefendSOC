@@ -2,7 +2,6 @@ import { NavLink, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
 import SidebarNotificationsButton from "@/features/global/notifications/components/SidebarNotificationsButton";
-import AlertSidebarBadges from "@/features/workspace/alerts/components/AlertSidebarBadges";
 import { workspaceNavigation } from "@/features/workspace/navigation/workspace-navigation";
 import { rolePermissions } from "@/features/workspace/navigation/role-permissions";
 import { useWorkspaceChatUnreadCount } from "@/features/workspace/soc-chat/hooks/useWorkspaceChatUnreadCount";
@@ -109,7 +108,6 @@ export default function WorkspaceSidebar({ isNotificationsOpen }: { isNotificati
 									</span>
 								)}
 							</NavLink>
-							{item.path === "alerts" && <AlertSidebarBadges />}
 						</div>
 					);
 				})}
