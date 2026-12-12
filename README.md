@@ -61,7 +61,7 @@ Each team works inside an isolated **workspace** with role-based permissions. Wa
 | Real-time collaboration | Workspace channels, workspace DMs, global friend DMs, typing indicators, online presence, unread counts, Socket.IO membership-aware rooms | `bchafi` |
 | Friends and notifications | Friend request/accept/reject/remove, friends roster, persisted notifications, actionable links, socket delivery | `bchafi` |
 | Alerts and incident triage | Rule-group classification, severity filtering, new/investigating/resolved/false-positive triage workflow | `manter`, `ielouarr` |
-| Logs and analytics | Dashboard metrics, timeline/charts, full-text and advanced filters, sorting, pagination, CSV export, periodic refresh | `ielouarr`, `manter` |
+| Logs and analytics | Dashboard metrics, timeline/charts, full-text and advanced filters, pagination, CSV export, periodic refresh | `ielouarr`, `manter` |
 | Ingestion | Wazuh agent collection, correlation worker, inode/offset tracking and workspace token mapping | `manter`, `ielouarr` |
 | UI | Responsive SPA, reusable component system, stateful views, role-aware navigation | `idahhan`, other frontend contributors |
 
