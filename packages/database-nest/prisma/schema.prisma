@@ -150,7 +150,7 @@ model Workspace {
   members       WorkspaceMember[]
   invitations   Invitation[]
   notifications Notification[]
-  channels      Channel[] // Links chat channels to this workspace
+  channels      Channel[]
 
   @@map("workspaces")
 }
@@ -161,7 +161,6 @@ model WorkspaceMember {
   workspaceId String                @map("workspace_id")
   role        WorkspaceRole
   status      WorkspaceMemberStatus @default(ACTIVE)
-  joinedAt    DateTime              @default(now()) @map("joined_at")
   createdAt   DateTime              @default(now()) @map("created_at")
   updatedAt   DateTime              @updatedAt @map("updated_at")
 
@@ -207,7 +206,7 @@ model Friendship {
   status     FriendshipStatus @default(PENDING)
   createdAt  DateTime         @default(now()) @map("created_at")
   updatedAt  DateTime         @updatedAt @map("updated_at")
-  message    String?          @db.Text // Optional message sent with the friend request
+  note       String?          @db.Text // Optional message sent with the friend request
 
   sender   User @relation("SentFriendships", fields: [senderId], references: [id], onDelete: Cascade)
   receiver User @relation("ReceivedFriendships", fields: [receiverId], references: [id], onDelete: Cascade)
@@ -237,7 +236,6 @@ model ChannelMember {
   id                String   @id @default(uuid())
   channelId         String   @map("channel_id")
   userId            String   @map("user_id")
-  joinedAt          DateTime @default(now()) @map("joined_at")
   lastReadAt        DateTime @default(now()) @map("last_read_at")
   lastReadMessageId String?  @map("last_read_message_id")
 

@@ -25,8 +25,6 @@ export interface FriendEntry {
   friend: OperatorProfile;
 }
 
-export type FriendRosterEntry = FriendEntry;
-
 export interface RespondFriendRequestPayload {
   senderId: string;
   status: 'ACCEPTED' | 'REJECTED';

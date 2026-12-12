@@ -1,6 +1,6 @@
 import { ArrowLeftRight, UserCheck, UserX, Trash2 } from "lucide-react";
 
-import type { WorkspaceMemberStatus } from "../types/members.types";
+import type { WorkspaceMemberStatus } from "@/features/global/workspaces/types/workspace.types";
 
 interface MemberActionsProps {
     status: WorkspaceMemberStatus;

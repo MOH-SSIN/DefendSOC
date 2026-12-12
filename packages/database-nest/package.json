@@ -15,8 +15,6 @@
     "migrate": "pnpm prisma migrate dev",
     "push": "prisma db push",
     "studio": "prisma studio",
-    "seed": "npx tsx --env-file=.env ./prisma/BaderSeeding.ts",
-    "seed:mock": "npx tsx --env-file=.env ./prisma/IkramSeeding.ts",
     "format": "prisma format",
     "validate": "prisma validate"
   },
