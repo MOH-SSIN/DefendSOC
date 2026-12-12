@@ -40,15 +40,15 @@ export function NotificationDropdown({
   };
 
   return (
-    <div className="absolute right-0 z-50 mt-2 w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-800 bg-[#0B1120] shadow-2xl shadow-black/60">
+    <div className="absolute right-0 z-50 mt-2.5 w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-[14px] border border-white/[0.12] bg-dropdown shadow-[0_24px_60px_#02030fcc]">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-800 bg-[#080C14] px-4 py-3">
+      <div className="flex items-center justify-between border-b border-border bg-card px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold tracking-wider text-slate-100 uppercase">
+          <span className="text-sm font-semibold text-text">
             Notifications
           </span>
           {groupedNotifications.length > 0 && (
-            <span className="rounded-full bg-cyan-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-400">
+            <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary-light">
               {groupedNotifications.length}
             </span>
           )}
@@ -59,7 +59,7 @@ export function NotificationDropdown({
             type="button"
             disabled={isClearingAll}
             onClick={() => void handleClearAll()}
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 transition hover:text-cyan-400 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-text-muted transition-colors hover:bg-white/[0.05] hover:text-primary-light disabled:opacity-50"
           >
             <CheckCheck className="h-3.5 w-3.5" />
             Mark all read
@@ -71,11 +71,11 @@ export function NotificationDropdown({
       <div className="max-h-96 overflow-y-auto">
         {groupedNotifications.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-            <BellOff className="h-7 w-7 text-slate-600" />
-            <p className="mt-2.5 text-xs font-medium text-slate-300">
+            <BellOff className="h-7 w-7 text-text-faint" />
+            <p className="mt-2.5 text-sm font-medium text-text-soft">
               All caught up
             </p>
-            <p className="mt-1 text-[11px] text-slate-500">
+            <p className="mt-1 text-xs text-text-hint">
               New messages, friend requests, and alerts appear here in real time.
             </p>
           </div>
@@ -94,14 +94,14 @@ export function NotificationDropdown({
       </div>
 
       {/* Footer */}
-      <div className="border-t border-slate-800 bg-[#080C14] px-4 py-2.5">
+      <div className="border-t border-border bg-card px-4 py-2.5">
         <button
           type="button"
           onClick={() => {
             onClose();
             navigate('/notifications');
           }}
-          className="flex w-full items-center justify-center gap-1.5 text-[11px] font-medium text-slate-400 transition hover:text-cyan-400"
+          className="flex w-full items-center justify-center gap-1.5 text-xs font-medium text-text-muted transition-colors hover:text-primary-light"
         >
           <span>View full notification center</span>
           <ExternalLink className="h-3 w-3" />
