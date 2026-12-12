@@ -97,7 +97,7 @@ export default function LandingFooter()
 
                         <ul className="space-y-2 text-sm text-text-muted">
                             <li>
-                                <Link to={user ? "/workspaces" : "/signin"} className="hover:text-white">
+                                <Link to={user ? "/workspaces" : "/login"} className="hover:text-white">
                                     {user ? "Go to workspaces" : "Sign in"}
                                 </Link>
                             </li>
