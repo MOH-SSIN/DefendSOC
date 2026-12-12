@@ -11,7 +11,7 @@
 
 > **Project context:** DefendSOC is our team's implementation of the 42 **ft_transcendence** web application project. The selected module plan targets **14 mandatory points + 6 bonus points = 20 proposed points**. The subject requires at least **14 validated points**; each module must meet its criteria and be demonstrated during peer evaluation. This is a plan, not an official evaluation result.
 
-![DefendSOC workspace dashboard](apps/frontend/public/Dashbord.png)
+![DefendSOC workspace dashboard](apps/frontend/public/Dashboard.png)
 
 ## Contents
 
