@@ -43,7 +43,7 @@ export default function HeroSection()
                         shadow-2xl"
                     >
                         <img
-                            src="/Dashbord.png"
+                            src="/Dashboard.png"
                             alt="DefendSOC workspace"
                             className="h-auto w-full"
                             />

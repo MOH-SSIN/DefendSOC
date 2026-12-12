@@ -8,10 +8,6 @@ const REASONS = [
         description: "Give analysts investigation access and keep workspace administration with the people responsible for it.",
     },
     {
-        title: "Self-hosted with Docker",
-        description: "Run DefendSOC with Docker Compose on your own server or in a local development environment.",
-    },
-    {
         title: "Context stays with the team",
         description: "Keep alert history, logs, and team discussions in the same workspace so teammates can pick up an investigation.",
     },
