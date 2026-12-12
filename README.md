@@ -57,7 +57,7 @@ Each team works inside an isolated **workspace** with role-based permissions. Wa
 | Area | Capabilities | Primary contributors |
 | --- | --- | --- |
 | Identity and profile | Registration, email OTP verification, login, password reset, Google OAuth 2.0, TOTP 2FA and backup codes, avatar and profile management | `mez-zahi`, `bchafi` |
-| Workspaces and RBAC | Workspace create/update/delete, invitations, member management, roles (`OWNER`, `SOC_ADMIN`, `SOC_ANALYST`), permission-driven views | `idahhan` |
+| Workspaces and RBAC | Workspace create/update/delete, invitations, member management, roles (`OWNER`, `SOC_ADMIN`, `ANALYST`), permission-driven views | `idahhan` |
 | Real-time collaboration | Workspace channels, workspace DMs, global friend DMs, typing indicators, online presence, unread counts, Socket.IO membership-aware rooms | `bchafi` |
 | Friends and notifications | Friend request/accept/reject/remove, friends roster, persisted notifications, actionable links, socket delivery | `bchafi` |
 | Alerts and incident triage | Rule-group classification, severity filtering, new/investigating/resolved/false-positive triage workflow | `manter`, `ielouarr` |
@@ -240,104 +240,19 @@ The supplied README documents the Vite development app at `http://localhost:5173
 
 ## Database schema
 
-DefendSOC uses **two PostgreSQL databases** with ORM-managed models. The overview below describes the architecture and relationships rather than reproducing every migration.
+DefendSOC stores core product data and SIEM ingestion data in two separate PostgreSQL databases. The diagrams show the key fields from the current ORM models, their logical types, and the relationships between tables. `PK`, `FK`, and `UQ` mark primary keys, foreign keys, and unique fields; `?` means nullable.
 
-### Core database — Prisma
+### NestJS core database - Prisma
 
-```mermaid
-erDiagram
-    User ||--o{ WorkspaceMember : joins
-    Workspace ||--o{ WorkspaceMember : contains
-    Workspace ||--o{ Invitation : invites
-    User ||--o{ Invitation : receives
-    Workspace ||--o{ Channel : owns
-    Channel ||--o{ ChannelMember : includes
-    User ||--o{ ChannelMember : participates
-    Channel ||--o{ Message : stores
-    User ||--o{ Message : sends
-    User ||--o{ Notification : receives
-    User ||--o{ Friendship : requests_or_receives
-    User ||--o{ RevokedToken : owns
-    User ||--o{ TwoFactorBackupCode : owns
-```
+![NestJS core database schema showing key fields and relationships](docs/database/nest-database-schema.svg)
 
-| Model | Representative fields and purpose |
-| --- | --- |
-| `User` | UUID identifier, unique email/username, profile and authentication attributes |
-| `Workspace` | UUID, unique slug, workspace configuration, telemetry/agent linkage |
-| `WorkspaceMember` | User + workspace references, role, membership status; uniqueness per membership |
-| `Invitation` | Workspace, sender/recipient, status and timestamps |
-| `Channel` / `ChannelMember` | Workspace or direct conversation context, membership and read progress |
-| `Message` | Sender, channel, content, creation timestamp; chronological history |
-| `Friendship` | Requester, recipient, request state |
-| `Notification` | Recipient, notification type, linked context, read state |
-| `RevokedToken` / `TwoFactorBackupCode` | Session revocation and one-time account recovery data |
+The diagram covers the 11 Prisma models for users, workspaces, membership, invitations, notifications, social connections, chat, and authentication support. Lines connect each foreign key to the table it references (`1` = parent row, `N` = many child rows); dashed lines are optional (nullable) foreign keys: `notifications.workspace_id`, `notifications.invitation_id` and `channels.workspace_id`. Prisma `String` IDs use `uuid()` defaults; they are shown as `String (UUID default)` to distinguish the generated ID format from a PostgreSQL UUID column type.
 
-See [`packages/database-nest/prisma/schema.prisma`](packages/database-nest/prisma/schema.prisma) and the migration directory for exact current keys, types, constraints, and indexes.
+### FastAPI SIEM database - SQLModel
 
-### SIEM database - SQLModel / SQLAlchemy
+![FastAPI SIEM database schema showing key fields and relationships](docs/database/fastapi-database-schema.svg)
 
-```mermaid
-erDiagram
-    AuthToken ||--o{ Log : scopes
-    AuthToken ||--o{ Alert : scopes
-
-    AuthToken {
-        BIGINT id PK
-        TEXT token UK
-        TIMESTAMPTZ created_at
-    }
-    Log {
-        BIGINT id PK
-        BIGINT token_id FK
-        TEXT agent_id
-        TIMESTAMPTZ event_time
-        TEXT decoder
-        TEXT location
-        TEXT full_log
-        TEXT source
-        TEXT event_type
-        TEXT src_ip
-        TEXT dst_ip
-        TEXT username
-        JSONB event
-        TIMESTAMPTZ received_at
-    }
-    Alert {
-        BIGINT id PK
-        TEXT wazuh_alert_id UK
-        BIGINT token_id FK
-        TEXT agent_id
-        TEXT rule_id
-        SMALLINT rule_level
-        TEXT rule_description
-        TEXT_ARRAY rule_groups
-        TIMESTAMPTZ event_time
-        TEXT full_log
-        TEXT src_ip
-        TEXT event_type
-        TEXT status
-        JSONB alert
-        TIMESTAMPTZ received_at
-    }
-    FileCursor {
-        TEXT name PK
-        BIGINT file_inode
-        BIGINT file_offset
-        TIMESTAMPTZ updated_at
-    }
-```
-
-`AuthToken` has a one-to-many relationship with `Log` and `Alert` through their `token_id` foreign keys; deleting a token cascades to its logs and alerts. `FileCursor` is an independent table with no foreign key to `AuthToken` or the event tables. It records the source file position used by the Wazuh reader.
-
-| Model | Key fields and types |
-| --- | --- |
-| `AuthToken` | `id` BIGINT primary key; `token` unique TEXT; `created_at` timezone-aware timestamp. |
-| `Log` | `id` BIGINT primary key; `token_id` BIGINT foreign key; `agent_id` TEXT; optional event time, decoder, location, full log, source, event type, IP addresses, and username; `event` JSONB; `received_at` timezone-aware timestamp. |
-| `Alert` | `id` BIGINT primary key; `wazuh_alert_id` unique TEXT; `token_id` BIGINT foreign key; `agent_id` TEXT; optional rule ID, SMALLINT rule level, rule description, TEXT array of rule groups, event time, full log, source IP, and event type; status TEXT; `alert` JSONB; `received_at` timezone-aware timestamp. |
-| `FileCursor` | `name` TEXT primary key; `file_inode` and `file_offset` BIGINT; `updated_at` timezone-aware timestamp. No foreign keys. |
-
-See the current models in [`packages/database-fastapi/common/models.py`](packages/database-fastapi/common/models.py). The NestJS core database and this SIEM database are separate; workspace authorization is validated through the NestJS service rather than a cross-database foreign key.
+`AuthToken` has one-to-many cascading relationships to `Log` and `Alert` through `token_id`. `FileCursor` tracks the Wazuh reader's file position and has no foreign-key relationship to those tables. JSONB columns retain the original event or alert payload. The SIEM and NestJS databases are separate; workspace authorization is handled through NestJS services, with no cross-database foreign key.
 
 ## Modules
 
@@ -365,9 +280,9 @@ This module plan separates the selected modules used to target the subject's 14-
 | Web | Custom-made design system | Minor | 1 | Gives the product a consistent visual language through its palette, typography, Lucide icons, and reusable UI components. | `idahhan`, frontend contributors |
 | Web | Advanced search, sorting, filtering and pagination | Minor | 1 | Helps users narrow and navigate workspace, member, log, and alert data. Demonstrate the complete filter, sort, and pagination criteria. | `idahhan`, `ielouarr`, `manter` |
 | User Management | Complete 2FA | Minor | 1 | Adds a second sign-in factor through TOTP enrollment, login verification, and backup-code recovery. Demonstrate the full recovery flow. | `mez-zahi` |
-| Accessibility and Internationalization | Support for additional browsers | Minor | 1 | Target browsers: Firefox and Brave, in addition to Chrome. Test all features in both, fix browser-specific issues, document limitations, and confirm a consistent UI/UX before claiming the point. | All five |
+| Accessibility and Internationalization | Support for additional browsers | Minor | 1 | Tested the application feature set in Chrome, Firefox, and Brave. The team reports consistent behavior and UI/UX, with no browser-specific limitations observed in these test runs. See the browser versions and results below. | All five |
 | Modules of choice | Automated Wazuh Agent Provisioning and Configuration | Minor | 1 | Workspace-personalized Bash setup script detects APT, DNF, or YUM, installs the Wazuh agent, applies the workspace auth token and agent configuration, safely backs up changed configuration, and avoids unnecessary service restarts. See the justification below. | `idahhan`, `ielouarr`, `manter` |
-| **Bonus subtotal** | **6 minor** |  | **6** | **Bonus target; browser compatibility remains subject to testing and demonstration.** |  |
+| **Bonus subtotal** | **6 minor** |  | **6** | **Proposed bonus total; final points are subject to evaluator validation.** |  |
 
 ### Module of choice: Automated Wazuh Agent Provisioning and Configuration
 
@@ -379,7 +294,19 @@ This module plan separates the selected modules used to target the subject's 14-
 
 **Contributors:** `ielouarr` created the Bash Wazuh agent provisioning script. `idahhan` generated a unique auth token for each workspace, and personalized the downloadable script, `manter` contributed to the Wazuh collection workflow.
 
-**Planned total: 14 mandatory points + 6 bonus points = 20 proposed points.** This is a target score, not a claim that all 20 points have been validated. In particular, listing Firefox and Brave does not complete the additional-browser module without testing the application in both browsers and documenting the results.
+**Planned total: 14 mandatory points + 6 bonus points = 20 proposed points.** Module points are subject to evaluator validation during the project defense.
+
+
+
+### Browser support
+
+The team tested all application features in Chrome, Firefox, and Brave using the versions listed below. The workflows passed in all three browsers, with consistent UI/UX and no browser-specific limitations observed during testing.
+
+| Browser | Tested version | Result |
+| --- | --- | --- |
+| Google Chrome | 158.0.8127.108 (Official build) | Passed; baseline browser |
+| Mozilla Firefox | 162.0 (64-bit) | Passed; additional browser |
+| Brave | 1.100.59 (Official build) | Passed; additional browser |
 
 
 ## Team information
@@ -389,7 +316,7 @@ Roles are those recorded in the team's DefendSOC brief; all five members contrib
 | 42 login | Assigned role(s) | Responsibilities |
 | --- | --- | --- |
 | `manter` | **Product Owner**, Developer | Alert pipeline and triage, Wazuh Manager deployment/maintenance, correlation processing |
-| `bchafi` | **Product Manager**, Developer | Team coordination/integration, Socket.IO, channels, DMs, friends, presence and notifications |
+| `bchafi` | **Project Manager**, Developer | Team coordination/integration, Socket.IO, channels, DMs, friends, presence and notifications |
 | `ielouarr` | **Technical Lead**, Developer | FastAPI SIEM, analytics UI, agent provisioning, security reviews and integration decisions |
 | `idahhan` | Developer | UI/design system, workspace CRUD, role-based access, invitations and member management |
 | `mez-zahi` | Developer | Signup/login, verification and recovery, Google OAuth, 2FA, JWT sessions and throttling |
